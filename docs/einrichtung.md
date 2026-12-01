@@ -12,6 +12,8 @@ Nichts davon kostet Geld; für Cloudflare R2 muss aber ein Zahlungsmittel hinter
    Region: **Frankfurt (eu-central-1)**. Das Datenbank-Passwort sicher ablegen.
 2. **Datenbank anlegen:** *SQL Editor* öffnen und nacheinander den Inhalt dieser Dateien ausführen:
    `supabase/migrations/0001_schema.sql`, `0002_rls.sql`, `0003_verlauf.sql`, `0004_personen_nutzer.sql`, `0005_checkpunkt.sql`.
+   Danach die übrigen Migrationen in Nummernfolge; `0009_service_role.sql` gibt dem Secret key (Export, Kosten am PC)
+   die nötigen Rechte und gehört als letzte dazu.
 3. **Freischalten:** im SQL Editor die vier Adressen eintragen:
    ```sql
    insert into erlaubte_nutzer(email) values
@@ -100,7 +102,8 @@ Danach einmal mit der eigenen E-Mail-Adresse anmelden, Code eingeben – fertig.
 
 ## 7. Kosten (Stufe 2)
 
-1. **Datenbank:** Im SQL Editor den Inhalt von `supabase/migrations/0008_kosten.sql` einfügen und ausführen (Strg+Enter).
+1. **Datenbank:** Im SQL Editor den Inhalt von `supabase/migrations/0008_kosten.sql` einfügen und ausführen (Strg+Enter),
+   danach `0009_service_role.sql` (sonst meldet die Kosten-Schnittstelle am PC „permission denied for table …“).
 2. **Rechte:** Wer Kosten bearbeiten darf, im SQL Editor eintragen (alle anderen sehen die Kosten nur):
    ```sql
    update erlaubte_nutzer set kosten = 'bearbeiten' where lower(email) in ('<adresse-1>', '<adresse-2>');
