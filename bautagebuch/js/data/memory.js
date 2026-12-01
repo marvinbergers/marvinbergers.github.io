@@ -45,6 +45,19 @@ export function createMemoryApi({ queue, me = { id: 'u1', email: 'demo@example.o
     restore(table, id) { return api.update(table, id, { geloescht_am: null }); },
     async history(id) { return history.filter((h) => h.datensatz_id === id).reverse(); },
     async put(key, blob) { blobs.set(key, blob); },
+    // Vorschau: feste Beispieltipps statt Claude-Aufruf.
+    async spartipps() {
+      const g = t('kosten_gewerke').filter((x) => !x.geloescht_am);
+      const tipp = (name, titel, begruendung, ersparnis, partei = 'gemeinsam') => {
+        const x = g.find((y) => y.name === name);
+        return x ? { titel, begruendung, gewerk_id: x.id, partei, ersparnis } : null;
+      };
+      const tipps = [
+        tipp('Maler', 'Malerarbeiten selbst machen', 'Vorschau-Beispiel: Eigenleistung spart den Lohnanteil.', 2000),
+        tipp('Küche', 'Küche später kaufen', 'Vorschau-Beispiel: zeitlich schieben entlastet den Topf jetzt.', 5000, 'wir'),
+      ].filter(Boolean);
+      return api.insert('kosten_spartipps', { tipps, modell: 'vorschau' });
+    },
     async url(key) {
       const b = blobs.get(key);
       return b && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(b) : `memory://${key}`;

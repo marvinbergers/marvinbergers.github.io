@@ -127,3 +127,86 @@ a.btn.primaer { background: var(--accent); color: var(--accent-fg); border-color
 .plus { width: 22px; height: 22px; font-size: 16px; line-height: 1; background: var(--accent); color: var(--accent-fg); border: 0; opacity: .85; }
 .liste li > span:last-child { display: flex; gap: 6px; }
 .liste li button[data-bearbeiten] { width: auto; padding: 0 10px; }
+/* Kosten */
+.kosten { --k-bezahlt: #1757ac; --k-beauftragt: #257de0; --k-geplant: #84b9f3; --k-frei: #e4e1da; --k-ueber: #dc3c3d; --k-plus: #1d7a35; --k-minus: #b3261e; }
+@media (prefers-color-scheme: dark) { .kosten { --k-bezahlt: #9dc8f7; --k-beauftragt: #338ced; --k-geplant: #1b64be; --k-frei: #353c38; --k-ueber: #eb6263; --k-plus: #6fcf86; --k-minus: #f08a84; } }
+.kosten { max-width: 1280px; margin: 0 auto; }
+.k-kopf { display: flex; align-items: center; gap: 8px; }
+.k-kopf h2 { margin: 0; }
+.k-reiter { display: flex; gap: 4px; overflow-x: auto; margin: 10px 0; border-bottom: 1px solid var(--line); }
+.k-reiter button { border: 0; border-radius: 0; background: none; min-height: 44px; padding: 0 12px; color: var(--muted); font-weight: 600; white-space: nowrap; border-bottom: 3px solid transparent; }
+.k-reiter button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.k-kacheln { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+.k-kachel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; }
+.k-kachel span { color: var(--muted); font-size: 13px; }
+.k-kachel b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.k-kachel small { color: var(--muted); font-size: 12px; }
+.k-kachel.k-schlecht b { color: var(--k-minus); } .k-kachel.k-gut b { color: var(--k-plus); }
+.k-raster { display: grid; grid-template-columns: 1fr; gap: 0 12px; }
+@media (min-width: 900px) {
+  .k-kacheln { grid-template-columns: repeat(4, 1fr); }
+  .k-raster { grid-template-columns: 1fr 1fr; align-items: start; }
+  .kosten .dialog { left: auto; right: 24px; width: 460px; }
+}
+.k-diagramm h3, .k-hinweise h3, .k-tipps h3 { font-size: 16px; }
+.k-diagramm { position: relative; }
+.k-zeile { margin: 10px 0 14px; } .k-zeile.kompakt { margin: 6px 0 10px; }
+.k-zeilenkopf { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 14px; margin-bottom: 4px; }
+.k-zahlen { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 3px; }
+.k-plus { color: var(--k-plus); font-weight: 600; } .k-minus { color: var(--k-minus); font-weight: 600; }
+.k-balken { position: relative; height: 14px; border-radius: 4px; background: transparent; }
+.k-seg { position: absolute; top: 0; bottom: 0; border-right: 2px solid var(--card); box-sizing: border-box; }
+.k-seg:first-child { border-radius: 4px 0 0 4px; }
+.k-bezahlt { background: var(--k-bezahlt); } .k-beauftragt { background: var(--k-beauftragt); } .k-geplant { background: var(--k-geplant); }
+.k-frei { background: var(--k-frei); border-radius: 0 4px 4px 0; border-right: 0; }
+.k-seg.k-ueber { background: repeating-linear-gradient(135deg, var(--k-ueber) 0 5px, color-mix(in srgb, var(--k-ueber) 70%, var(--card)) 5px 8px); border-radius: 0 4px 4px 0; border-right: 0; }
+.k-budgetlinie { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--fg); }
+.k-legende { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.k-legende span { display: inline-flex; align-items: center; gap: 5px; }
+.k-farbe { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.k-farbe.k-ueber { background: var(--k-ueber); }
+.k-budgetstrich { display: inline-block; width: 2px; height: 14px; background: var(--fg); }
+.k-strich { display: inline-block; width: 18px; border-top: 2px solid var(--k-bezahlt); } .k-strich.gestrichelt { border-top-style: dashed; }
+.k-tipp { position: absolute; transform: translate(-50%, calc(-100% - 10px)); background: var(--fg); color: var(--bg); font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none; z-index: 4; font-variant-numeric: tabular-nums; }
+.k-ampel { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.k-ampel b { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 10px; color: #fff; }
+.k-ampel-gruen b { background: #0aac23; } .k-ampel-gelb b { background: #c98a00; } .k-ampel-rot b { background: #dc3c3d; } .k-ampel-neutral b { background: var(--muted); }
+.k-ampel-rot { color: var(--k-minus); }
+.k-gewerke { position: relative; }
+.k-gewerk { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 8px 0 10px; min-height: 0; }
+.k-gewerk:last-of-type { border-bottom: 0; }
+.k-linie { position: relative; height: 180px; margin: 8px 0 4px 64px; touch-action: pan-y; }
+.k-linie svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.k-pfad { fill: none; stroke: var(--k-bezahlt); stroke-width: 2; } .k-pfad.k-ausblick { stroke-dasharray: 5 4; stroke: var(--k-beauftragt); }
+.k-gitter { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.k-gitter span { position: absolute; right: calc(100% + 6px); transform: translateY(-50%); font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.k-fadenkreuz { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--muted); }
+.k-punkt { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--k-bezahlt); box-shadow: 0 0 0 2px var(--card); }
+.k-achse { display: flex; justify-content: space-between; margin-left: 64px; font-size: 11px; color: var(--muted); }
+.k-hinweise ul, .k-tipps ol { margin: 0; padding-left: 18px; } .k-hinweise li, .k-tipps li { margin: 6px 0; }
+.k-hinweise li button.link, .k-tipps button.link { margin: 0; min-height: 0; text-align: left; }
+.k-hinweise li button.link { display: inline; padding: 0; font: inherit; color: inherit; text-decoration: underline dotted; }
+.k-h-faellig, .k-h-gesamt, .k-h-topf { color: var(--k-minus); }
+.k-sim { border-color: var(--accent); border-width: 2px; }
+.k-felder { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 8px 0; }
+.k-feld { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
+.k-feld.breit { grid-column: 1 / -1; } .k-feld.check { flex-direction: row; align-items: center; color: var(--fg); }
+.k-feld.check input { width: auto; min-height: 0; }
+.k-feld input, .k-feld select, .k-feld textarea { color: var(--fg); }
+.k-schritte { font-size: 14px; padding-left: 18px; }
+.k-loeschen { color: var(--warn); }
+.k-chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--k-frei); color: var(--fg); }
+.k-chip.warn { background: var(--warn); color: #fff; }
+.k-chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.k-liste { display: grid; gap: 8px; margin-top: 10px; }
+@media (min-width: 900px) { .k-liste { grid-template-columns: 1fr 1fr; } }
+.k-eintrag { display: flex; flex-direction: column; text-align: left; padding: 10px 12px; min-height: 0; gap: 2px; }
+.k-e-kopf { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+.k-e-unter { color: var(--muted); font-size: 13px; }
+.k-filter { flex-wrap: wrap; } .k-filter .knopfgitter button { flex: 0 0 auto; }
+.k-mini { font-size: 14px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.k-mini button.link { margin: 0; min-height: 0; }
+.k-seiten th { text-align: right; font-size: 13px; color: var(--muted); } .k-seiten td { text-align: right; font-variant-numeric: tabular-nums; } .k-seiten td:first-child { text-align: left; }
+.k-fortschritt { height: 10px; border-radius: 5px; background: var(--k-frei); overflow: hidden; margin: 6px 0; }
+.k-fortschritt div { height: 100%; background: var(--k-bezahlt); }
+.k-detail .k-balken { margin: 8px 0; }

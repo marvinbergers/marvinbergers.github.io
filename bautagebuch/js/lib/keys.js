@@ -1,5 +1,5 @@
 // Speicherschlüssel im R2-Bucket. Dieselbe Regel prüft die Edge Function (supabase/functions/r2-sign/logic.ts).
-export const KEY_REGEX = /^(fotos|plaene|dokumente)\/[\w\-/.äöüÄÖÜß]+$/;
+export const KEY_REGEX = /^(fotos|plaene|dokumente|belege)\/[\w\-/.äöüÄÖÜß]+$/;
 
 export function isValidKey(key) {
   return typeof key === 'string' && KEY_REGEX.test(key) && !key.includes('..') && !key.includes('//');

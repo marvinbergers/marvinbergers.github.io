@@ -1,6 +1,6 @@
 // Service Worker: hält die App-Hülle offline verfügbar und nimmt geteilte Fotos (Android) an.
 importScripts('js/lib/share-target.js');
-const CACHE = 'bautagebuch-v8';
+const CACHE = 'bautagebuch-v9';
 const TIMEOUT_MS = 3000; // schwaches Netz: nach 3 s aus dem Speicher
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/main.js', 'js/config.js',
@@ -15,6 +15,9 @@ const SHELL = [
   'js/ui/GrundrissView.js',
   'js/ui/History.js',
   'js/ui/Inbox.js',
+  'js/ui/Kosten.js',
+  'js/ui/KostenCharts.js',
+  'js/ui/KostenFormulare.js',
   'js/ui/Login.js',
   'js/ui/RaumEditor.js',
   'js/ui/Setup.js',
@@ -43,6 +46,7 @@ const SHELL = [
   'js/lib/geometry.js',
   'js/lib/hours.js',
   'js/lib/keys.js',
+  'js/lib/kosten.js',
   'js/lib/photo.js',
   'js/lib/polygon.js',
   'js/lib/queue.js',

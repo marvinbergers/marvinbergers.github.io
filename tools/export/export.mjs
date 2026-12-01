@@ -6,18 +6,22 @@ import { fileURLToPath } from 'node:url';
 import { fotoDateiname, stellenOrdner, sauber } from './paths.mjs';
 import { tagebuchPdf } from './pdf.mjs';
 import { raumPunkt } from '../../bautagebuch/js/lib/polygon.js';
+import { kostenArbeitsmappe } from '../kosten/xlsx.mjs';
 
 const TAG_MS = 86_400_000;
 const TABELLEN = ['etagen', 'raeume', 'stellen', 'gewerke', 'phasen', 'personen', 'firmen', 'fotos', 'tage', 'tag_abschnitte', 'anwesenheit', 'dokumente', 'einstellungen'];
 // Reihenfolge fürs endgültige Löschen: abhängige Tabellen zuerst.
-const LOESCHFOLGE = ['fotos', 'tag_abschnitte', 'anwesenheit', 'dokumente', 'stellen', 'raeume', 'firmen', 'personen', 'gewerke', 'phasen', 'etagen'];
-const DATEI_SCHLUESSEL = ['key_bild', 'key_vorschau', 'key', 'plan_key', 'bestand_key'];
+const KOSTEN = ['kosten_gewerke', 'kosten_angebote', 'kosten_belege', 'kosten_einstellungen', 'kosten_spartipps'];
+const LOESCHFOLGE = ['kosten_belege', 'kosten_angebote', 'kosten_gewerke', 'fotos', 'tag_abschnitte', 'anwesenheit', 'dokumente', 'stellen', 'raeume', 'firmen', 'personen', 'gewerke', 'phasen', 'etagen'];
+const DATEI_SCHLUESSEL = ['key_bild', 'key_vorschau', 'key', 'plan_key', 'bestand_key', 'dokument_key'];
 
 const schreibe = (pfad, inhalt) => { mkdirSync(dirname(pfad), { recursive: true }); writeFileSync(pfad, inhalt); };
 
 export async function runExport({ ziel, db, storage, now = () => new Date(), log = () => {} }) {
   await papierkorbLeeren({ db, storage, now, log });
   const t = Object.fromEntries(await Promise.all(TABELLEN.map(async (n) => [n, await db.all(n)])));
+  // Kosten (Stufe 2) – fehlen die Tabellen noch, läuft der übrige Export trotzdem.
+  for (const n of KOSTEN) t[n] = await db.all(n).catch(() => []);
   const aktiv = (n) => t[n].filter((r) => !r.geloescht_am);
   schreibe(join(ziel, 'daten.json'), JSON.stringify(t, null, 2));
 
@@ -72,8 +76,20 @@ export async function runExport({ ziel, db, storage, now = () => new Date(), log
     tage: aktiv('tage'), abschnitte: aktiv('tag_abschnitte'), anwesenheit: aktiv('anwesenheit'), personen: t.personen, firmen: t.firmen,
     fotosNachTag: gruppiert, ladeVorschau: (f) => storage.get(f.key_vorschau), stellenName: (id) => stellen.get(id)?.name ?? 'Eingang',
   }));
-  log(`Export fertig: ${geladen} neue Fotos.`);
-  return { geladen };
+  // Kosten: Excel-Datei mit Werten und alle Belege als Dateien
+  let belegeGeladen = 0;
+  if (t.kosten_gewerke.length || t.kosten_belege.length) {
+    schreibe(join(ziel, 'Kosten', 'Baukosten.xlsx'), await kostenArbeitsmappe({ gewerke: t.kosten_gewerke, angebote: t.kosten_angebote,
+      belege: t.kosten_belege, einstellungen: t.kosten_einstellungen, stand: now() }));
+    for (const x of [...aktiv('kosten_belege'), ...aktiv('kosten_angebote')]) {
+      if (!x.dokument_key) continue;
+      const rel = `Kosten/Belege/${sauber(`${x.datum ?? 'ohne-Datum'}_${x.firma || 'Beleg'}`)}_${sauber(x.dokument_name ?? x.dokument_key.split('/').pop())}`;
+      if (existsSync(join(ziel, rel))) continue;
+      try { schreibe(join(ziel, rel), await storage.get(x.dokument_key)); belegeGeladen++; } catch (e) { log(`Beleg fehlt: ${x.dokument_key} (${e.message})`); }
+    }
+  }
+  log(`Export fertig: ${geladen} neue Fotos, ${belegeGeladen} neue Belege.`);
+  return { geladen, belegeGeladen };
 }
 
 const esc = (s) => `${s}`.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
@@ -81,7 +97,7 @@ const esc = (s) => `${s}`.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;',
 export async function papierkorbLeeren({ db, storage, now, log = () => {} }) {
   const grenze = now().getTime() - 90 * TAG_MS;
   for (const n of LOESCHFOLGE) {
-    const alt = (await db.all(n)).filter((r) => r.geloescht_am && new Date(r.geloescht_am).getTime() < grenze);
+    const alt = (await db.all(n).catch(() => [])).filter((r) => r.geloescht_am && new Date(r.geloescht_am).getTime() < grenze);
     if (!alt.length) continue;
     for (const r of alt) for (const k of DATEI_SCHLUESSEL) if (r[k]) await storage.delete(r[k]).catch(() => {});
     try { await db.hardDelete(n, alt.map((r) => r.id)); log(`${n}: ${alt.length} endgültig gelöscht`); }

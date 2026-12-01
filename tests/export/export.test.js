@@ -88,3 +88,20 @@ describe('Archiv in der App (ein Monat als ZIP)', () => {
     expect(JSON.parse(strFromU8(inhalt['daten.json'])).tage[0].datum).toBe('2027-03-17');
   });
 });
+
+describe('Export Kosten', () => {
+  it('schreibt Kosten/Baukosten.xlsx und Belege, löscht alte Belege aus dem Papierkorb', async () => {
+    const { tables, db, storage } = quelle();
+    tables.kosten_gewerke = [{ id: 'k1', bereich: 'Rohbau', name: 'Holzbau', budget_wir: 1000 }];
+    tables.kosten_belege = [
+      { id: 'b1', gewerk_id: 'k1', partei: 'wir', betrag: 100, datum: '2027-03-01', firma: 'Holz/GmbH', dokument_key: 'belege/2027/x-re.pdf', dokument_name: 're.pdf' },
+      { id: 'b2', betrag: 5, dokument_key: 'belege/2027/alt.pdf', geloescht_am: new Date(jetzt - 100 * TAG).toISOString() },
+    ];
+    const r = await runExport({ ziel, db, storage, now: () => jetzt });
+    expect(existsSync(join(ziel, 'Kosten', 'Baukosten.xlsx'))).toBe(true);
+    expect(existsSync(join(ziel, 'Kosten', 'Belege', '2027-03-01_Holz-GmbH_re.pdf'))).toBe(true);
+    expect(r.belegeGeladen).toBe(1);
+    expect(storage.delete).toHaveBeenCalledWith('belege/2027/alt.pdf');
+    expect(tables.kosten_belege.map((b) => b.id)).toEqual(['b1']);
+  });
+});

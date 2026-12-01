@@ -2,7 +2,7 @@
 // Nur für angemeldete Familienmitglieder (Prüfung über ist_familie() mit dem Token des Nutzers).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.119.0';
 import { AwsClient } from 'https://esm.sh/aws4fetch@1.0.20';
-import { validateRequest, GUELTIG_SEKUNDEN } from './logic.ts';
+import { validateRequest, braucheKostenrecht, GUELTIG_SEKUNDEN } from './logic.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': Deno.env.get('APP_ORIGIN') ?? 'https://marvinbergers.github.io',
@@ -38,6 +38,10 @@ Deno.serve(async (req) => {
 
   const v = validateRequest(await req.json().catch(() => null));
   if (!v.ok) return json(v.status, { fehler: v.fehler });
+  if (braucheKostenrecht(v.ops)) {
+    const { data: darf } = await sb.rpc('darf_kosten_bearbeiten');
+    if (darf !== true) return json(403, { fehler: 'Belege ändern dürfen nur Kosten-Bearbeiter' });
+  }
 
   const urls = await Promise.all(v.ops.map(async (op) => {
     const url = new URL(`${BUCKET_URL}/${op.key.split('/').map(encodeURIComponent).join('/')}`);

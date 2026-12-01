@@ -7,11 +7,12 @@ import { imEingang } from './data/inbox.js';
 import { openQueue } from './lib/queue.js';
 import { SyncBadge } from './ui/SyncBadge.js';
 
-export const ROUTES = ['grundriss', 'tagebuch', 'eingang', 'einrichtung', 'papierkorb'];
+export const ROUTES = ['grundriss', 'tagebuch', 'eingang', 'kosten', 'einrichtung', 'papierkorb'];
 const TABS = [
   { route: 'grundriss', label: 'Grundriss' },
   { route: 'tagebuch', label: 'Tagebuch' },
   { route: 'eingang', label: 'Eingang' },
+  { route: 'kosten', label: 'Kosten' },
 ];
 const views = {};
 

@@ -31,3 +31,14 @@ describe('validateRequest', () => {
     expect(SERVER_REGEX.source).toBe(CLIENT_REGEX.source);
   });
 });
+
+import { braucheKostenrecht } from '../../supabase/functions/r2-sign/logic.ts';
+describe('Belege', () => {
+  it('belege/ ist ein gültiger Schlüssel; Schreiben braucht Kostenrecht, Lesen nicht', () => {
+    expect(validateRequest({ ops: [{ method: 'PUT', key: 'belege/2026/x-rechnung.pdf', contentType: 'application/pdf' }] }).ok).toBe(true);
+    expect(braucheKostenrecht([{ method: 'GET', key: 'belege/2026/a.pdf' }])).toBe(false);
+    expect(braucheKostenrecht([{ method: 'PUT', key: 'belege/2026/a.pdf', contentType: 'x' }])).toBe(true);
+    expect(braucheKostenrecht([{ method: 'DELETE', key: 'belege/2026/a.pdf' }])).toBe(true);
+    expect(braucheKostenrecht([{ method: 'PUT', key: 'fotos/2026/a.jpg', contentType: 'x' }])).toBe(false);
+  });
+});

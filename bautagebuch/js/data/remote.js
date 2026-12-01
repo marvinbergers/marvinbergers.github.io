@@ -5,7 +5,7 @@ import { wandFuerSync } from './actions.js';
 
 const TAG_MS = 86_400_000;
 // Tabellen ohne Papierkorb haben keine *_aktiv-Sicht.
-const OHNE_PAPIERKORB = new Set(['einstellungen', 'aenderungen', 'erlaubte_nutzer']);
+const OHNE_PAPIERKORB = new Set(['einstellungen', 'aenderungen', 'erlaubte_nutzer', 'kosten_einstellungen', 'kosten_spartipps']);
 const pruefe = ({ data, error }) => { if (error) throw error; return data; };
 const SEITE = 1000;
 
@@ -38,6 +38,15 @@ export function createRemoteApi({ client, queue, me, onQueueChange = () => {} })
     },
     url: (key) => signedUrl(sign, key),
     async put(key, blob, type) { const [u] = await sign([{ method: 'PUT', key, contentType: type }]); await upload(u, blob, type); },
+    // Spartipps erstellt die Edge Function „spartipps“ (Claude API); das Ergebnis liegt danach in kosten_spartipps.
+    async spartipps(anfrage) {
+      const { data, error } = await client.functions.invoke('spartipps', { body: anfrage });
+      if (error) {
+        const text = await error.context?.json?.().catch(() => null);
+        throw new Error(text?.fehler ?? error.message);
+      }
+      return data;
+    },
     syncNow: null,
   };
   client.rpc('verknuepfe_mich').then(() => {}, () => {}); // eigene Person mit dem Login verknüpfen

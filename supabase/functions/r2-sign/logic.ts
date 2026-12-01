@@ -1,11 +1,16 @@
 // Reine Prüflogik, getrennt vom Deno-Einstieg, damit sie in Node testbar ist.
 // Muss identisch sein mit bautagebuch/js/lib/keys.js (Test prüft das).
-export const KEY_REGEX = /^(fotos|plaene|dokumente)\/[\w\-/.äöüÄÖÜß]+$/;
+export const KEY_REGEX = /^(fotos|plaene|dokumente|belege)\/[\w\-/.äöüÄÖÜß]+$/;
 export const MAX_OPS = 50;
 export const GUELTIG_SEKUNDEN = 300;
 
 export type Op = { method: 'PUT' | 'GET' | 'DELETE'; key: string; contentType?: string };
 export type Ergebnis = { ok: true; ops: Op[] } | { ok: false; status: 400; fehler: string };
+
+/** Belege hochladen oder löschen dürfen nur Kosten-Bearbeiter; lesen alle aus der Familie. */
+export function braucheKostenrecht(ops: Op[]): boolean {
+  return ops.some((op) => op.method !== 'GET' && op.key.startsWith('belege/'));
+}
 
 export function isValidKey(key: unknown): boolean {
   return typeof key === 'string' && KEY_REGEX.test(key) && !key.includes('..') && !key.includes('//');

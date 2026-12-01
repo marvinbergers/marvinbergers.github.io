@@ -97,3 +97,23 @@ Danach einmal mit der eigenen E-Mail-Adresse anmelden, Code eingeben – fertig.
 - [ ] Tagebuch: Eintrag schreiben, Wetter erscheint, Name des Verfassers steht dabei.
 - [ ] Ein Foto per **Teilen…** an die eigene Mail-Adresse schicken.
 - [ ] Export auf dem PC laufen lassen und `Tagebuch.pdf` ansehen.
+
+## 7. Kosten (Stufe 2)
+
+1. **Datenbank:** Im SQL Editor den Inhalt von `supabase/migrations/0008_kosten.sql` einfügen und ausführen (Strg+Enter).
+2. **Rechte:** Wer Kosten bearbeiten darf, im SQL Editor eintragen (alle anderen sehen die Kosten nur):
+   ```sql
+   update erlaubte_nutzer set kosten = 'bearbeiten' where lower(email) in ('<adresse-1>', '<adresse-2>');
+   ```
+3. **Edge Functions** (Supabase → Edge Functions):
+   - `r2-sign` neu bereitstellen (erlaubt jetzt Belege unter `belege/…`, schreiben nur für Bearbeiter).
+   - `spartipps` neu anlegen (Dateien `index.ts` und `logic.ts` aus `supabase/functions/spartipps/`), dort ebenfalls
+     **„Verify JWT with legacy secret“ ausschalten**.
+   - Secret **`ANTHROPIC_API_KEY`** anlegen (Schlüssel aus console.anthropic.com; ein Aufruf kostet wenige Cent).
+   - Mit CLI: `supabase secrets set ANTHROPIC_API_KEY=…` und `supabase functions deploy r2-sign spartipps`.
+4. **Excel übernehmen** und Ablage anbinden: `tools/kosten/README.md`.
+
+## 8. Am PC als App
+
+Chrome oder Edge: **https://marvinbergers.github.io/bautagebuch/** öffnen → in der Adressleiste **App installieren**
+(Monitor-Symbol) bzw. Menü → *Apps → Diese Website als App installieren*. Danach eigenes Fenster und Symbol im Startmenü.
