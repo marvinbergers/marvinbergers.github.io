@@ -2,6 +2,7 @@
 // Aufruf: node tools/kosten/import-excel.mjs --datei "C:\...\Baukosten.xlsx" [--dokumente "C:\...\Haus Umbau"] [--probe]
 //   --dokumente: Ordner, in dem die Rechnungs-/Angebots-PDFs liegen (wird rekursiv nach dem Dateinamen durchsucht).
 //   --probe:     nur lesen und anzeigen, nichts schreiben.
+//   --einstellungen: Töpfe/Flächen/Ampel aus der Excel-Datei auch dann übernehmen, wenn sie in der App schon geändert wurden.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,12 +17,12 @@ const klein = (v) => `${wert(v) ?? ''}`.trim().toLowerCase();
 function tabelle(blatt, pflicht) {
   if (!blatt) return { kopf: [], zeilen: [] };
   const rows = [];
-  blatt.eachRow({ includeEmpty: false }, (row) => rows.push(row.values.slice(1).map(wert)));
+  blatt.eachRow({ includeEmpty: false }, (row) => { const v = row.values.slice(1).map(wert); v.nr = row.number; rows.push(v); });
   const i = rows.findIndex((r) => pflicht.every((p) => r.some((c) => klein(c) === p.toLowerCase())));
   if (i < 0) return { kopf: [], zeilen: [] };
   const kopf = rows[i].map((c) => `${c ?? ''}`.trim());
-  const zeilen = rows.slice(i + 1).map((r) => Object.fromEntries(kopf.map((k, j) => [k, r[j] ?? null])))
-    .filter((o) => Object.values(o).some((v) => v != null && `${v}`.trim() !== ''));
+  const zeilen = rows.slice(i + 1).map((r) => ({ ...Object.fromEntries(kopf.map((k, j) => [k, r[j] ?? null])), _nr: r.nr }))
+    .filter((o) => Object.entries(o).some(([k, v]) => k !== '_nr' && v != null && `${v}`.trim() !== ''));
   return { kopf, zeilen };
 }
 
@@ -47,14 +48,14 @@ export async function leseBaukosten(bytes) {
   const ang = tabelle(blatt('Angebote'), ['Firma', 'Status']).zeilen.filter((z) => z.Firma || zahl(z['Betrag brutto']));
   const angebote = ang.map((z) => ({
     datum: z.Datum, firma: z.Firma, gegenstand: z.Gegenstand, gewerk: z.Gewerk, partei: z.Partei, betrag: z['Betrag brutto'],
-    lohnanteil: z.Lohnanteil, status: z.Status, geprueft: z['geprüft'] ?? true, dokument: z.Dokument, notiz: z.Notiz,
+    lohnanteil: z.Lohnanteil, status: z.Status, geprueft: z['geprüft'] ?? true, dokument: z.Dokument, notiz: z.Notiz, zeile: `Angebote:${z._nr}`,
   }));
   const bel = tabelle(blatt('Belege'), ['Firma', 'Art']).zeilen.filter((z) => z.Firma || zahl(z['Betrag brutto']));
   const belege = bel.map((z) => ({
     datum: z.Datum, firma: z.Firma, art: z.Art, gegenstand: z.Gegenstand, gewerk: z.Gewerk, partei: z.Partei, betrag: z['Betrag brutto'],
     lohnanteil: z.Lohnanteil, foerderfaehig: z['förderfähig'], bezahlt_von: z['bezahlt von'], faellig_am: z['fällig am'],
     skonto_bis: z['Skonto bis'], betrag_skonto: z['Betrag mit Skonto'], bezahlt_am: z['bezahlt am'], geprueft: z['geprüft'] ?? true,
-    dokument: z.Dokument, notiz: z.Notiz,
+    dokument: z.Dokument, notiz: z.Notiz, zeile: `Belege:${z._nr}`,
   }));
 
   // Einstellungen: Zeilen „Bezeichnung | Wert“
@@ -77,18 +78,25 @@ export async function leseBaukosten(bytes) {
   return { namen, einstellungen, gewerke, angebote, belege };
 }
 
-/** Dateiname → Pfad, rekursiv (für --dokumente). */
+/** Dateiname → Pfad, rekursiv (für --dokumente). Mehrfach vorhandene Namen → null (nicht eindeutig, wird nicht angehängt). */
 export function dateiIndex(ordner) {
   const m = new Map();
-  const lauf = (d) => { for (const n of readdirSync(d)) { const p = join(d, n); try { if (statSync(p).isDirectory()) lauf(p); else if (!m.has(n.toLowerCase())) m.set(n.toLowerCase(), p); } catch {} } };
+  const lauf = (d) => { for (const n of readdirSync(d)) { const p = join(d, n); try { if (statSync(p).isDirectory()) lauf(p); else { const k = n.toLowerCase(); m.set(k, m.has(k) ? null : p); } } catch {} } };
   if (ordner) lauf(ordner);
   return m;
 }
 
 /** Schreibt die gelesenen Daten in die Datenbank. Gibt eine Zusammenfassung zurück. */
-export async function importiere({ db, storage, daten, dateien = new Map(), lies = (p) => readFileSync(p), log = () => {} }) {
+export async function importiere({ db, storage, daten, dateien = new Map(), lies = (p) => readFileSync(p), log = () => {}, einstellungenUeberschreiben = false }) {
   const stat = { gewerke: { neu: 0, vorhanden: 0 }, angebote: { neu: 0, vorhanden: 0, aktualisiert: 0 }, belege: { neu: 0, vorhanden: 0, aktualisiert: 0 }, ohneGewerk: [], ohneDokument: [] };
-  for (const [schluessel, w] of Object.entries(daten.einstellungen)) if (w != null) await db.upsertEinstellung(schluessel, w);
+  // Einstellungen nur beim ersten Mal (noch Standardwert) – in der App geänderte Werte bleiben, außer --einstellungen.
+  const STANDARD = { name_wir: 'Wir', name_eltern: 'Eltern', budget_gesamt: 0, topf_wir: 0, topf_eltern: 0, topf_erwerb: 0, flaeche_wir: 1, flaeche_eltern: 1, ampel_gelb: 1, ampel_rot: 1.1, verpflichtung_eltern: 0 };
+  const jetzt = new Map((await db.list('kosten_einstellungen')).map((x) => [x.schluessel, x.wert]));
+  for (const [schluessel, w] of Object.entries(daten.einstellungen)) {
+    if (w == null) continue;
+    const alt = jetzt.get(schluessel);
+    if (einstellungenUeberschreiben || alt == null || alt === STANDARD[schluessel]) await db.upsertEinstellung(schluessel, w);
+  }
   const gewerke = await db.list('kosten_gewerke');
   for (const g of daten.gewerke) {
     if (gewerke.some((x) => x.extern_id === g.extern_id)) { stat.gewerke.vorhanden++; continue; }
@@ -97,8 +105,9 @@ export async function importiere({ db, storage, daten, dateien = new Map(), lies
   for (const [typ, liste, tab] of [['angebot', daten.angebote, 'angebote'], ['beleg', daten.belege, 'belege']]) {
     const vorhandene = await db.list(typ === 'angebot' ? 'kosten_angebote' : 'kosten_belege');
     for (const roh of liste) {
-      const pfad = roh.dokument ? dateien.get(`${roh.dokument}`.trim().toLowerCase()) : null;
-      if (roh.dokument && !pfad && dateien.size) stat.ohneDokument.push(`${roh.dokument}`);
+      const k = roh.dokument ? `${roh.dokument}`.trim().toLowerCase() : null;
+      const pfad = k ? dateien.get(k) : null;
+      if (k && !pfad && dateien.size) stat.ohneDokument.push(`${roh.dokument}${dateien.has(k) ? ' (Name mehrfach vorhanden)' : ''}`);
       const datei = pfad ? { name: `${roh.dokument}`.trim(), bytes: lies(pfad) } : null;
       const r = await speichere({ db, storage, typ, roh, datei, gewerke, namen: daten.namen, vorhandene });
       stat[tab][r.status]++;
@@ -119,7 +128,7 @@ async function main() {
   if (schalter('probe')) return;
   const { db, storage } = await verbinde();
   const dateien = dateiIndex(argument('dokumente'));
-  await importiere({ db, storage, daten, dateien, log: console.log });
+  await importiere({ db, storage, daten, dateien, log: console.log, einstellungenUeberschreiben: schalter('einstellungen') });
   console.log('Fertig. Jetzt die alte Datei umbenennen, z. B. in „Baukosten (bis 2026-12, Archiv).xlsx“.');
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main().catch((e) => { console.error(e.message ?? e); process.exit(1); });

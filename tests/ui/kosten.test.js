@@ -89,6 +89,7 @@ describe('Kosten', () => {
     expect(zahlLesen('1234.5')).toBe(1234.5);
     expect(zahlLesen('5.000')).toBe(5000);
     expect(zahlLesen('1.250.000')).toBe(1250000);
+    expect(zahlLesen('0.250')).toBe(0.25);
     expect(zahlLesen('')).toBeNull();
     expect(zahlLesen('abc')).toBeNaN();
   });

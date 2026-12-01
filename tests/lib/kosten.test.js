@@ -67,7 +67,8 @@ describe('Töpfe, Bereiche, Gesamt', () => {
   it('Verpflichtung und Steuer', () => {
     const belege = [
       { gewerk_id: 'bad', partei: 'eltern', betrag: 1000, bezahlt_am: '2026-11-01', bezahlt_von: 'wir', lohnanteil: 300 },
-      { gewerk_id: 'notar', partei: 'gemeinsam', betrag: 2500, bezahlt_am: '2026-11-01', bezahlt_von: 'eltern', foerderfaehig: true },
+      { gewerk_id: 'wp', partei: 'gemeinsam', betrag: 2500, bezahlt_am: '2026-11-01', bezahlt_von: 'eltern', foerderfaehig: true },
+      { gewerk_id: 'notar', partei: 'eltern', betrag: 900, bezahlt_am: '2026-11-01', bezahlt_von: 'wir' }, // Erwerb zählt nicht zur Ausbauverpflichtung
     ];
     const r = rechne({ gewerke, belege, einstellungen: [...E, { schluessel: 'verpflichtung_eltern', wert: 10000 }] });
     expect(r.verpflichtung.vonUns).toBe(1000);
@@ -120,5 +121,20 @@ describe('Was-wäre-wenn', () => {
     const r = rechne({ gewerke: s.gewerke, angebote, einstellungen: E, abzuege: s.abzuege });
     expect(r.gewerke.find((g) => g.id === 'holz').prognose).toBe(17000);
     expect(r.gewerke.find((g) => g.id === 'kueche').prognose).toBe(26000);
+  });
+});
+
+describe('Stufen ergeben die Prognose', () => {
+  it('auch mit Spartipp auf einen Auftrag und mit offener Gutschrift', () => {
+    const gewerke = [G('x', 'Ausbau', 10000)];
+    const angebote = [{ gewerk_id: 'x', partei: 'wir', betrag: 10000, status: 'beauftragt' }];
+    const s = simuliere(gewerke, { tipps: [{ gewerk_id: 'x', partei: 'wir', betrag: 2000 }] });
+    const g = rechne({ gewerke: s.gewerke, angebote, einstellungen: E, abzuege: s.abzuege }).gewerke[0];
+    const summe = (st) => st.bezahlt + st.beauftragt + st.geplant;
+    expect(g.prognose).toBe(8000);
+    expect(summe(g.stufen)).toBe(8000);
+    const h = rechne({ gewerke, angebote, einstellungen: E, belege: [
+      { gewerk_id: 'x', partei: 'wir', betrag: 5000, bezahlt_am: '2026-11-01' }, { gewerk_id: 'x', partei: 'wir', betrag: 1000, art: 'Gutschrift' }] }).gewerke[0];
+    expect(summe(h.stufen)).toBeCloseTo(h.prognose);
   });
 });

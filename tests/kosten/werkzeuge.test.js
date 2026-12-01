@@ -89,10 +89,10 @@ describe('Eintragen durch die Ablage', () => {
     const roh = { typ: 'beleg', firma: 'Baumarkt', betrag: '49,90', gewerk: 'estrich', dokument: 'bon.jpg' };
     const a = await speichere({ db, storage, typ: 'beleg', roh, datei: { name: 'bon.jpg', bytes: Buffer.from('x') }, gewerke: db.t.kosten_gewerke });
     expect(a.status).toBe('neu');
-    expect(db.t.kosten_belege[0]).toMatchObject({ geprueft: false, gewerk_id: 'g1', betrag: 49.9, extern_id: 'dok:bon.jpg' });
+    expect(db.t.kosten_belege[0]).toMatchObject({ geprueft: false, gewerk_id: 'g1', betrag: 49.9 });
     expect(db.t.kosten_belege[0].dokument_key).toMatch(/^belege\/\d{4}\/.+-bon\.jpg$/);
     db.t.kosten_belege[0].betrag = 45; db.t.kosten_belege[0].geprueft = true;
-    const b = await speichere({ db, storage, typ: 'beleg', roh, gewerke: db.t.kosten_gewerke });
+    const b = await speichere({ db, storage, typ: 'beleg', roh, datei: { name: 'bon.jpg', bytes: Buffer.from('x') }, gewerke: db.t.kosten_gewerke });
     expect(b.status).toBe('vorhanden');
     expect(db.t.kosten_belege[0]).toMatchObject({ betrag: 45, geprueft: true });
   });
@@ -111,5 +111,23 @@ describe('Archiv-Excel', () => {
     expect(wb.getWorksheet('Budget').getRow(1).getCell(5).value).toBe('Budget Alpha');
     expect(wb.getWorksheet('Budget').getRow(2).getCell(12).value).toBe(500);
     expect(wb.getWorksheet('Belege').getRow(2).getCell(2).value).toBe('X');
+  });
+});
+
+describe('Kennungen', () => {
+  it('zwei verschiedene „Rechnung.pdf“ werden beide gespeichert', async () => {
+    const db = fakeDb(); const storage = { put: async () => {} };
+    const roh = { typ: 'beleg', firma: 'A', betrag: 10, dokument: 'Rechnung.pdf' };
+    await speichere({ db, storage, typ: 'beleg', roh, datei: { name: 'Rechnung.pdf', bytes: Buffer.from('eins') }, gewerke: [] });
+    await speichere({ db, storage, typ: 'beleg', roh: { ...roh, firma: 'B', betrag: 20 }, datei: { name: 'Rechnung.pdf', bytes: Buffer.from('zwei') }, gewerke: [] });
+    expect(db.t.kosten_belege).toHaveLength(2);
+  });
+  it('Excel-Import überschreibt in der App geänderte Einstellungen nicht', async () => {
+    const daten = await leseBaukosten(await beispielXlsx());
+    const db = fakeDb(); const storage = { put: async () => {} };
+    await importiere({ db, storage, daten });
+    db.t.kosten_einstellungen.find((x) => x.schluessel === 'topf_wir').wert = 999;
+    await importiere({ db, storage, daten });
+    expect(db.t.kosten_einstellungen.find((x) => x.schluessel === 'topf_wir').wert).toBe(999);
   });
 });

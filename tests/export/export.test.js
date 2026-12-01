@@ -99,7 +99,7 @@ describe('Export Kosten', () => {
     ];
     const r = await runExport({ ziel, db, storage, now: () => jetzt });
     expect(existsSync(join(ziel, 'Kosten', 'Baukosten.xlsx'))).toBe(true);
-    expect(existsSync(join(ziel, 'Kosten', 'Belege', '2027-03-01_Holz-GmbH_re.pdf'))).toBe(true);
+    expect(existsSync(join(ziel, 'Kosten', 'Belege', '2027-03-01_Holz-GmbH_b1_re.pdf'))).toBe(true);
     expect(r.belegeGeladen).toBe(1);
     expect(storage.delete).toHaveBeenCalledWith('belege/2027/alt.pdf');
     expect(tables.kosten_belege.map((b) => b.id)).toEqual(['b1']);

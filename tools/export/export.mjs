@@ -83,7 +83,7 @@ export async function runExport({ ziel, db, storage, now = () => new Date(), log
       belege: t.kosten_belege, einstellungen: t.kosten_einstellungen, stand: now() }));
     for (const x of [...aktiv('kosten_belege'), ...aktiv('kosten_angebote')]) {
       if (!x.dokument_key) continue;
-      const rel = `Kosten/Belege/${sauber(`${x.datum ?? 'ohne-Datum'}_${x.firma || 'Beleg'}`)}_${sauber(x.dokument_name ?? x.dokument_key.split('/').pop())}`;
+      const rel = `Kosten/Belege/${sauber(`${x.datum ?? 'ohne-Datum'}_${x.firma || 'Beleg'}`)}_${x.id.slice(0, 6)}_${sauber(x.dokument_name ?? x.dokument_key.split('/').pop())}`;
       if (existsSync(join(ziel, rel))) continue;
       try { schreibe(join(ziel, rel), await storage.get(x.dokument_key)); belegeGeladen++; } catch (e) { log(`Beleg fehlt: ${x.dokument_key} (${e.message})`); }
     }
@@ -99,9 +99,10 @@ export async function papierkorbLeeren({ db, storage, now, log = () => {} }) {
   for (const n of LOESCHFOLGE) {
     const alt = (await db.all(n).catch(() => [])).filter((r) => r.geloescht_am && new Date(r.geloescht_am).getTime() < grenze);
     if (!alt.length) continue;
-    for (const r of alt) for (const k of DATEI_SCHLUESSEL) if (r[k]) await storage.delete(r[k]).catch(() => {});
+    // Erst den Datensatz löschen, dann die Dateien – scheitert das Löschen (noch verknüpft), bleiben die Dateien erhalten.
     try { await db.hardDelete(n, alt.map((r) => r.id)); log(`${n}: ${alt.length} endgültig gelöscht`); }
-    catch (e) { log(`${n}: übersprungen (${e.message})`); } // z. B. noch verknüpft
+    catch (e) { log(`${n}: übersprungen (${e.message})`); continue; } // z. B. noch verknüpft
+    for (const r of alt) for (const k of DATEI_SCHLUESSEL) if (r[k]) await storage.delete(r[k]).catch(() => {});
   }
 }
 

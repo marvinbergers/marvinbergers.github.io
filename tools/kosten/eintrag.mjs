@@ -24,7 +24,7 @@ export function zahl(v) {
   if (v == null || v === '') return null;
   if (typeof v === 'number') return v;
   const t = `${v}`.trim().replace(/\s|€/g, '');
-  const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^-?\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t);
+  const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t);
   return Number.isFinite(n) ? n : null;
 }
 
@@ -61,12 +61,14 @@ const gewerkFinden = (gewerke, name) => {
   return t ? gewerke.find((g) => !g.geloescht_am && g.name.toLowerCase() === t)?.id ?? null : null;
 };
 
-/** Stabile Kennung: Dateiname des Dokuments, sonst Prüfsumme der Kernfelder. */
+/**
+ * Stabile Kennung gegen Doppelungen: extern_id der Ablage, sonst Prüfsumme aus Kernfeldern, Dateiinhalt und
+ * (beim Excel-Import) Blatt + Zeilennummer – zwei verschiedene „Rechnung.pdf“ oder zwei gleiche Bons kollidieren so nicht.
+ */
 export function externId(typ, e) {
   if (e.extern_id) return `${e.extern_id}`;
-  if (e.dokument) return `dok:${text(e.dokument).toLowerCase()}`;
-  const h = createHash('sha1').update([typ, e.datum, e.firma, e.betrag, e.gegenstand].map((x) => `${x ?? ''}`).join('|')).digest('hex').slice(0, 16);
-  return `${typ}:${h}`;
+  const teile = [typ, datum(e.datum), text(e.firma), zahl(e.betrag), text(e.gegenstand), text(e.partei).toLowerCase(), text(e.dokument).toLowerCase(), e.dateiHash, e.zeile];
+  return `${typ}:${createHash('sha1').update(teile.map((x) => `${x ?? ''}`).join('|')).digest('hex').slice(0, 20)}`;
 }
 
 /** Rohdaten (JSON der Ablage oder Excel-Zeile) → Datenbankzeile. */
@@ -100,6 +102,7 @@ export function belegSchluessel(dateiname, jahr = new Date().getFullYear()) {
  */
 export async function speichere({ db, storage, typ, roh, datei = null, gewerke, namen, vorhandene = null, aktualisieren = false }) {
   const tabelle = typ === 'angebot' ? 'kosten_angebote' : 'kosten_belege';
+  if (datei && !roh.extern_id && !roh.zeile) roh = { ...roh, dateiHash: createHash('sha1').update(datei.bytes).digest('hex') };
   const zeile = normalisiere(typ, roh, { gewerke, namen });
   const liste = vorhandene ?? await db.list(tabelle);
   const alt = liste.find((x) => x.extern_id === zeile.extern_id);

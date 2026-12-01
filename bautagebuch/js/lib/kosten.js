@@ -80,8 +80,10 @@ export function gewerkZahlen(gewerke, angebote, belege, e, abzuege = {}) {
       // Ein probeweiser Spartipp senkt das Budget schon selbst; bei Auftrag/Angebot senkt er die Prognose zusätzlich.
       const basis = s.vergeben > 0 ? s.vergeben + s.nachtrag - s.abzug : s.angebote > 0 ? s.angebote + s.nachtrag - s.abzug : s.budget;
       const prognose = Math.max(s.ist, basis);
-      const fest = Math.max(s.vergeben, s.ist);
-      seiten[k] = { ...s, prognose, stufen: { bezahlt: s.bezahlt, beauftragt: Math.max(0, fest - s.bezahlt), geplant: Math.max(0, prognose - fest), frei: s.budget - prognose } };
+      // Stufen ergeben zusammen immer die Prognose (auch bei probeweisen Spartipps oder offenen Gutschriften).
+      const fest = Math.min(prognose, Math.max(s.vergeben, s.ist));
+      const bez = Math.max(0, Math.min(s.bezahlt, fest));
+      seiten[k] = { ...s, prognose, stufen: { bezahlt: bez, beauftragt: Math.max(0, fest - bez), geplant: Math.max(0, prognose - fest), frei: s.budget - prognose } };
     }
     const sum = (f) => seiten.wir[f] + seiten.eltern[f];
     const budget = sum('budget'); const prognose = sum('prognose');
@@ -145,9 +147,10 @@ export function rechne({ gewerke = [], angebote = [], belege = [], einstellungen
 /** Ausbauverpflichtung gegenüber den Eltern. */
 export function verpflichtung(gz, belege, e) {
   const a = anteilWir(e);
+  const erwerb = new Set(gz.filter((g) => g.bereich === 'Erwerb').map((g) => g.id));
   let vonUns = 0; let selbst = 0;
   for (const b of belege) {
-    if (!b.bezahlt_am) continue;
+    if (!b.bezahlt_am || erwerb.has(b.gewerk_id)) continue;
     const v = belegBetrag(b);
     if (b.bezahlt_von === 'eltern') selbst += v;
     else vonUns += umlage(v, b.partei, a).eltern;

@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   try {
     antwort = await claude.beta.messages.create({
       model: MODELL,
-      max_tokens: 8000,
+      max_tokens: 16000,
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
@@ -49,7 +49,9 @@ Deno.serve(async (req) => {
     return json(502, { fehler: 'Claude nicht erreichbar' });
   }
   if (antwort.stop_reason === 'refusal') return json(502, { fehler: 'Claude hat die Anfrage abgelehnt.' });
-  const textBlock = antwort.content.find((x: any) => x.type === 'text') as any;
+  if (antwort.stop_reason === 'max_tokens') return json(502, { fehler: 'Antwort zu lang – bitte nochmal versuchen.' });
+  // Nach einem Modellwechsel (Fallback) steht die gültige Antwort im letzten Textblock.
+  const textBlock = antwort.content.filter((x: any) => x.type === 'text').at(-1) as any;
   let daten;
   try { daten = JSON.parse(textBlock?.text ?? ''); } catch { return json(502, { fehler: 'Antwort unvollständig – bitte nochmal.' }); }
   const tipps = uebersetze(daten, b.z.ids);

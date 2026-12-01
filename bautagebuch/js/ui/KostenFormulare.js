@@ -9,7 +9,7 @@ export function zahlLesen(s) {
   const t = `${s ?? ''}`.trim().replace(/\s|€/g, '');
   if (!t) return null;
   // Deutsch: Punkt = Tausender, Komma = Dezimal. „5.000“ ist fünftausend, „1234.5“ (ohne Komma, kein 3er-Block) bleibt Dezimal.
-  const norm = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^-?\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t;
+  const norm = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t;
   const n = Number(norm);
   return Number.isFinite(n) ? n : NaN;
 }
