@@ -34,6 +34,7 @@ const SHELL = [
   'js/data/demo.js',
   'js/data/diary.js',
   'js/data/inbox.js',
+  'js/data/lazy.js',
   'js/data/memory.js',
   'js/data/offline.js',
   'js/data/remote.js',

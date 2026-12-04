@@ -225,3 +225,30 @@ describe('Ladezeit: gespeicherter Stand sofort', () => {
     expect(await api.gespeichert().url('plaene/e1.png')).toBeTruthy();
   });
 });
+
+describe('Ladezeit: Start mit gespeicherter Sitzung', () => {
+  const session = { user: { id: 'u1', email: 'a@example.org' } };
+  it('mit sofort → Kinder sofort sichtbar, onSignedIn einmal', async () => {
+    const onSignedIn = vi.fn();
+    const el = mount(html`<${AuthGate} auth=${{ onAuthChange: () => {} }} sofort=${session} onSignedIn=${onSignedIn}><p class="app">App</p><//>`);
+    await settle();
+    expect(el.querySelector('.app')).not.toBeNull();
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+    expect(onSignedIn).toHaveBeenCalledWith(session);
+  });
+  it('danach SIGNED_IN → kein zweites onSignedIn', async () => {
+    let cb; const onSignedIn = vi.fn();
+    mount(html`<${AuthGate} auth=${{ onAuthChange: (f) => { cb = f; } }} sofort=${session} onSignedIn=${onSignedIn}><p>App</p><//>`);
+    await settle();
+    cb('SIGNED_IN', session); await settle();
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+  });
+  it('danach SIGNED_OUT → Login erscheint', async () => {
+    let cb;
+    const el = mount(html`<${AuthGate} auth=${{ onAuthChange: (f) => { cb = f; } }} sofort=${session}><p class="app">App</p><//>`);
+    await settle();
+    cb('SIGNED_OUT', null); await settle();
+    expect(el.querySelector('.app')).toBeNull();
+    expect(el.querySelector('.login')).not.toBeNull();
+  });
+});

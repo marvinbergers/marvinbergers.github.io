@@ -47,10 +47,12 @@ export function Login({ auth }) {
 }
 
 /** Zeigt die App nur angemeldet. Beim Abmelden bleibt alles im Gerät (Warteschlange) erhalten. */
-export function AuthGate({ auth, onSignedIn = () => {}, children }) {
-  const [status, setStatus] = useState('laden');
+export function AuthGate({ auth, onSignedIn = () => {}, sofort = null, children }) {
+  // sofort: gespeicherte Sitzung – die App startet damit, ohne auf den Server zu warten.
+  const [status, setStatus] = useState(sofort ? 'drin' : 'laden');
   const drin = useRef(false);
   useEffect(() => {
+    if (sofort) { drin.current = true; onSignedIn(sofort); }
     auth.onAuthChange((event, session) => {
       const jetztDrin = event === 'SIGNED_IN';
       if (jetztDrin && !drin.current) onSignedIn(session);

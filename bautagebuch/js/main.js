@@ -66,16 +66,16 @@ async function start(root) {
     render(html`<${ApiContext.Provider} value=${api}><${Shell} demo=${true} /><//>`, root);
     return;
   }
-  const { getClient, requestCode, verifyCode, onAuthChange } = await import('./data/supabase.js');
-  const { createRemoteApi } = await import('./data/remote.js');
-  const { withOfflineCache } = await import('./data/offline.js');
-  const { AuthGate } = await import('./ui/Login.js');
-  const client = await getClient();
+  const [{ getClient, requestCode, verifyCode, onAuthChange, storedSession }, { createRemoteApi }, { withOfflineCache }, { createLazyApi }, { AuthGate }] =
+    await Promise.all([import('./data/supabase.js'), import('./data/remote.js'), import('./data/offline.js'), import('./data/lazy.js'), import('./ui/Login.js')]);
+  // Die Supabase-Bibliothek (gut 200 KB) lädt im Hintergrund; mit gespeicherter Sitzung erscheint die App sofort.
+  const clientP = getClient();
   const auth = {
-    requestCode: (e) => requestCode(client, e),
-    verifyCode: (e, c) => verifyCode(client, e, c),
-    onAuthChange: (cb) => onAuthChange(client, cb),
+    requestCode: async (e) => requestCode(await clientP, e),
+    verifyCode: async (e, c) => verifyCode(await clientP, e, c),
+    onAuthChange: (cb) => { clientP.then((client) => onAuthChange(client, cb)); },
   };
+  const sofort = storedSession();
   function App() {
     const [api, setApi] = useState(null);
     const [wartend, setWartend] = useState(0);
@@ -83,10 +83,11 @@ async function start(root) {
     const signedIn = async (session) => {
       const user = session?.user;
       if (!user) return;
-      const remote = createRemoteApi({ client, queue, me: { id: user.id, email: user.email }, onQueueChange: setWartend });
-      setApi(await withOfflineCache(remote));
+      const me = { id: user.id, email: user.email };
+      const remote = clientP.then((client) => createRemoteApi({ client, queue, me, onQueueChange: setWartend }));
+      setApi(await withOfflineCache(createLazyApi(remote, { me, queue })));
     };
-    return html`<${AuthGate} auth=${auth} onSignedIn=${signedIn}>
+    return html`<${AuthGate} auth=${auth} sofort=${sofort} onSignedIn=${signedIn}>
       ${api ? html`<${ApiContext.Provider} value=${api}><${Shell} warteschlange=${wartend} /><//>` : html`<p class="hinweis">Lädt …</p>`}
     <//>`;
   }
