@@ -43,7 +43,7 @@ export function datum(v) {
 export const jaNein = (v) => { v = wert(v); return v === true || /^(ja|x|true|1)$/i.test(`${v ?? ''}`.trim()); };
 const text = (v) => `${wert(v) ?? ''}`.trim();
 
-/** Partei aus Code oder Anzeigenamen. namen = { wir: 'Bergers', eltern: 'Broeckmann' } (aus den Einstellungen). */
+/** Partei aus Code oder Anzeigenamen. namen = { wir: '<Name>', eltern: '<Name>' } (aus den Einstellungen). */
 export function partei(v, namen = {}) {
   const t = text(v).toLowerCase();
   if (!t || t === 'gemeinsam') return 'gemeinsam';
