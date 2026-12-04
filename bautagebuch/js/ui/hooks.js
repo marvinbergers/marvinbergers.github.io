@@ -42,9 +42,9 @@ export function useUrls(api, keys) {
   const sig = keys.filter(Boolean).join('|');
   useEffect(() => {
     let aktiv = true;
-    Promise.all(keys.filter(Boolean).map(async (k) => [k, await api.url(k)])).then((paare) => {
-      if (aktiv) setUrls((alt) => ({ ...alt, ...Object.fromEntries(paare) }));
-    });
+    const liste = [...new Set(keys.filter(Boolean))];
+    const laden = api.urls ? api.urls(liste) : Promise.all(liste.map(async (k) => [k, await api.url(k)])).then(Object.fromEntries);
+    laden.then((neu) => { if (aktiv) setUrls((alt) => ({ ...alt, ...neu })); }, () => {});
     return () => { aktiv = false; };
   }, [sig]);
   return urls;

@@ -76,3 +76,23 @@ describe('useLoad: erst Speicher, dann Netz', () => {
     expect(el.querySelector('p').textContent).toBe('1');
   });
 });
+
+describe('useUrls', () => {
+  it('ruft api.urls einmal für alle Schlüssel', async () => {
+    const { useUrls } = await import('../../bautagebuch/js/ui/hooks.js');
+    const api = { url: vi.fn(async (k) => `u:${k}`), urls: vi.fn(async (ks) => Object.fromEntries(ks.map((k) => [k, `u:${k}`]))) };
+    function Bilder() { const u = useUrls(api, ['a', 'b', null, 'c']); return html`<p>${Object.values(u).join(',')}</p>`; }
+    const el = mount(html`<${Bilder} />`); await settle();
+    expect(api.urls).toHaveBeenCalledTimes(1);
+    expect(api.urls).toHaveBeenCalledWith(['a', 'b', 'c']);
+    expect(api.url).not.toHaveBeenCalled();
+    expect(el.querySelector('p').textContent).toBe('u:a,u:b,u:c');
+  });
+  it('ohne api.urls einzeln wie bisher', async () => {
+    const { useUrls } = await import('../../bautagebuch/js/ui/hooks.js');
+    const api = { url: vi.fn(async (k) => `u:${k}`) };
+    function Bilder() { const u = useUrls(api, ['a', 'b']); return html`<p>${Object.values(u).join(',')}</p>`; }
+    const el = mount(html`<${Bilder} />`); await settle();
+    expect(el.querySelector('p').textContent).toBe('u:a,u:b');
+  });
+});

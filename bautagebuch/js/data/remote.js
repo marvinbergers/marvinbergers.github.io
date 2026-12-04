@@ -1,5 +1,5 @@
 // Datenschicht gegen Supabase (Daten) und R2 (Dateien).
-import { makeSign, upload, signedUrl } from './storage.js';
+import { makeSign, upload, signedUrl, signedUrls } from './storage.js';
 import { startSync } from './sync.js';
 import { wandFuerSync } from './actions.js';
 
@@ -37,6 +37,7 @@ export function createRemoteApi({ client, queue, me, onQueueChange = () => {} })
       return pruefe(await client.from('aenderungen').select('*').eq('datensatz_id', id).order('am', { ascending: false }));
     },
     url: (key) => signedUrl(sign, key),
+    urls: (keys) => signedUrls(sign, keys),
     async put(key, blob, type) { const [u] = await sign([{ method: 'PUT', key, contentType: type }]); await upload(u, blob, type); },
     // Spartipps erstellt die Edge Function „spartipps“ (Claude API); das Ergebnis liegt danach in kosten_spartipps.
     async spartipps(anfrage) {

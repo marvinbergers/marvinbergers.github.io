@@ -3,6 +3,7 @@ import { R2_SIGN_FUNCTION } from '../config.js';
 
 const cache = new Map(); // key → { url, bis }
 const CACHE_MS = 240_000;
+const MAX_OPS = 50; // Grenze der Edge Function r2-sign
 
 export function makeSign(supabase) {
   return async function sign(ops) {
@@ -24,4 +25,21 @@ export async function signedUrl(sign, key, jetzt = Date.now()) {
   const [url] = await sign([{ method: 'GET', key }]);
   cache.set(key, { url, bis: jetzt + CACHE_MS });
   return url;
+}
+
+/** Signierte Lese-URLs für viele Schlüssel: nur fehlende werden signiert, in Paketen zu höchstens 50. */
+export async function signedUrls(sign, keys, jetzt = Date.now()) {
+  const ergebnis = {};
+  const fehlend = [];
+  for (const key of new Set(keys)) {
+    const c = cache.get(key);
+    if (c && c.bis > jetzt) ergebnis[key] = c.url; else fehlend.push(key);
+  }
+  const pakete = [];
+  for (let i = 0; i < fehlend.length; i += MAX_OPS) pakete.push(fehlend.slice(i, i + MAX_OPS));
+  await Promise.all(pakete.map(async (paket) => {
+    const urls = await sign(paket.map((key) => ({ method: 'GET', key })));
+    paket.forEach((key, i) => { cache.set(key, { url: urls[i], bis: jetzt + CACHE_MS }); ergebnis[key] = urls[i]; });
+  }));
+  return ergebnis;
 }

@@ -45,7 +45,7 @@ export async function withOfflineCache(api, { name = 'bautagebuch-cache' } = {})
       return gespeicherterPlan(key);
     },
   };
-  return {
+  const aussen = {
     ...api,
     gespeichert: () => speicherSicht,
     async list(table, filter = {}) {
@@ -60,6 +60,15 @@ export async function withOfflineCache(api, { name = 'bautagebuch-cache' } = {})
         throw e;
       }
     },
+    async urls(keys) {
+      const plaene = keys.filter((k) => k.startsWith('plaene/'));
+      const rest = keys.filter((k) => !k.startsWith('plaene/'));
+      const [a, b] = await Promise.all([
+        Promise.all(plaene.map(async (k) => [k, await aussen.url(k)])).then(Object.fromEntries),
+        rest.length === 0 ? {} : api.urls ? api.urls(rest) : Promise.all(rest.map(async (k) => [k, await api.url(k)])).then(Object.fromEntries),
+      ]);
+      return { ...a, ...b };
+    },
     async url(key) {
       if (!key?.startsWith('plaene/')) return api.url(key);
       if (planUrls.has(key)) return planUrls.get(key);
@@ -69,4 +78,5 @@ export async function withOfflineCache(api, { name = 'bautagebuch-cache' } = {})
       const u = objectUrl(blob); planUrls.set(key, u); return u;
     },
   };
+  return aussen;
 }

@@ -58,6 +58,9 @@ export function createMemoryApi({ queue, me = { id: 'u1', email: 'demo@example.o
       ].filter(Boolean);
       return api.insert('kosten_spartipps', { tipps, modell: 'vorschau' });
     },
+    async urls(keys) {
+      return Object.fromEntries(await Promise.all(keys.map(async (k) => [k, await api.url(k)])));
+    },
     async url(key) {
       const b = blobs.get(key);
       return b && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(b) : `memory://${key}`;
