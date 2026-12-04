@@ -1,6 +1,9 @@
 // Service Worker: hält die App-Hülle offline verfügbar und nimmt geteilte Fotos (Android) an.
 importScripts('js/lib/share-target.js', 'js/lib/sw-strategie.js');
-const CACHE = 'bautagebuch-v10';
+// Version der App auf den Handys. Nach jeder Änderung an App-Dateien: node tools/sw-version.mjs
+// (zählt CACHE hoch und trägt INHALT ein; ein Test schlägt fehl, wenn es vergessen wurde).
+const CACHE = 'bautagebuch-v11';
+const INHALT = '11519daaa0219ad2';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/main.js', 'js/config.js',
   'icons/icon-192.png', 'icons/icon-512.png',
@@ -66,7 +69,8 @@ const SHELL = [
 self.addEventListener('install', (e) => {
   // Kein skipWaiting: die neue Version wartet, bis man in der App auf „Neue Version“ tippt.
   // So laufen nie alte und neue Dateien gemischt.
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
+  // cache: 'reload' – am HTTP-Cache vorbei, sonst landen bis zu 10 min alte Dateien (GitHub Pages) in der neuen Version.
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))));
 });
 self.addEventListener('message', (e) => { if (e.data?.typ === 'aktivieren') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
@@ -80,7 +84,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // Speicher zuerst, Netz im Hintergrund (js/lib/sw-strategie.js).
+  // Speicher zuerst; jede Version bleibt in sich geschlossen (js/lib/sw-strategie.js).
   e.respondWith(caches.open(CACHE).then((cache) =>
     self.btCache.antworte(e.request, { cache, netz: (r) => fetch(r), imHintergrund: (p) => e.waitUntil(p) })));
 });

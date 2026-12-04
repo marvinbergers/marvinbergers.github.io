@@ -36,6 +36,8 @@ describe('Service Worker', () => {
     const sw = readFileSync('bautagebuch/sw.js', 'utf8');
     expect(sw).toMatch(/importScripts\([^)]*'js\/lib\/sw-strategie\.js'/);
     expect(sw).toMatch(/btCache\.antworte/);
+    // Installation am HTTP-Cache vorbei: sonst landen bis zu 10 min alte Dateien (GitHub Pages) in der neuen Version.
+    expect(sw).toMatch(/addAll\(SHELL\.map\(\(u\) => new Request\(u, \{ cache: 'reload' \}\)\)\)/);
     expect(sw).not.toMatch(/install[\s\S]*?skipWaiting\(\)\)/);
     expect(sw).toMatch(/typ === 'aktivieren'\) self\.skipWaiting\(\)/);
   });

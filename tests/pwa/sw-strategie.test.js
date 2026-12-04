@@ -14,15 +14,15 @@ const req = (pfad, mode = 'cors') => { const r = new Request(`https://x${pfad}`)
 const hintergrund = () => { const liste = []; return { liste, imHintergrund: (p) => liste.push(p), fertig: () => Promise.all(liste) }; };
 
 describe('Service Worker: Speicher zuerst', () => {
-  it('im Cache → Cache-Antwort sofort, Netz läuft trotzdem und aktualisiert den Cache', async () => {
+  it('im Cache → Cache-Antwort, kein Netz, Cache unverändert (keine Mischung alter und neuer Dateien)', async () => {
     const cache = fakeCache({ '/a.js': new Response('alt') });
     const netz = vi.fn(async () => new Response('neu'));
     const h = hintergrund();
     const res = await antworte(req('/a.js'), { cache, netz, imHintergrund: h.imHintergrund });
     expect(await res.text()).toBe('alt');
     await h.fertig();
-    expect(netz).toHaveBeenCalledTimes(1);
-    expect(await cache.daten.get('/a.js').clone().text()).toBe('neu');
+    expect(netz).not.toHaveBeenCalled();
+    expect(cache.put).not.toHaveBeenCalled();
   });
 
   it('nicht im Cache → Netz-Antwort, in den Cache gelegt', async () => {
@@ -41,14 +41,6 @@ describe('Service Worker: Speicher zuerst', () => {
     expect(res.status).toBe(404);
     await h.fertig();
     expect(cache.put).not.toHaveBeenCalled();
-  });
-
-  it('Netzfehler im Hintergrund bei Cache-Treffer → kein Fehler nach außen', async () => {
-    const cache = fakeCache({ '/a.js': new Response('alt') });
-    const h = hintergrund();
-    const res = await antworte(req('/a.js'), { cache, netz: async () => { throw new TypeError('Failed to fetch'); }, imHintergrund: h.imHintergrund });
-    expect(await res.text()).toBe('alt');
-    await expect(h.fertig()).resolves.toBeDefined();
   });
 
   it('navigate ohne Cache-Treffer und ohne Netz → index.html aus dem Cache', async () => {
