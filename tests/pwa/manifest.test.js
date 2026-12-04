@@ -31,9 +31,12 @@ describe('Service Worker', () => {
     const module = ['ui', 'data', 'lib', 'vendor'].flatMap((d) => readdirSync(`bautagebuch/js/${d}`).filter((f) => f.endsWith('.js')).map((f) => `js/${d}/${f}`));
     for (const m of module) expect(sw, m).toContain(`'${m}'`);
   });
-  it('fällt nur bei Seitenaufrufen auf index.html zurück und hat ein Netz-Zeitlimit', () => {
+  it('nutzt die Strategie „Speicher zuerst“ und aktiviert neue Versionen erst auf Wunsch', () => {
+    // Verhalten der Strategie selbst: tests/pwa/sw-strategie.test.js
     const sw = readFileSync('bautagebuch/sw.js', 'utf8');
-    expect(sw).toMatch(/mode === 'navigate'/);
-    expect(sw).toMatch(/TIMEOUT_MS/);
+    expect(sw).toMatch(/importScripts\([^)]*'js\/lib\/sw-strategie\.js'/);
+    expect(sw).toMatch(/btCache\.antworte/);
+    expect(sw).not.toMatch(/install[\s\S]*?skipWaiting\(\)\)/);
+    expect(sw).toMatch(/typ === 'aktivieren'\) self\.skipWaiting\(\)/);
   });
 });
