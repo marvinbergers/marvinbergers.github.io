@@ -6,6 +6,8 @@ import { ApiContext, useApi } from './data/api.js';
 import { imEingang } from './data/inbox.js';
 import { openQueue } from './lib/queue.js';
 import { SyncBadge } from './ui/SyncBadge.js';
+import { UpdateHinweis } from './ui/UpdateHinweis.js';
+import { beobachteUpdates, meldeWartend } from './lib/update.js';
 
 export const ROUTES = ['grundriss', 'tagebuch', 'eingang', 'kosten', 'einrichtung', 'papierkorb'];
 const TABS = [
@@ -43,6 +45,7 @@ export function Shell({ warteschlange = 0, demo = false }) {
   const View = views[name];
   return html`
     ${demo && html`<div class="demo">Vorschau ohne Server – nichts wird gespeichert.</div>`}
+    <${UpdateHinweis} />
     <${SyncBadge} count=${warteschlange} />
     <main class="view">${View ? html`<${View} key=${route} />` : html`<p class="leer">${name}</p>`}</main>
     <nav class="tabs">
@@ -92,5 +95,7 @@ async function start(root) {
 
 if (typeof window !== 'undefined' && !globalThis.__BT_TEST__) {
   start(document.getElementById('app'));
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' });
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js', { scope: './' }).then((reg) => beobachteUpdates(reg, meldeWartend)).catch(() => {});
+  }
 }
