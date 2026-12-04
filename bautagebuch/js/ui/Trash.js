@@ -13,8 +13,8 @@ const TABELLEN = [
 
 export function Trash() {
   const api = useApi();
-  const d = useLoad(async () => {
-    const listen = await Promise.all(TABELLEN.map(async ([t, art, text]) => (await api.listDeleted(t)).map((r) => ({ t, art, text: text(r), r }))));
+  const d = useLoad(async (quelle) => {
+    const listen = await Promise.all(TABELLEN.map(async ([t, art, text]) => (await quelle.listDeleted(t)).map((r) => ({ t, art, text: text(r), r }))));
     return listen.flat().sort((a, b) => `${b.r.geloescht_am}`.localeCompare(`${a.r.geloescht_am}`));
   });
   return html`<div><a href="#/einrichtung">‹ Einrichtung</a><h2>Papierkorb</h2>

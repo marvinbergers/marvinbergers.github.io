@@ -9,7 +9,7 @@ const zeit = (iso) => new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', tim
 
 export function History({ id, feld = null }) {
   const api = useApi();
-  const d = useLoad(async () => ({ eintraege: await api.history(id), personen: await api.list('personen') }), [id]);
+  const d = useLoad(async (quelle) => ({ eintraege: await quelle.history(id), personen: await quelle.list('personen') }), [id]);
   if (!d.data) return null;
   const aktion = (h) => (h.nachher?.geloescht_am && !h.vorher?.geloescht_am ? 'in den Papierkorb'
     : h.vorher?.geloescht_am && !h.nachher?.geloescht_am ? 'wiederhergestellt' : AKTION[h.aktion] ?? h.aktion);

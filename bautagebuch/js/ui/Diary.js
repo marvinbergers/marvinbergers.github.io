@@ -9,9 +9,9 @@ import { DayEntry } from './DayEntry.js';
 
 export function Diary() {
   const api = useApi();
-  const d = useLoad(async () => {
+  const d = useLoad(async (quelle) => {
     const [tage, abschnitte, anwesenheit, fotos, personen, gewerke] = await Promise.all([
-      api.list('tage'), api.list('tag_abschnitte'), api.list('anwesenheit'), api.list('fotos'), api.list('personen'), api.list('gewerke'),
+      quelle.list('tage'), quelle.list('tag_abschnitte'), quelle.list('anwesenheit'), quelle.list('fotos'), quelle.list('personen'), quelle.list('gewerke'),
     ]);
     const tagVon = new Map(tage.map((t) => [t.id, t]));
     const zeilen = new Map();

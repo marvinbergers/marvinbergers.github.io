@@ -21,12 +21,12 @@ export function KostenView({ heute = heuteIso() }) {
   const [sim, setSim] = useState({ aktiv: false, verschiebungen: [], tipps: [] });
   const [gewaehlt, setGewaehlt] = useState(null);
 
-  const daten = useLoad(async () => {
+  const daten = useLoad(async (quelle) => {
     const [gewerke, angebote, belege, einst, tipps, nutzer] = await Promise.all([
-      api.list('kosten_gewerke'), api.list('kosten_angebote'), api.list('kosten_belege'),
-      api.list('kosten_einstellungen'), api.list('kosten_spartipps').catch(() => []), api.list('erlaubte_nutzer').catch(() => []),
+      quelle.list('kosten_gewerke'), quelle.list('kosten_angebote'), quelle.list('kosten_belege'),
+      quelle.list('kosten_einstellungen'), quelle.list('kosten_spartipps').catch(() => []), quelle.list('erlaubte_nutzer').catch(() => []),
     ]);
-    const ich = nutzer.find((n) => `${n.email}`.toLowerCase() === `${api.me?.email}`.toLowerCase());
+    const ich = nutzer.find((n) => `${n.email}`.toLowerCase() === `${quelle.me?.email}`.toLowerCase());
     return { gewerke, angebote, belege, einst, tipps, darf: ich?.kosten === 'bearbeiten' };
   });
 

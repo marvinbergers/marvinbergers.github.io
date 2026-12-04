@@ -18,9 +18,9 @@ async function bildMasse(api, file) {
 
 export function Setup({ extra = null }) {
   const api = useApi();
-  const d = useLoad(async () => {
+  const d = useLoad(async (quelle) => {
     const [etagen, raeume, gewerke, phasen, personen, firmen, dokumente, einstellungen] = await Promise.all(
-      ['etagen', 'raeume', 'gewerke', 'phasen', 'personen', 'firmen', 'dokumente', 'einstellungen'].map((t) => api.list(t)));
+      ['etagen', 'raeume', 'gewerke', 'phasen', 'personen', 'firmen', 'dokumente', 'einstellungen'].map((t) => quelle.list(t)));
     return { etagen: sortiert(etagen), raeume, gewerke: sortiert(gewerke), phasen: sortiert(phasen), personen: sortiert(personen), firmen: sortiert(firmen), dokumente, einstellungen };
   });
   if (!d.data) return html`<p class="hinweis">Lädt …</p>`;

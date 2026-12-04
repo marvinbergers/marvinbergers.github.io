@@ -1,12 +1,38 @@
-import { useState, useEffect, useCallback } from '../vendor/preact.js';
+import { useState, useEffect, useCallback, useRef } from '../vendor/preact.js';
+import { useApi } from '../data/api.js';
 
-/** Lädt Daten asynchron; reload() lädt neu. */
+/** Lädt Daten asynchron; die Ladefunktion bekommt die API als Parameter.
+ *  Beim ersten Laden zeigt sie sofort den gespeicherten Stand (falls die API ihn kennt) und danach den frischen.
+ *  reload() lädt nur frisch – damit gerade Gespeichertes nicht kurz von einem alten Stand überdeckt wird. */
 export function useLoad(fn, deps = []) {
+  const api = useApi();
   const [state, setState] = useState({ data: null, error: null, loading: true });
-  const reload = useCallback(async () => {
-    try { setState({ data: await fn(), error: null, loading: false }); } catch (error) { setState({ data: null, error, loading: false }); }
-  }, deps);
-  useEffect(() => { reload(); }, [reload]);
+  const lauf = useRef(0);
+  const laden = useCallback(async (mitSpeicher) => {
+    const nr = ++lauf.current;
+    let frischDa = false;
+    let ausSpeicher = false;
+    const speicher = mitSpeicher && api?.gespeichert ? api.gespeichert() : null;
+    if (speicher) {
+      fn(speicher).then((data) => {
+        if (nr !== lauf.current || frischDa) return;
+        ausSpeicher = true;
+        setState({ data, error: null, loading: false });
+      }, () => {});
+    }
+    try {
+      const data = await fn(api);
+      frischDa = true;
+      if (nr === lauf.current) setState({ data, error: null, loading: false });
+    } catch (error) {
+      frischDa = true;
+      if (nr !== lauf.current) return;
+      if (ausSpeicher) return; // alter Stand bleibt stehen
+      setState({ data: null, error, loading: false });
+    }
+  }, [api, ...deps]);
+  useEffect(() => { laden(true); }, [laden]);
+  const reload = useCallback(() => laden(false), [laden]);
   return { ...state, reload };
 }
 

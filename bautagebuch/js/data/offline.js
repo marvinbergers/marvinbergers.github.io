@@ -13,16 +13,43 @@ async function openCache(name) {
   };
 }
 
+export class NichtImSpeicher extends Error {
+  constructor(was) { super(`NichtImSpeicher: ${was}`); this.name = 'NichtImSpeicher'; }
+}
+const nichtImSpeicher = (was) => async () => { throw new NichtImSpeicher(was); };
+
 const objectUrl = (blob) => (typeof URL.createObjectURL === 'function' ? URL.createObjectURL(blob) : 'blob:zwischengespeichert');
 
 export async function withOfflineCache(api, { name = 'bautagebuch-cache' } = {}) {
   const cache = await openCache(name);
   const ladeBlob = api.fetchBlob ?? (async (key) => { const r = await fetch(await api.url(key)); if (!r.ok) throw new Error(r.status); return r.blob(); });
   const planUrls = new Map();
+  const listKey = (table, filter) => `list|${table}|${JSON.stringify(filter)}`;
+  async function gespeicherterPlan(key) {
+    if (planUrls.has(key)) return planUrls.get(key);
+    const blob = await cache.get(`blob|${key}`).catch(() => undefined);
+    if (!blob) throw new NichtImSpeicher(key);
+    const u = objectUrl(blob); planUrls.set(key, u); return u;
+  }
+  // Reine Speicher-Sicht: für die erste Anzeige, bevor das Netz antwortet. Alles, was nicht im Gerät liegt, wirft.
+  const speicherSicht = {
+    ...Object.fromEntries(Object.keys(api).filter((k) => typeof api[k] === 'function').map((k) => [k, nichtImSpeicher(k)])),
+    me: api.me, queue: api.queue,
+    async list(table, filter = {}) {
+      const rows = await cache.get(listKey(table, filter)).catch(() => undefined);
+      if (!rows) throw new NichtImSpeicher(table);
+      return rows;
+    },
+    async url(key) {
+      if (!key?.startsWith('plaene/')) throw new NichtImSpeicher(key);
+      return gespeicherterPlan(key);
+    },
+  };
   return {
     ...api,
+    gespeichert: () => speicherSicht,
     async list(table, filter = {}) {
-      const k = `list|${table}|${JSON.stringify(filter)}`;
+      const k = listKey(table, filter);
       try {
         const rows = await api.list(table, filter);
         cache.put(k, rows).catch(() => {});

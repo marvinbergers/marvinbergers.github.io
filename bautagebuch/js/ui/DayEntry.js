@@ -20,12 +20,12 @@ export function DayEntry({ datum, kopf = null }) {
   const api = useApi();
   const [teilen, setTeilen] = useState(false);
   const [offen, setOffen] = useState(null);
-  const d = useLoad(async () => {
-    const tag = await findTag(api, datum);
+  const d = useLoad(async (quelle) => {
+    const tag = await findTag(quelle, datum);
     const [abschnitte, anwesenheit, personen, firmen, gewerke, fotos, stellen, raeume, etagen] = await Promise.all([
-      tag ? api.list('tag_abschnitte', { tag_id: tag.id }) : [], tag ? api.list('anwesenheit', { tag_id: tag.id }) : [],
-      api.list('personen'), api.list('firmen'), api.list('gewerke'), api.list('fotos', { tag: datum }), api.list('stellen'),
-      api.list('raeume'), api.list('etagen'),
+      tag ? quelle.list('tag_abschnitte', { tag_id: tag.id }) : [], tag ? quelle.list('anwesenheit', { tag_id: tag.id }) : [],
+      quelle.list('personen'), quelle.list('firmen'), quelle.list('gewerke'), quelle.list('fotos', { tag: datum }), quelle.list('stellen'),
+      quelle.list('raeume'), quelle.list('etagen'),
     ]);
     return { tag, abschnitte, anwesenheit, personen: sortiert(personen), firmen: sortiert(firmen), gewerke: sortiert(gewerke), fotos, stellen, raeume, etagen };
   }, [datum]);

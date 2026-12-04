@@ -18,9 +18,9 @@ export function Inbox() {
   const [meldung, setMeldung] = useState('');
   const [etageId, setEtageId] = useState(null);
 
-  const d = useLoad(async () => {
+  const d = useLoad(async (quelle) => {
     const [fotos, etagen, gewerke, phasen, wartend] = await Promise.all([
-      api.list('fotos'), api.list('etagen'), api.list('gewerke'), api.list('phasen'), api.queue.count(),
+      quelle.list('fotos'), quelle.list('etagen'), quelle.list('gewerke'), quelle.list('phasen'), quelle.queue.count(),
     ]);
     return { alle: fotos, fotos: fotos.filter(imEingang).sort((a, b) => `${b.aufgenommen_am}`.localeCompare(`${a.aufgenommen_am}`)),
       etagen: sortiert(etagen), gewerke: sortByFrequency(sortiert(gewerke), countUsage(fotos)), phasen: sortiert(phasen), wartend };
@@ -89,7 +89,7 @@ export function Inbox() {
 function WandWaehlen({ api, etage, etagen, onEtage, onWahl, onAbbruch }) {
   const [raum, setRaum] = useState(null);
   const [meldung, setMeldung] = useState('');
-  const r = useLoad(async () => (etage ? api.list('raeume', { etage_id: etage.id }) : []), [etage?.id]);
+  const r = useLoad(async (quelle) => (etage ? quelle.list('raeume', { etage_id: etage.id }) : []), [etage?.id]);
   const urls = useUrls(api, [etage?.plan_key]);
   if (!etage) return html`<p>Keine Etage angelegt.</p>`;
   const kopf = html`<select aria-label="Etage" value=${etage.id} onChange=${(e) => { setRaum(null); onEtage(e.target.value); }}>

@@ -24,15 +24,15 @@ export function GrundrissView() {
   const reloadRef = { current: () => {} };
   const capture = useCapture(api, { onSaved: () => reloadRef.current() });
 
-  const basis = useLoad(async () => {
-    const [etagen, gewerke, phasen, einstellungen] = await Promise.all([api.list('etagen'), api.list('gewerke'), api.list('phasen'), api.list('einstellungen')]);
+  const basis = useLoad(async (quelle) => {
+    const [etagen, gewerke, phasen, einstellungen] = await Promise.all([quelle.list('etagen'), quelle.list('gewerke'), quelle.list('phasen'), quelle.list('einstellungen')]);
     return { etagen: sortiert(etagen), gewerke: sortiert(gewerke), phasen: sortiert(phasen), listen: checklisten(einstellungen) };
   });
   const etage = pickEtage(basis.data?.etagen ?? [], etageId);
-  const daten = useLoad(async () => {
+  const daten = useLoad(async (quelle) => {
     if (!etage) return { stellen: [], raeume: [], fotos: [] };
     const [stellen, raeume, fotos] = await Promise.all([
-      api.list('stellen', { etage_id: etage.id }), api.list('raeume', { etage_id: etage.id }), api.list('fotos'),
+      quelle.list('stellen', { etage_id: etage.id }), quelle.list('raeume', { etage_id: etage.id }), quelle.list('fotos'),
     ]);
     return { stellen, raeume, fotos };
   }, [etage?.id]);

@@ -198,3 +198,30 @@ describe('Review Vieleck: Sync zu verschwundener Wand', () => {
     expect(await queue.count()).toBe(0);
   });
 });
+
+describe('Ladezeit: gespeicherter Stand sofort', () => {
+  it('gespeichert().list liefert den zuletzt geladenen Stand ohne Netz', async () => {
+    const basis = createMemoryApi({ seed: { etagen: [{ id: 'e1', name: 'EG' }] } });
+    const api = await withOfflineCache(basis, { name: `cache-${Math.random()}` });
+    await api.list('etagen');
+    offline(basis);
+    expect((await api.gespeichert().list('etagen'))[0].name).toBe('EG');
+    expect(basis.list).not.toHaveBeenCalled();
+  });
+  it('gespeichert().list ohne Eintrag wirft', async () => {
+    const api = await withOfflineCache(createMemoryApi(), { name: `cache-${Math.random()}` });
+    await expect(api.gespeichert().list('etagen')).rejects.toThrow(/NichtImSpeicher/);
+  });
+  it('gespeichert().history und Foto-Adressen werfen', async () => {
+    const api = await withOfflineCache(createMemoryApi(), { name: `cache-${Math.random()}` });
+    await expect(api.gespeichert().history('x')).rejects.toThrow(/NichtImSpeicher/);
+    await expect(api.gespeichert().url('fotos/a.jpg')).rejects.toThrow(/NichtImSpeicher/);
+  });
+  it('gespeichert().url liefert gespeicherte Pläne', async () => {
+    const basis = createMemoryApi();
+    basis.fetchBlob = vi.fn(async () => new Blob(['plan']));
+    const api = await withOfflineCache(basis, { name: `cache-${Math.random()}` });
+    await api.url('plaene/e1.png');
+    expect(await api.gespeichert().url('plaene/e1.png')).toBeTruthy();
+  });
+});
