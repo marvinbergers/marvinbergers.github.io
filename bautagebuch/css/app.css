@@ -241,3 +241,12 @@ a.btn.primaer { background: var(--accent); color: var(--accent-fg); border-color
 .bestaetigung-knoepfe { display: flex; gap: 8px; }
 .bestaetigung-knoepfe button { flex: 1; border-radius: 999px; }
 button.gefahr { background: var(--warn); color: #fff; border-color: var(--warn); }
+.blatt-hintergrund { position: fixed; inset: 0; background: #0006; z-index: 30; }
+.blatt { position: fixed; left: 0; right: 0; bottom: 0; max-height: 85dvh; overflow: auto; background: var(--card); z-index: 31;
+  border-radius: 26px 26px 0 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 30px #0003; }
+.griff { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; touch-action: none; }
+.blatt-kopf { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+.blatt-kopf b { font-size: 18px; }
+.blatt-kopf .untertitel { color: var(--muted); font-size: 13px; }
+.blatt-kopf .schliessen { min-height: 36px; width: 36px; padding: 0; border-radius: 50%; border: 0; background: var(--bg); }
+@media (min-width: 700px) { .blatt { left: 50%; width: 560px; transform: translateX(-50%); } }

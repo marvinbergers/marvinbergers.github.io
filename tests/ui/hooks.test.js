@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mount, html, flush } from './helpers.js';
 import { ApiContext } from '../../bautagebuch/js/data/api.js';
 import { createMemoryApi } from '../../bautagebuch/js/data/memory.js';
-import { useLoad } from '../../bautagebuch/js/ui/hooks.js';
+import { useLoad, useZurueck } from '../../bautagebuch/js/ui/hooks.js';
 
 const settle = async () => { for (let i = 0; i < 6; i++) await flush(); };
 const offen = () => { let auf, ab; const p = new Promise((r, j) => { auf = r; ab = j; }); return { p, auf, ab }; };
@@ -94,5 +94,39 @@ describe('useUrls', () => {
     function Bilder() { const u = useUrls(api, ['a', 'b']); return html`<p>${Object.values(u).join(',')}</p>`; }
     const el = mount(html`<${Bilder} />`); await settle();
     expect(el.querySelector('p').textContent).toBe('u:a,u:b');
+  });
+});
+
+describe('useZurueck', () => {
+  function Ebene({ aktiv = true, schliessen, zuRef = {} }) { zuRef.current = useZurueck(aktiv, schliessen); return null; }
+  it('Zurück-Taste schließt die Ebene', async () => {
+    const schliessen = vi.fn();
+    const vorher = history.length;
+    mount(html`<${Ebene} schliessen=${schliessen} />`);
+    await flush();
+    expect(history.length).toBe(vorher + 1);
+    history.back();
+    await vi.waitFor(() => expect(schliessen).toHaveBeenCalledTimes(1));
+  });
+  it('verschachtelt schließt erst die innere Ebene', async () => {
+    const aussen = vi.fn(); const innen = vi.fn();
+    mount(html`<${Ebene} schliessen=${aussen} />`);
+    await flush();
+    mount(html`<${Ebene} schliessen=${innen} />`);
+    await flush();
+    history.back();
+    await vi.waitFor(() => expect(innen).toHaveBeenCalledTimes(1));
+    expect(aussen).not.toHaveBeenCalled();
+    history.back();
+    await vi.waitFor(() => expect(aussen).toHaveBeenCalledTimes(1));
+  });
+  it('Schließen per Knopf hinterlässt keinen Verlaufseintrag', async () => {
+    const schliessen = vi.fn(); const zuRef = {};
+    mount(html`<${Ebene} schliessen=${schliessen} zuRef=${zuRef} />`);
+    await flush();
+    expect(history.state?.ebene).toBeDefined();
+    zuRef.current();
+    await vi.waitFor(() => expect(schliessen).toHaveBeenCalledTimes(1));
+    expect(history.state?.ebene).toBeUndefined();
   });
 });

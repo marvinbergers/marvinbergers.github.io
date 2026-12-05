@@ -51,3 +51,31 @@ export function useUrls(api, keys) {
 }
 
 export const sortiert = (rows) => [...(rows ?? [])].sort((a, b) => (a.sortierung ?? 0) - (b.sortierung ?? 0) || `${a.name}`.localeCompare(`${b.name}`));
+
+let ebenenZaehler = 0;
+/**
+ * Offene Ebene (Raum, Pop-up) als Verlaufseintrag: Die Zurück-Taste schließt sie, verschachtelte Ebenen von innen nach außen.
+ * Rückgabe zu(): zum Schließen per Knopf, baut den eigenen Verlaufseintrag wieder ab. Der Hash (Router) bleibt unberührt.
+ */
+export function useZurueck(aktiv, schliessen) {
+  const id = useRef(null);
+  if (id.current === null) id.current = `e${++ebenenZaehler}`;
+  const zuRef = useRef(schliessen);
+  zuRef.current = schliessen;
+  useEffect(() => {
+    if (!aktiv) return undefined;
+    const meine = id.current;
+    history.pushState({ ebene: meine }, '');
+    let offen = true;
+    const pop = () => { if (offen && history.state?.ebene !== meine) { offen = false; zuRef.current(); } };
+    window.addEventListener('popstate', pop);
+    return () => {
+      window.removeEventListener('popstate', pop);
+      if (offen && history.state?.ebene === meine) history.back(); // anders geschlossen: eigenen Eintrag abbauen
+    };
+  }, [aktiv]);
+  return useCallback(() => {
+    if (history.state?.ebene === id.current) history.back();
+    else zuRef.current();
+  }, []);
+}
