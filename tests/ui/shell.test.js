@@ -15,4 +15,11 @@ describe('Menü', () => {
     for (let i = 0; i < 4; i++) await flush();
     expect(el.querySelector('a[data-route="eingang"] .badge').textContent).toBe('1');
   });
+  it('main trägt die aktive Seite', async () => {
+    const api = createMemoryApi({ seed: {} });
+    location.hash = '#/grundriss';
+    const el = mount(html`<${ApiContext.Provider} value=${api}><${Shell} /><//>`);
+    await flush();
+    expect(el.querySelector('main.view').getAttribute('data-route')).toBe('grundriss');
+  });
 });

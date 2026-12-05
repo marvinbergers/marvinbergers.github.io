@@ -51,7 +51,6 @@ export function FloorPlan({
   const rahmenMass = () => ({ w: rahmen.current?.clientWidth ?? 0, h: rahmen.current?.clientHeight ?? 0 });
   function down(e) {
     pointer.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    try { e.currentTarget?.setPointerCapture?.(e.pointerId); } catch { /* nicht überall verfügbar */ }
     if (pointer.current.size === 1) {
       gezoomt.current = false; // neue Berührung: eine alte Klick-Sperre gilt nicht mehr
       zug.current = { id: e.pointerId, start: { x: e.clientX, y: e.clientY }, ansicht, bewegt: false };
@@ -80,6 +79,10 @@ export function FloorPlan({
     if (!z || z.id !== e.pointerId) return;
     const dx = e.clientX - z.start.x; const dy = e.clientY - z.start.y;
     if (!z.bewegt && Math.hypot(dx, dy) < SCHWELLE) return;
+    if (!z.bewegt) {
+      // Erst beim Verschieben festhalten – beim Aufsetzen würde es Klicks auf Wandknöpfe zum Plan umleiten.
+      try { e.currentTarget?.setPointerCapture?.(e.pointerId); } catch { /* nicht überall verfügbar */ }
+    }
     z.bewegt = true;
     gezoomt.current = true; // der folgende Klick wählt keinen Raum
     if (z.ansicht.s <= 1) return;
@@ -132,7 +135,7 @@ export function FloorPlan({
       <button class="zoom" aria-label="Verkleinern" onClick=${() => zoom(1 / 1.4)}>−</button>`}
       ${!ohneSchnellfoto && html`<button class="schnellfoto primaer" aria-label="Schnellfoto" onClick=${onQuickPhoto}>📷</button>`}
     </div>
-    <div class=${`plan-rahmen${aktiverRaum ? ' raumansicht' : ''}`} ref=${rahmen}>
+    <div class=${`plan-rahmen${aktiverRaum ? ' raumansicht' : ''}`} ref=${rahmen} style=${`--seiten: ${aspect}`}>
       <div class="plan-inhalt" ref=${inhalt}
         style=${`transform: translate(${ansicht.x}px, ${ansicht.y}px) scale(${ansicht.s}); aspect-ratio: ${aspect};`}
         onClick=${tipp} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>

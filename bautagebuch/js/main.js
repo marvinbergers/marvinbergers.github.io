@@ -47,7 +47,7 @@ export function Shell({ warteschlange = 0, syncFehler = null, demo = false }) {
     ${demo && html`<div class="demo">Vorschau ohne Server – nichts wird gespeichert.</div>`}
     <${UpdateHinweis} />
     <${SyncBadge} count=${warteschlange} fehler=${syncFehler} />
-    <main class="view">${View ? html`<${View} key=${route} />` : html`<p class="leer">${name}</p>`}</main>
+    <main class="view" data-route=${name}>${View ? html`<${View} key=${route} />` : html`<p class="leer">${name}</p>`}</main>
     <nav class="tabs">
       ${TABS.map((t) => html`<a href=${'#/' + t.route} class=${t.route === name ? 'aktiv' : ''} data-route=${t.route}>
         ${t.label}${badges[t.route] ? html` <span class="badge">${badges[t.route]}</span>` : ''}</a>`)}

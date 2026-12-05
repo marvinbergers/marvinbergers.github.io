@@ -24,4 +24,51 @@ describe('Grundriss im Browser (Vorschau-Modus)', () => {
     expect(fehler).toEqual([]);
     await browser.close();
   });
+
+  it('Querformat: Plan füllt die Höhe, Leiste weg; auf anderen Seiten bleibt sie', async () => {
+    const { browser, page } = await openPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+    await page.goto(BASE + '?demo');
+    await page.locator('.plan-inhalt').waitFor();
+    expect(await page.locator('.tabs').isVisible()).toBe(false);
+    expect(await page.locator('.raumknoepfe').isVisible()).toBe(false);
+    const r = await page.locator('.plan-rahmen').boundingBox();
+    const demo = (await page.locator('.demo').boundingBox())?.height ?? 0; // Vorschau-Hinweis gibt es nur im Demo-Modus
+    expect(r.height).toBeGreaterThanOrEqual(390 - 80 - demo);
+    expect(r.y + r.height).toBeLessThanOrEqual(390 + demo + 1);
+    await page.goto(BASE + '?demo#/tagebuch');
+    await page.locator('.tabs').waitFor();
+    expect(await page.locator('.tabs').isVisible()).toBe(true);
+    await browser.close();
+  });
+
+  it('Hochformat: Filter eingeklappt, Raumknopf öffnet Raum', async () => {
+    const { browser, page } = await openPage({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+    await page.goto(BASE + '?demo');
+    await page.locator('.plan-inhalt').waitFor();
+    expect(await page.locator('select[aria-label="Filter Gewerk"]').count()).toBe(0);
+    await page.getByRole('button', { name: /Filter/ }).click();
+    await page.locator('select[aria-label="Filter Gewerk"]').waitFor();
+    await page.locator('[data-raumknopf]').first().click();
+    await page.locator('[data-wand^="wand:"]').first().waitFor();
+    await browser.close();
+  });
+
+  it('Ein Finger verschiebt nach dem Zoomen', async () => {
+    const { browser, page } = await openPage({ viewport: { width: 390, height: 800 } });
+    await page.goto(BASE + '?demo');
+    const flaeche = page.locator('.plan-inhalt'); await flaeche.waitFor();
+    await page.getByRole('button', { name: 'Vergrößern' }).click();
+    await page.getByRole('button', { name: 'Vergrößern' }).click();
+    const vor = await flaeche.boundingBox();
+    const r = await page.locator('.plan-rahmen').boundingBox();
+    const m = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    await page.mouse.move(m.x, m.y); await page.mouse.down();
+    await page.mouse.move(m.x + 50, m.y + 20, { steps: 5 }); await page.mouse.move(m.x + 100, m.y + 40, { steps: 5 });
+    await page.mouse.up();
+    const nach = await flaeche.boundingBox();
+    expect(Math.abs(nach.x - vor.x - 100)).toBeLessThan(3);
+    expect(await page.locator('[data-wand^="wand:"]').count()).toBe(0);
+    await browser.close();
+  });
 });
+
