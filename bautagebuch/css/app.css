@@ -33,6 +33,7 @@ h1, h2, h3 { margin: 8px 0; }
 .demo { background: #f2b33d; color: #1f2421; text-align: center; padding: 6px 12px; font-size: 14px; }
 .update-hinweis { display: block; width: 100%; min-height: 0; border: 0; border-radius: 0; position: sticky; top: 0; z-index: 6;
   background: var(--warn); color: #fff; text-align: center; padding: 8px; font-size: 14px; font-weight: 600; }
+.syncfehler { font-size: 12px; opacity: .9; margin-top: 2px; word-break: break-word; }
 .syncbadge { position: sticky; top: 0; z-index: 5; background: var(--accent); color: var(--accent-fg); text-align: center; padding: 6px; font-size: 14px; }
 .login { max-width: 420px; margin: 40px auto; }
 .login label { display: block; margin: 12px 0; }

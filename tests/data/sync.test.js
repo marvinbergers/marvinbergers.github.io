@@ -24,13 +24,25 @@ describe('syncOnce', () => {
   it('Fehler beim Upload behält Eintrag', async () => {
     const { queue, deps } = await setup();
     deps.upload.mockRejectedValueOnce(new Error('offline'));
-    expect(await syncOnce(deps)).toEqual({ erledigt: 0, fehler: 1 });
+    expect(await syncOnce(deps)).toMatchObject({ erledigt: 0, fehler: 1 });
     expect(await queue.count()).toBe(1);
+  });
+
+  it('meldet den letzten Fehler mit Schritt, damit er in der App sichtbar ist', async () => {
+    const { deps } = await setup();
+    deps.upload.mockRejectedValueOnce(new Error('Upload fehlgeschlagen (403 InvalidAccessKeyId)'));
+    expect((await syncOnce(deps)).letzterFehler).toBe('Bild hochladen: Upload fehlgeschlagen (403 InvalidAccessKeyId)');
+  });
+
+  it('DB-Fehler nennt Schritt und Meldung', async () => {
+    const { deps } = await setup();
+    deps.insertFoto.mockRejectedValueOnce({ code: '42501', message: 'permission denied' });
+    expect((await syncOnce(deps)).letzterFehler).toBe('Datensatz anlegen: permission denied (42501)');
   });
 
   it('Erfolg: erst Bild, dann Vorschau, dann Datensatz; danach leer', async () => {
     const { queue, deps, calls } = await setup();
-    expect(await syncOnce(deps)).toEqual({ erledigt: 1, fehler: 0 });
+    expect(await syncOnce(deps)).toEqual({ erledigt: 1, fehler: 0, letzterFehler: null });
     expect(calls).toEqual([
       'upload https://r2/fotos/2027/03/a.jpg',
       'upload https://r2/fotos/2027/03/a_v.jpg',
@@ -42,14 +54,14 @@ describe('syncOnce', () => {
   it('Duplikat (23505) wird still entfernt', async () => {
     const { queue, deps } = await setup();
     deps.insertFoto.mockRejectedValueOnce({ code: '23505' });
-    expect(await syncOnce(deps)).toEqual({ erledigt: 1, fehler: 0 });
+    expect(await syncOnce(deps)).toEqual({ erledigt: 1, fehler: 0, letzterFehler: null });
     expect(await queue.count()).toBe(0);
   });
 
   it('anderer DB-Fehler behält Eintrag', async () => {
     const { queue, deps } = await setup();
     deps.insertFoto.mockRejectedValueOnce({ code: '42501' });
-    expect(await syncOnce(deps)).toEqual({ erledigt: 0, fehler: 1 });
+    expect(await syncOnce(deps)).toMatchObject({ erledigt: 0, fehler: 1 });
     expect(await queue.count()).toBe(1);
   });
 });

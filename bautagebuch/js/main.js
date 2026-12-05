@@ -28,7 +28,7 @@ export function currentRoute() {
 
 export function navigate(route) { location.hash = `#/${route}`; }
 
-export function Shell({ warteschlange = 0, demo = false }) {
+export function Shell({ warteschlange = 0, syncFehler = null, demo = false }) {
   const api = useApi();
   const [route, setRoute] = useState(currentRoute());
   const [badges, setBadges] = useState({});
@@ -46,7 +46,7 @@ export function Shell({ warteschlange = 0, demo = false }) {
   return html`
     ${demo && html`<div class="demo">Vorschau ohne Server – nichts wird gespeichert.</div>`}
     <${UpdateHinweis} />
-    <${SyncBadge} count=${warteschlange} />
+    <${SyncBadge} count=${warteschlange} fehler=${syncFehler} />
     <main class="view">${View ? html`<${View} key=${route} />` : html`<p class="leer">${name}</p>`}</main>
     <nav class="tabs">
       ${TABS.map((t) => html`<a href=${'#/' + t.route} class=${t.route === name ? 'aktiv' : ''} data-route=${t.route}>
@@ -79,16 +79,17 @@ async function start(root) {
   function App() {
     const [api, setApi] = useState(null);
     const [wartend, setWartend] = useState(0);
+    const [syncFehler, setSyncFehler] = useState(null);
     // Nutzer aus der Sitzung nehmen – keine Netzabfrage beim Start (offline im Keller).
     const signedIn = async (session) => {
       const user = session?.user;
       if (!user) return;
       const me = { id: user.id, email: user.email };
-      const remote = clientP.then((client) => createRemoteApi({ client, queue, me, onQueueChange: setWartend }));
+      const remote = clientP.then((client) => createRemoteApi({ client, queue, me, onQueueChange: (n, f) => { setWartend(n); setSyncFehler(f); } }));
       setApi(await withOfflineCache(createLazyApi(remote, { me, queue })));
     };
     return html`<${AuthGate} auth=${auth} sofort=${sofort} onSignedIn=${signedIn}>
-      ${api ? html`<${ApiContext.Provider} value=${api}><${Shell} warteschlange=${wartend} /><//>` : html`<p class="hinweis">Lädt …</p>`}
+      ${api ? html`<${ApiContext.Provider} value=${api}><${Shell} warteschlange=${wartend} syncFehler=${syncFehler} /><//>` : html`<p class="hinweis">Lädt …</p>`}
     <//>`;
   }
   render(html`<${App} />`, root);

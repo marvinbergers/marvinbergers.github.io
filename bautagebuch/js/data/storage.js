@@ -15,7 +15,11 @@ export function makeSign(supabase) {
 
 export async function upload(url, blob, contentType) {
   const r = await fetch(url, { method: 'PUT', body: blob, headers: { 'Content-Type': contentType } });
-  if (!r.ok) throw new Error(`Upload fehlgeschlagen (${r.status})`);
+  if (!r.ok) {
+    // R2 nennt den Grund im XML, z. B. InvalidAccessKeyId oder SignatureDoesNotMatch.
+    const code = (await r.text().catch(() => '')).match(/<Code>([^<]+)<\/Code>/)?.[1];
+    throw new Error(`Upload fehlgeschlagen (${r.status}${code ? ` ${code}` : ''})`);
+  }
 }
 
 /** Signierte Lese-URL, 4 Minuten zwischengespeichert (gültig sind sie 5). */

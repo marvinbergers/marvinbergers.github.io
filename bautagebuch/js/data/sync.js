@@ -4,16 +4,20 @@
 const KATEGORIE = ['stelle_id', 'gewerk_id', 'phase_id', 'notiz', 'checkpunkt'];
 
 export async function syncOnce({ queue, sign, upload, insertFoto, updateFoto = async () => {}, ensureWand = null }) {
-  let erledigt = 0; let fehler = 0;
+  let erledigt = 0; let fehler = 0; let letzterFehler = null;
   for (const item of await queue.pending()) {
+    let schritt = 'Upload-Adresse holen';
     try {
       const d = item.datensatz;
       const [urlBild, urlVorschau] = await sign([
         { method: 'PUT', key: d.key_bild, contentType: 'image/jpeg' },
         { method: 'PUT', key: d.key_vorschau, contentType: 'image/jpeg' },
       ]);
+      schritt = 'Bild hochladen';
       await upload(urlBild, item.bild, 'image/jpeg');
+      schritt = 'Vorschau hochladen';
       await upload(urlVorschau, item.vorschau, 'image/jpeg');
+      schritt = 'Datensatz anlegen';
       let zeile = d;
       if (d.wand) { // offline aufgenommen: Wand jetzt anlegen bzw. finden
         if (!ensureWand) throw new Error('Wand kann nicht angelegt werden');
@@ -33,11 +37,13 @@ export async function syncOnce({ queue, sign, upload, insertFoto, updateFoto = a
       }
       await queue.remove(item.fotoId);
       erledigt++;
-    } catch {
+    } catch (e) {
       fehler++;
+      // Grund sichtbar machen (Anzeige oben in der App), statt still zu warten.
+      letzterFehler = `${schritt}: ${e?.message ?? e}${e?.code ? ` (${e.code})` : ''}`;
     }
   }
-  return { erledigt, fehler };
+  return { erledigt, fehler, letzterFehler };
 }
 
 let laeuft = false;
@@ -48,12 +54,15 @@ export function startSync(deps, { intervallMs = 60_000, onChange = () => {} } = 
   const run = async () => {
     if (laeuft) return;
     laeuft = true;
+    let ergebnis = null;
     try {
-      await syncOnce(deps);
+      ergebnis = await syncOnce(deps);
+    } catch (e) {
+      ergebnis = { letzterFehler: `Warteschlange: ${e?.message ?? e}` };
     } finally {
       laeuft = false;
       const rest = await deps.queue.count();
-      onChange(rest);
+      onChange(rest, rest > 0 ? ergebnis?.letzterFehler ?? null : null);
       clearTimeout(timer);
       if (rest > 0) timer = setTimeout(run, intervallMs);
     }

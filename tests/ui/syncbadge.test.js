@@ -10,6 +10,12 @@ describe('SyncBadge', () => {
     render(html`<${SyncBadge} count=${3} />`, el);
     expect(el.textContent).toContain('3 warten auf Upload');
   });
+  it('zeigt den Grund, wenn der Upload scheitert', () => {
+    const el = document.createElement('div');
+    render(html`<${SyncBadge} count=${2} fehler=${'Bild hochladen: Upload fehlgeschlagen (403 InvalidAccessKeyId)'} />`, el);
+    expect(el.textContent).toContain('2 warten auf Upload');
+    expect(el.textContent).toContain('403 InvalidAccessKeyId');
+  });
   it('zeigt nichts bei 0', () => {
     const el = document.createElement('div');
     render(html`<${SyncBadge} count=${0} />`, el);

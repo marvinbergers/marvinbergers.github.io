@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { signedUrls } from '../../bautagebuch/js/data/storage.js';
+import { signedUrls, upload } from '../../bautagebuch/js/data/storage.js';
 
 const sign = () => vi.fn(async (ops) => ops.map((o) => `https://r2/${o.key}?sig`));
 const schluessel = (n, praefix = 'fotos/') => Array.from({ length: n }, (_, i) => `${praefix}${Math.random()}-${i}.jpg`);
@@ -38,5 +38,15 @@ describe('Foto-Adressen gesammelt signieren', () => {
     await signedUrls(s, keys, jetzt);
     await signedUrls(s, keys, jetzt + 10);
     expect(s).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('upload', () => {
+  it('nennt Status und R2-Fehlercode', async () => {
+    const alt = globalThis.fetch;
+    globalThis.fetch = async () => new Response('<?xml version="1.0"?><Error><Code>SignatureDoesNotMatch</Code></Error>', { status: 403 });
+    try {
+      await expect(upload('https://r2/x', new Blob(['b']), 'image/jpeg')).rejects.toThrow('Upload fehlgeschlagen (403 SignatureDoesNotMatch)');
+    } finally { globalThis.fetch = alt; }
   });
 });
