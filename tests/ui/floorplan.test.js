@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mount, html, flush, click, byText } from './helpers.js';
+import { render } from '../../bautagebuch/js/vendor/preact.js';
 import { FloorPlan } from '../../bautagebuch/js/ui/FloorPlan.js';
 import { StellePanel } from '../../bautagebuch/js/ui/StellePanel.js';
 import { filterStellen, pickEtage } from '../../bautagebuch/js/lib/filter.js';
@@ -176,6 +177,35 @@ describe('Ein Finger verschiebt', () => {
     zeiger(flaeche, 'pointerdown', 100, 100); zeiger(flaeche, 'pointerup', 100, 100);
     await tippe(flaeche, 100, 100);
     expect(cb.onRoom).toHaveBeenCalled();
+  });
+  it('Raumansicht eines Randraums: erstes Verschieben springt nicht', async () => {
+    const cb = { onRoom: vi.fn(), onWand: vi.fn(), onQuickPhoto: vi.fn() };
+    const ansicht = (aktiv) => html`<${FloorPlan} etage=${etage} planUrl="x.png" raeume=${[bad, kueche]} aktiverRaum=${aktiv} ...${cb} />`;
+    const el = mount(ansicht(null)); await flush();
+    const rahmen = el.querySelector('.plan-rahmen');
+    Object.defineProperty(rahmen, 'clientWidth', { value: 1000 }); Object.defineProperty(rahmen, 'clientHeight', { value: 1000 });
+    render(ansicht(bad), el); await flush();
+    const flaeche = el.querySelector('.plan-inhalt');
+    const vor = lage(flaeche);
+    expect(vor.x).toBeGreaterThan(0); // Randraum bleibt mittig
+    await wisch(flaeche, [500, 500], [490, 495]);
+    const nach = lage(flaeche);
+    expect(nach.x).toBeCloseTo(vor.x - 10, 3);
+    expect(nach.y).toBeCloseTo(vor.y - 5, 3);
+    await wisch(flaeche, [500, 500], [5500, 5500]);
+    expect(lage(flaeche).x).toBeLessThanOrEqual(500); // höchstens halber Rahmen frei
+  });
+  it('nach einem Verschieben öffnet ein Klick auf einen Raumpunkt nichts', async () => {
+    const { el, flaeche, cb } = await gezoomt();
+    await wisch(flaeche, [150, 150], [100, 100]);
+    el.querySelector('.raum-punkt[data-raum="bad"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); await flush();
+    expect(cb.onRoom).not.toHaveBeenCalled();
+  });
+  it('nach einem Verschieben löst ein Klick auf einen Wandknopf nichts aus', async () => {
+    const { el, flaeche, cb } = await setup({ aktiverRaum: bad });
+    await wisch(flaeche, [150, 150], [100, 100]);
+    el.querySelector('[data-wand^="wand:"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); await flush();
+    expect(cb.onWand).not.toHaveBeenCalled();
   });
   it('ungezoomt verschiebt ein Finger nichts', async () => {
     const { flaeche } = await setup();

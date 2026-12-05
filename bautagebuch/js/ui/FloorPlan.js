@@ -8,11 +8,12 @@ import { roomAt, polyBox, raumPunkt, wandNamen, kanten, uhrzeigersinn } from '..
 
 const SCHWELLE = 8; // px: kürzere Bewegung gilt als Tipp
 
-/** Ansicht so begrenzen, dass der Plan den Rahmen nie freigibt (x ∈ [w − w·s, 0]). */
-export function begrenze(a, w, h) {
+/** Ansicht begrenzen: der Plan gibt höchstens `rand` (Anteil des Rahmens) frei, x ∈ [w − w·s − rand·w, rand·w].
+ *  Übersicht: rand 0. Raumansicht: rand ½, damit auch ein Raum am Planrand mittig stehen kann. */
+export function begrenze(a, w, h, rand = 0) {
   if (!w || !h) return a;
-  const klemme = (v, min) => Math.min(0, Math.max(min, v));
-  return { s: a.s, x: klemme(a.x, w - w * a.s), y: klemme(a.y, h - h * a.s) };
+  const klemme = (v, groesse) => Math.min(rand * groesse, Math.max(groesse - groesse * a.s - rand * groesse, v));
+  return { s: a.s, x: klemme(a.x, w), y: klemme(a.y, h) };
 }
 
 export function FloorPlan({
@@ -34,12 +35,18 @@ export function FloorPlan({
     const r = rahmen.current;
     if (!(aktiverRaum?.ecken?.length >= 3) || !r?.clientWidth) { setAnsicht({ s: 1, x: 0, y: 0 }); return; }
     const frame = { w: r.clientWidth, h: r.clientHeight };
-    setAnsicht(fitView(polyBox(aktiverRaum.ecken), frame, 0.12, frame));
+    setAnsicht(begrenze(fitView(polyBox(aktiverRaum.ecken), frame, 0.12, frame), frame.w, frame.h, 0.5));
   }, [aktiverRaum?.id]);
 
   const toPlan = (e) => {
     const r = inhalt.current.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 };
+  };
+
+  /** Nach einem Verschieben den folgenden Klick verwerfen (auch auf Punkten und Wandknöpfen). */
+  const nachZug = (e) => {
+    if (!gezoomt.current) return false;
+    gezoomt.current = false; e.stopPropagation(); return true;
   };
 
   function tipp(e) {
@@ -48,7 +55,7 @@ export function FloorPlan({
     const raum = roomAt(toPlan(e), raeume);
     if (raum && raum.id !== aktiverRaum?.id) onRoom(raum);
   }
-  const rahmenMass = () => ({ w: rahmen.current?.clientWidth ?? 0, h: rahmen.current?.clientHeight ?? 0 });
+  const rahmenMass = () => ({ w: rahmen.current?.clientWidth ?? 0, h: rahmen.current?.clientHeight ?? 0, rand: aktiverRaum ? 0.5 : 0 });
   function down(e) {
     pointer.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointer.current.size === 1) {
@@ -71,8 +78,8 @@ export function FloorPlan({
       const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const k = s / p.ansicht.s;
       gezoomt.current = true;
-      const { w, h } = rahmenMass();
-      setAnsicht(begrenze({ s, x: m.x - k * (p.m.x - p.ansicht.x), y: m.y - k * (p.m.y - p.ansicht.y) }, w, h));
+      const { w, h, rand } = rahmenMass();
+      setAnsicht(begrenze({ s, x: m.x - k * (p.m.x - p.ansicht.x), y: m.y - k * (p.m.y - p.ansicht.y) }, w, h, rand));
       return;
     }
     const z = zug.current;
@@ -86,8 +93,8 @@ export function FloorPlan({
     z.bewegt = true;
     gezoomt.current = true; // der folgende Klick wählt keinen Raum
     if (z.ansicht.s <= 1) return;
-    const { w, h } = rahmenMass();
-    setAnsicht(begrenze({ s: z.ansicht.s, x: z.ansicht.x + dx, y: z.ansicht.y + dy }, w, h));
+    const { w, h, rand } = rahmenMass();
+    setAnsicht(begrenze({ s: z.ansicht.s, x: z.ansicht.x + dx, y: z.ansicht.y + dy }, w, h, rand));
   }
   function up(e) {
     pointer.current.delete(e.pointerId);
@@ -121,7 +128,7 @@ export function FloorPlan({
     const x = mx + ((-dy / l) * versatz) / aspect; const y = my + (dx / l) * versatz;
     const key = `wand:${k.id}`;
     return html`<button class="wand" data-wand=${key} style=${`left:${x}%;top:${y}%;transform:translate(-50%,-50%) ${gegen}`}
-      onClick=${(e) => { e.stopPropagation(); onWand({ seite: 'wand', kante: k.id }); }}>
+      onClick=${(e) => { if (nachZug(e)) return; e.stopPropagation(); onWand({ seite: 'wand', kante: k.id }); }}>
       ${namen.get(k.id)}${wandZahlen[key] ? html` <span class="zahl">${wandZahlen[key]}</span>` : ''}</button>`;
   }) : null;
   const bdKnopf = (seite, text) => html`<button class="wand" data-wand=${seite} onClick=${() => onWand({ seite })}>
@@ -145,7 +152,7 @@ export function FloorPlan({
         ${!aktiverRaum && mitEcken.map((r) => {
           const p = raumPunkt(r, aspect);
           return p && html`<button class=${`raum-punkt${gedimmt.has(r.id) ? ' gedimmt' : ''}`} data-raum=${r.id} aria-label=${r.name} title=${r.name}
-            style=${`left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%) ${gegen}`} onClick=${() => onRoom(r)}></button>`;
+            style=${`left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%) ${gegen}`} onClick=${(e) => { if (!nachZug(e)) onRoom(r); }}></button>`;
         })}
         ${aktiv && html`<svg class="raum-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
           <path class="raum-dunkel" fill-rule="evenodd" d=${`M-1000 -1000H1100V1100H-1000Z M${punkte(aktiv.ecken).replace(/ /g, ' L')}Z`} />
