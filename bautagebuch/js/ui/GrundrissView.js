@@ -1,6 +1,7 @@
 // Startbildschirm: Grundriss der zuletzt benutzten Etage → Raum → Wand → Fotos.
 import { html } from '../vendor/htm.js';
-import { useState } from '../vendor/preact.js';
+import { useState, useEffect, useRef } from '../vendor/preact.js';
+import { Symbol } from './symbole.js';
 import { useApi } from '../data/api.js';
 import { useLoad, useUrls, sortiert } from './hooks.js';
 import { FloorPlan } from './FloorPlan.js';
@@ -19,7 +20,8 @@ export function GrundrissView() {
   const api = useApi();
   const [etageId, setEtageId] = useState(ls.get(LS));
   const [filter, setFilter] = useState({ gewerk_id: '', phase_id: '' });
-  const [filterOffen, setFilterOffen] = useState(false);
+  const [menueOffen, setMenueOffen] = useState(false);
+  const [bestand, setBestand] = useState(false);
   const [raum, setRaum] = useState(null);
   const [wand, setWand] = useState(null); // { seite: 'wand', kante } | { seite: 'boden'|'decke' }
   const reloadRef = { current: () => {} };
@@ -66,33 +68,50 @@ export function GrundrissView() {
   const wandFotos = wandStelle ? fotos.filter((f) => f.stelle_id === wandStelle.id) : [];
 
   const kopf = html`
-    <select aria-label="Etage" value=${etage.id} onChange=${(e) => wechsel(e.target.value)}>
+    <select class="pille etage" aria-label="Etage" value=${etage.id} onChange=${(e) => wechsel(e.target.value)}>
       ${basis.data.etagen.map((e) => html`<option value=${e.id}>${e.name}</option>`)}
     </select>
-    <a class="btn einstellungen" href="#/einrichtung" aria-label="Einrichtung">⚙︎</a>`;
+    <div class="pille werkzeuge">
+      <button class="filter-knopf" aria-label="Filter" aria-expanded=${menueOffen} aria-pressed=${gefiltert}
+        onClick=${() => setMenueOffen(!menueOffen)}><${Symbol} name="filter" /></button>
+      ${etage.bestand_key && html`<button class="bestand-schalter" aria-label="Bestandsplan" aria-pressed=${bestand}
+        onClick=${() => setBestand(!bestand)}><${Symbol} name="bestand" /></button>`}
+      ${menueOffen && html`<${FilterMenue} filter=${filter} gewerke=${basis.data.gewerke} phasen=${basis.data.phasen}
+        onWahl=${setFilter} onClose=${() => setMenueOffen(false)} />`}
+    </div>
+    <span class="flex1"></span>
+    <a class="pille einstellungen" href="#/einrichtung" aria-label="Einstellungen"><${Symbol} name="zahnrad" /></a>`;
 
   const ohneFlaechen = raeume.length > 0 && !raeume.some((r) => r.ecken?.length >= 3);
 
   return html`<div>
     <${FloorPlan} etage=${etage} planUrl=${urls[etage.plan_key]} bestandUrl=${urls[etage.bestand_key]}
-      raeume=${raeume} raumZahlen=${raumZahlen} gedimmt=${gedimmt} aktiverRaum=${aktuellerRaum} wandZahlen=${wandZahlen} kopf=${kopf}
+      raeume=${raeume} raumZahlen=${raumZahlen} gedimmt=${gedimmt} aktiverRaum=${aktuellerRaum} wandZahlen=${wandZahlen} kopf=${kopf} bestand=${bestand}
       onRoom=${(r) => { setRaum(r); setWand(null); }} onWand=${setWand} onQuickPhoto=${() => capture.quick()} />
     ${(ohneFlaechen || raeume.length === 0) && html`<p class="hinweis">Noch keine Räume aufgezogen – unter ⚙︎ Einrichtung → Räume.</p>`}
-    <button class="filter-schalter" aria-expanded=${filterOffen} onClick=${() => setFilterOffen(!filterOffen)}>
-      Filter${gefiltert ? ' ●' : ''} ${filterOffen ? '▾' : '▸'}</button>
-    ${filterOffen && html`<div class="filter zeile">
-      <select aria-label="Filter Gewerk" value=${filter.gewerk_id} onChange=${(e) => setFilter({ ...filter, gewerk_id: e.target.value })}>
-        <option value="">Alle Gewerke</option>${basis.data.gewerke.map((g) => html`<option value=${g.id}>${g.name}</option>`)}
-      </select>
-      <select aria-label="Filter Phase" value=${filter.phase_id} onChange=${(e) => setFilter({ ...filter, phase_id: e.target.value })}>
-        <option value="">Alle Phasen</option>${basis.data.phasen.map((p) => html`<option value=${p.id}>${p.name}</option>`)}
-      </select>
-    </div>`}
     ${aktuellerRaum && wand && html`<${WandMitFotos} api=${api} titel=${wandTitel(aktuellerRaum, wand, etage)}
       fotos=${wandFotos.filter(passt)} alleFotos=${fotos} gewerke=${basis.data.gewerke} phasen=${basis.data.phasen} listen=${basis.data.listen}
       onPhoto=${(extra = {}) => capture.atWand(etage, aktuellerRaum, wand, { gewerke: basis.data.gewerke, phasen: basis.data.phasen, fotos, wandStelle, ...extra })}
       onClose=${() => setWand(null)} onChanged=${() => daten.reload()} />`}
     ${capture.overlay}
+  </div>`;
+}
+
+/** Kleines Menü unter der Filter-Pille: Gewerk und Phase. Tipp daneben oder Escape schließt. */
+function FilterMenue({ filter, gewerke, phasen, onWahl, onClose }) {
+  const box = useRef(null);
+  useEffect(() => {
+    const taste = (e) => { if (e.key === 'Escape') onClose(); };
+    const daneben = (e) => { if (box.current && !box.current.parentNode.contains(e.target)) onClose(); };
+    document.addEventListener('keydown', taste);
+    document.addEventListener('pointerdown', daneben);
+    return () => { document.removeEventListener('keydown', taste); document.removeEventListener('pointerdown', daneben); };
+  }, [onClose]);
+  const eintrag = (feld, id, text) => html`<button role="menuitemradio" aria-checked=${filter[feld] === id}
+    onClick=${() => onWahl({ ...filter, [feld]: id })}>${text}${filter[feld] === id ? ' ✓' : ''}</button>`;
+  return html`<div class="menue" role="menu" ref=${box}>
+    <div class="h">Gewerk</div>${eintrag('gewerk_id', '', 'Alle Gewerke')}${gewerke.map((g) => eintrag('gewerk_id', g.id, g.name))}
+    <div class="h">Phase</div>${eintrag('phase_id', '', 'Alle Phasen')}${phasen.map((p) => eintrag('phase_id', p.id, p.name))}
   </div>`;
 }
 

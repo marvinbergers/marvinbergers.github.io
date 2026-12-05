@@ -41,13 +41,14 @@ describe('Grundriss im Browser (Vorschau-Modus)', () => {
     await browser.close();
   });
 
-  it('Hochformat: Filter eingeklappt, Raumknopf öffnet Raum', async () => {
+  it('Hochformat: Filter im Menü, Raumknopf öffnet Raum', async () => {
     const { browser, page } = await openPage({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
     await page.goto(BASE + '?demo');
     await page.locator('.plan-inhalt').waitFor();
-    expect(await page.locator('select[aria-label="Filter Gewerk"]').count()).toBe(0);
-    await page.getByRole('button', { name: /Filter/ }).click();
-    await page.locator('select[aria-label="Filter Gewerk"]').waitFor();
+    expect(await page.locator('.menue').count()).toBe(0);
+    await page.locator('.filter-knopf').click();
+    await page.getByRole('menuitemradio', { name: 'Alle Gewerke' }).waitFor();
+    await page.keyboard.press('Escape');
     await page.locator('[data-raumknopf]').first().click();
     await page.locator('[data-wand^="wand:"]').first().waitFor();
     await browser.close();

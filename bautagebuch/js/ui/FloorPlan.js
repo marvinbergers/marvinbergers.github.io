@@ -2,6 +2,7 @@
 // Zwei Finger: zoomen und verschieben. Ein Finger verschiebt, sobald hineingezoomt ist.
 import { html } from '../vendor/htm.js';
 import { useState, useRef, useEffect } from '../vendor/preact.js';
+import { Symbol } from './symbole.js';
 import { fitTransform } from '../lib/geometry.js';
 import { fitView } from '../lib/rooms.js';
 import { roomAt, polyBox, raumPunkt, wandNamen, kanten, uhrzeigersinn } from '../lib/polygon.js';
@@ -18,7 +19,7 @@ export function begrenze(a, w, h, rand = 0) {
 
 export function FloorPlan({
   etage, planUrl, bestandUrl, raeume = [], raumZahlen = {}, gedimmt = new Set(), aktiverRaum = null, wandZahlen = {},
-  onRoom = () => {}, onWand = () => {}, onQuickPhoto = () => {}, kopf = null, ohneSchnellfoto = false,
+  onRoom = () => {}, onWand = () => {}, onQuickPhoto = () => {}, kopf = null, ohneSchnellfoto = false, bestand = false,
 }) {
   const inhalt = useRef(null);
   const rahmen = useRef(null);
@@ -27,7 +28,6 @@ export function FloorPlan({
   const zug = useRef(null); // Ein-Finger-Verschieben: { id, start, ansicht, bewegt }
   const gezoomt = useRef(false); // nach einer Zwei-Finger-Geste keinen Raum-Tipp auslösen
   const [ansicht, setAnsicht] = useState({ s: 1, x: 0, y: 0 });
-  const [bestand, setBestand] = useState(false);
   const aspect = etage?.plan_breite && etage?.plan_hoehe ? etage.plan_breite / etage.plan_hoehe : 1;
 
   // Raum aktiv → auf ihn zoomen; kein Raum → Gesamtansicht.
@@ -137,10 +137,9 @@ export function FloorPlan({
   return html`<div class="grundriss">
     <div class="grundriss-kopf">
       ${aktiverRaum ? html`<button class="zurueck" onClick=${() => onRoom(null)}>‹ Grundriss</button><b class="flex1">${aktiverRaum.name}</b>` : kopf}
-      ${etage?.bestand_key && html`<button class="bestand-schalter" aria-pressed=${bestand} onClick=${() => setBestand(!bestand)}>Bestand</button>`}
       ${!aktiverRaum && html`<button class="zoom" aria-label="Vergrößern" onClick=${() => zoom(1.4)}>+</button>
       <button class="zoom" aria-label="Verkleinern" onClick=${() => zoom(1 / 1.4)}>−</button>`}
-      ${!ohneSchnellfoto && html`<button class="schnellfoto primaer" aria-label="Schnellfoto" onClick=${onQuickPhoto}>📷</button>`}
+      ${!ohneSchnellfoto && html`<button class="schnellfoto primaer fab" aria-label="Schnellfoto" onClick=${onQuickPhoto}><${Symbol} name="kamera" size=${27} /></button>`}
     </div>
     <div class=${`plan-rahmen${aktiverRaum ? ' raumansicht' : ''}`} ref=${rahmen} style=${`--seiten: ${aspect}`}>
       <div class="plan-inhalt" ref=${inhalt}

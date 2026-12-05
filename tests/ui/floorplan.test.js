@@ -93,12 +93,11 @@ describe('FloorPlan mit Räumen', () => {
     await click(el.querySelector('button.schnellfoto'));
     expect(cb.onQuickPhoto).toHaveBeenCalled();
   });
-  it('Bestandsplan-Schalter nur mit Bestandsplan', async () => {
-    const ohne = await setup();
-    expect(ohne.el.querySelector('.bestand-schalter')).toBeNull();
-    document.body.innerHTML = '';
-    const mit = await setup({ etage: { ...etage, bestand_key: 'plaene/alt.png', bestand_passpunkte: { plan: [{ x: 0, y: 0 }, { x: 100, y: 0 }], bestand: [{ x: 0, y: 0 }, { x: 100, y: 0 }] } }, bestandUrl: 'alt.png' });
-    expect(mit.el.querySelector('.bestand-schalter')).not.toBeNull();
+  it('Bestand kommt von außen', async () => {
+    const pp = { plan: [{ x: 0, y: 0 }, { x: 100, y: 0 }], bestand: [{ x: 0, y: 0 }, { x: 100, y: 0 }] };
+    const { el } = await setup({ etage: { ...etage, bestand_key: 'plaene/alt.png', bestand_passpunkte: pp }, bestandUrl: 'alt.png', bestand: true });
+    expect(el.querySelector('img.plan-bestand')).not.toBeNull();
+    expect(el.querySelector('.bestand-schalter')).toBeNull();
   });
   it('Räume ohne passende Fotos werden beim Filtern abgedunkelt', async () => {
     const { el } = await setup({ gedimmt: new Set(['ku']) });
