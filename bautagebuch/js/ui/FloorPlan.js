@@ -136,6 +136,15 @@ export function FloorPlan({
 
   // Ungezoomt darf ein senkrechtes Wischen die Seite scrollen (Tablet); gezoomt gehört jede Geste dem Plan.
   const beruehrung = ansicht.s > 1 ? 'none' : 'pan-y';
+  // Bei pan-y könnte der Browser zwei Finger als Scrollen deuten und den Zoom abbrechen: dann selbst verhindern.
+  useEffect(() => {
+    const r = rahmen.current;
+    if (!r) return undefined;
+    const zweiFinger = (e) => { if (e.touches?.length >= 2) e.preventDefault(); };
+    r.addEventListener('touchstart', zweiFinger, { passive: false });
+    r.addEventListener('touchmove', zweiFinger, { passive: false });
+    return () => { r.removeEventListener('touchstart', zweiFinger); r.removeEventListener('touchmove', zweiFinger); };
+  }, []);
   return html`<div class="grundriss">
     <div class="grundriss-kopf">
       ${aktiverRaum ? html`<button class="pille zurueck" onClick=${() => onRoom(null)}>‹ ${etage?.name ?? 'Grundriss'}</button>

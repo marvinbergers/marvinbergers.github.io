@@ -53,21 +53,27 @@ export function useUrls(api, keys) {
 export const sortiert = (rows) => [...(rows ?? [])].sort((a, b) => (a.sortierung ?? 0) - (b.sortierung ?? 0) || `${a.name}`.localeCompare(`${b.name}`));
 
 let ebenenZaehler = 0;
+// Zufälliger Teil je Laden: history.state überlebt ein Neuladen, ein reiner Zähler würde alte Einträge mit neuen verwechseln.
+const ladeKennung = Math.random().toString(36).slice(2, 8);
+// Beim Start eine verwaiste Ebene am aktuellen Eintrag entfernen (z. B. Neuladen bei offenem Raum).
+if (typeof history !== 'undefined' && history.state?.ebene) history.replaceState(null, '');
 /**
  * Offene Ebene (Raum, Pop-up) als Verlaufseintrag: Die Zurück-Taste schließt sie, verschachtelte Ebenen von innen nach außen.
  * Rückgabe zu(): zum Schließen per Knopf, baut den eigenen Verlaufseintrag wieder ab. Der Hash (Router) bleibt unberührt.
  */
 export function useZurueck(aktiv, schliessen) {
   const id = useRef(null);
-  if (id.current === null) id.current = `e${++ebenenZaehler}`;
+  if (id.current === null) id.current = `${ladeKennung}-${++ebenenZaehler}`;
   const zuRef = useRef(schliessen);
   zuRef.current = schliessen;
   useEffect(() => {
     if (!aktiv) return undefined;
     const meine = id.current;
-    history.pushState({ ebene: meine }, '');
+    const tiefe = (history.state?.tiefe ?? 0) + 1; // innere Ebenen liegen tiefer im Verlauf
+    history.pushState({ ebene: meine, tiefe }, '');
     let offen = true;
-    const pop = () => { if (offen && history.state?.ebene !== meine) { offen = false; zuRef.current(); } };
+    // Schließen, sobald der Verlauf unter die eigene Ebene zurückgeht – nicht, wenn nur eine innere Ebene zugeht.
+    const pop = () => { if (offen && (history.state?.tiefe ?? 0) < tiefe) { offen = false; zuRef.current(); } };
     window.addEventListener('popstate', pop);
     return () => {
       window.removeEventListener('popstate', pop);

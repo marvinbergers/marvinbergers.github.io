@@ -3,6 +3,7 @@ import { html } from '../vendor/htm.js';
 import { useState } from '../vendor/preact.js';
 import { zipSync } from '../vendor/fflate.js';
 import { berlinDate } from '../lib/days.js';
+import { useZurueck } from './hooks.js';
 
 export const dateiname = (f) => `${f.tag}_${f.id}.jpg`;
 
@@ -29,9 +30,10 @@ export const blobLoader = (api) => async (key) => (await fetch(await api.url(key
 export function ShareDialog({ fotos, thumb, onShare, onClose }) {
   const [gewaehlt, setGewaehlt] = useState(new Set());
   const [status, setStatus] = useState('');
+  const zu = useZurueck(true, onClose);
   const toggle = (id) => { const n = new Set(gewaehlt); n.has(id) ? n.delete(id) : n.add(id); setGewaehlt(n); };
   return html`<div class="dialog karte" role="dialog" aria-label="Fotos teilen">
-    <div class="zeile"><b>Fotos zum Teilen auswählen</b><button aria-label="Schließen" onClick=${onClose}>✕</button></div>
+    <div class="zeile"><b>Fotos zum Teilen auswählen</b><button aria-label="Schließen" onClick=${zu}>✕</button></div>
     <div class="thumbs auswahl">${fotos.map((f) => html`<button class="thumb" data-foto=${f.id} aria-pressed=${gewaehlt.has(f.id) ? 'true' : 'false'}
       onClick=${() => toggle(f.id)}><img src=${thumb(f)} alt="" /></button>`)}</div>
     <div class="knopfgitter">

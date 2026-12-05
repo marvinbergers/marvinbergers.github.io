@@ -103,6 +103,13 @@ describe('FloorPlan mit Räumen', () => {
     await click(el.querySelector('button[aria-label="Vergrößern"]'));
     expect(flaeche.dataset.gesten).toBe('none');
   });
+  it('zwei Finger: Browser darf nicht scrollen, ein Finger schon', async () => {
+    const { el } = await setup();
+    const rahmen = el.querySelector('.plan-rahmen');
+    const beruehre = (n) => { const e = new Event('touchmove', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'touches', { value: Array(n).fill({}) }); rahmen.dispatchEvent(e); return e.defaultPrevented; };
+    expect(beruehre(2)).toBe(true);
+    expect(beruehre(1)).toBe(false);
+  });
   it('Schnellfoto-Knopf ist immer da', async () => {
     const { el, cb } = await setup();
     await click(el.querySelector('button.schnellfoto'));

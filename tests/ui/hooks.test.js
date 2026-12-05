@@ -120,13 +120,33 @@ describe('useZurueck', () => {
     history.back();
     await vi.waitFor(() => expect(aussen).toHaveBeenCalledTimes(1));
   });
+  it('drei Ebenen: Zurück schließt nur die innerste', async () => {
+    const a = vi.fn(); const b = vi.fn(); const c = vi.fn();
+    for (const f of [a, b, c]) { mount(html`<${Ebene} schliessen=${f} />`); await flush(); }
+    history.back();
+    await vi.waitFor(() => expect(c).toHaveBeenCalledTimes(1));
+    await flush();
+    expect(a).not.toHaveBeenCalled();
+    expect(b).not.toHaveBeenCalled();
+  });
   it('Schließen per Knopf hinterlässt keinen Verlaufseintrag', async () => {
     const schliessen = vi.fn(); const zuRef = {};
+    const vorher = history.state?.ebene; // frühere Tests lassen Ebenen offen
     mount(html`<${Ebene} schliessen=${schliessen} zuRef=${zuRef} />`);
     await flush();
-    expect(history.state?.ebene).toBeDefined();
+    expect(history.state?.ebene).not.toBe(vorher);
     zuRef.current();
     await vi.waitFor(() => expect(schliessen).toHaveBeenCalledTimes(1));
-    expect(history.state?.ebene).toBeUndefined();
+    expect(history.state?.ebene).toBe(vorher);
+  });
+  it('Ebenen-IDs sind auch nach einem Neuladen eindeutig (nicht nur hochgezählt)', async () => {
+    mount(html`<${Ebene} schliessen=${vi.fn()} />`);
+    await flush();
+    const a = history.state.ebene;
+    mount(html`<${Ebene} schliessen=${vi.fn()} />`);
+    await flush();
+    const b = history.state.ebene;
+    expect(a).not.toBe(b);
+    expect(a).not.toMatch(/^e\d+$/); // ein reiner Zähler fängt nach dem Neuladen wieder bei e1 an
   });
 });

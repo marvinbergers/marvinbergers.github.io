@@ -82,4 +82,18 @@ describe('Raum im Vollbild', () => {
     history.back();
     await vi.waitFor(() => expect(el.querySelector('[data-raumknopf]')).not.toBeNull());
   });
+  it('Zurück-Taste schließt erst das Foto, das Wand-Blatt bleibt', async () => {
+    const el = await setup();
+    await click(el.querySelector('[data-raumknopf="bad"]'));
+    await settle();
+    await click(el.querySelector('[data-wand="wand:a"]'));
+    await settle();
+    await click(el.querySelector('.blatt .thumbs img'));
+    await settle();
+    expect(el.querySelector('.foto-ansicht')).not.toBeNull();
+    history.back();
+    await vi.waitFor(() => expect(el.querySelector('.foto-ansicht')).toBeNull());
+    await settle();
+    expect(el.querySelector('.blatt')).not.toBeNull();
+  });
 });
