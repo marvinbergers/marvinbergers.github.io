@@ -19,7 +19,7 @@ describe('Löschen', () => {
     const el = mount(html`<${ApiContext.Provider} value=${api}><${FotoAnsicht} foto=${{ id: 'f1', tag: '2027-03-17' }} onClose=${onClose} /><//>`);
     await settle();
     await click(byText(el, 'button', 'Löschen'));
-    await click(byText(el, 'button', 'Ja, in den Papierkorb'));
+    await click(el.querySelector('.bestaetigung button.gefahr'));
     expect(upd).toHaveBeenCalledWith('fotos', 'f1', expect.objectContaining({ geloescht_am: expect.any(String) }));
     expect(await api.list('fotos')).toHaveLength(0);
     expect(await api.listDeleted('fotos')).toHaveLength(1);

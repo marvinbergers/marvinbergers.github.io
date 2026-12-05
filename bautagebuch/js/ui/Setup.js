@@ -9,6 +9,7 @@ import { RaumEditor } from './RaumEditor.js';
 import { deleteRaum } from '../data/actions.js';
 import { monatsArchiv } from '../data/archiv.js';
 import { blobLoader } from './Share.js';
+import { Bestaetigung } from './Bestaetigung.js';
 
 const kurzId = () => crypto.randomUUID().slice(0, 8);
 async function bildMasse(api, file) {
@@ -59,6 +60,7 @@ export function Setup({ extra = null }) {
 }
 
 function EtageKarte({ api, etage, raeume, reload }) {
+  const [raumFrage, setRaumFrage] = useState(null);
   const [modus, setModus] = useState(null); // 'raeume' | 'passpunkte'
   const [editor, setEditor] = useState(null); // { raum: null | raum }
   const [pp, setPpState] = useState([]);
@@ -113,10 +115,9 @@ function EtageKarte({ api, etage, raeume, reload }) {
           <button class="primaer" onClick=${() => setEditor({ raum: null })}>+ Neuer Raum</button>
           <ul class="liste">${raeume.map((r) => html`<li><span>${raumText(r)}</span>
             <span><button data-bearbeiten=${r.id} onClick=${() => setEditor({ raum: r })}>${r.ecken?.length >= 3 ? 'Bearbeiten' : 'Zeichnen'}</button>
-            <button aria-label="Löschen" onClick=${async () => {
-              if (typeof confirm === 'function' && !confirm(`Raum „${r.name}“ löschen? Seine Fotos kommen in den Eingang.`)) return;
-              await deleteRaum(api, r); reload();
-            }}>🗑</button></span></li>`)}</ul>
+            <button aria-label="Löschen" onClick=${() => setRaumFrage(r)}>🗑</button></span></li>`)}</ul>
+          ${raumFrage && html`<${Bestaetigung} titel=${`Raum „${raumFrage.name}“ löschen?`} text="Seine Fotos kommen in den Eingang."
+            onAbbrechen=${() => setRaumFrage(null)} onJa=${async () => { const r = raumFrage; setRaumFrage(null); await deleteRaum(api, r); reload(); }} />`}
         </div>`)}
     ${modus === 'passpunkte' && html`<div>
       <p class="hinweis">${ppHinweis}</p>

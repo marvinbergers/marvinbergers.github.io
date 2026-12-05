@@ -234,3 +234,10 @@ a.btn.primaer { background: var(--accent); color: var(--accent-fg); border-color
   /* Rahmen so breit, dass der Plan in die Höhe passt (8 + Kopfzeile 52 + 4 + 8 px). */
   .view[data-route="grundriss"] .plan-rahmen { width: min(100%, calc((100dvh - 72px - env(safe-area-inset-bottom)) * var(--seiten, 1.4))); margin: 0 auto; }
 }
+.bestaetigung-hintergrund { position: fixed; inset: 0; background: #0007; z-index: 40; display: grid; place-items: center; padding: 18px; }
+.bestaetigung { max-width: 360px; width: 100%; margin: 0; text-align: center; border-radius: 22px; padding: 18px; }
+.bestaetigung b { font-size: 17px; }
+.bestaetigung p { color: var(--muted); font-size: 14px; margin: 8px 0 14px; }
+.bestaetigung-knoepfe { display: flex; gap: 8px; }
+.bestaetigung-knoepfe button { flex: 1; border-radius: 999px; }
+button.gefahr { background: var(--warn); color: #fff; border-color: var(--warn); }

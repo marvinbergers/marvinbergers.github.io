@@ -6,6 +6,7 @@ import { useUrls } from './hooks.js';
 import { History } from './History.js';
 import { CategoryPicker } from './CategoryPicker.js';
 import { setzeKategorie } from './capture.js';
+import { Bestaetigung } from './Bestaetigung.js';
 
 export function FotoAnsicht({ foto: fotoStart, gewerke = [], phasen = [], onClose, onChanged = () => {} }) {
   const api = useApi();
@@ -33,8 +34,7 @@ export function FotoAnsicht({ foto: fotoStart, gewerke = [], phasen = [], onClos
       <button onClick=${() => setFrage(true)}>Löschen</button>
     </div>
     ${verlauf && html`<${History} id=${foto.id} />`}
-    ${frage && html`<div><p>Foto in den Papierkorb legen? Es bleibt 90 Tage wiederherstellbar.</p>
-      <div class="knopfgitter"><button onClick=${() => setFrage(false)}>Abbrechen</button>
-      <button class="primaer" onClick=${async () => { await api.softDelete('fotos', foto.id); onChanged(); onClose(); }}>Ja, in den Papierkorb</button></div></div>`}
+    ${frage && html`<${Bestaetigung} titel="Foto in den Papierkorb?" text="90 Tage wiederherstellbar."
+      onAbbrechen=${() => setFrage(false)} onJa=${async () => { await api.softDelete('fotos', foto.id); onChanged(); onClose(); }} />`}
   </div>`;
 }

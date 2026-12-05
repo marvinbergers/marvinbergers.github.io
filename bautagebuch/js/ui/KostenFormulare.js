@@ -3,6 +3,7 @@ import { html } from '../vendor/htm.js';
 import { useState } from '../vendor/preact.js';
 import { BEREICHE, STATUS, ARTEN, formatEuro, datumDe, belegBetrag } from '../lib/kosten.js';
 import { safeName } from '../lib/keys.js';
+import { Bestaetigung } from './Bestaetigung.js';
 
 /** „1.234,56“ / „1234.5“ / „1234“ → Zahl; leer → null. */
 export function zahlLesen(s) {
@@ -24,6 +25,7 @@ export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete,
   const [w, setW] = useState(() => Object.fromEntries(felder.map((f) => [f.name, f.typ === 'zahl' ? zahlZeigen(wert[f.name]) : wert[f.name] ?? (f.typ === 'check' ? false : '')])));
   const [fehler, setFehler] = useState('');
   const [laeuft, setLaeuft] = useState(false);
+  const [frage, setFrage] = useState(false);
   const set = (k, v) => setW({ ...w, [k]: v });
   async function speichern(e) {
     e?.preventDefault?.();
@@ -61,8 +63,10 @@ export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete,
     <div class="knopfgitter klein">
       ${!nurLesen && html`<button class="primaer" type="submit" disabled=${laeuft}>Speichern</button>`}
       ${onCancel && html`<button type="button" onClick=${onCancel}>${nurLesen ? 'Schließen' : 'Abbrechen'}</button>`}
-      ${onDelete && !nurLesen && html`<button type="button" class="k-loeschen" onClick=${() => { if (confirm('Wirklich in den Papierkorb legen?')) onDelete(); }}>Löschen</button>`}
+      ${onDelete && !nurLesen && html`<button type="button" class="k-loeschen" onClick=${() => setFrage(true)}>Löschen</button>`}
     </div>
+    ${frage && html`<${Bestaetigung} titel="In den Papierkorb?" text="90 Tage wiederherstellbar."
+      onAbbrechen=${() => setFrage(false)} onJa=${() => { setFrage(false); onDelete(); }} />`}
   </form>`;
 }
 
