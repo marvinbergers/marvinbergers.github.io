@@ -136,10 +136,12 @@ export function FloorPlan({
 
   return html`<div class="grundriss">
     <div class="grundriss-kopf">
-      ${aktiverRaum ? html`<button class="zurueck" onClick=${() => onRoom(null)}>‹ Grundriss</button><b class="flex1">${aktiverRaum.name}</b>` : kopf}
+      ${aktiverRaum ? html`<button class="pille zurueck" onClick=${() => onRoom(null)}>‹ ${etage?.name ?? 'Grundriss'}</button>
+        <b class="pille raumname flex1">${aktiverRaum.name}</b>
+        ${!ohneSchnellfoto && html`<button class="raumkamera primaer" aria-label="Foto im Raum" onClick=${onQuickPhoto}><${Symbol} name="kamera" /></button>`}` : kopf}
       ${!aktiverRaum && html`<button class="zoom" aria-label="Vergrößern" onClick=${() => zoom(1.4)}>+</button>
       <button class="zoom" aria-label="Verkleinern" onClick=${() => zoom(1 / 1.4)}>−</button>`}
-      ${!ohneSchnellfoto && html`<button class="schnellfoto primaer fab" aria-label="Schnellfoto" onClick=${onQuickPhoto}><${Symbol} name="kamera" size=${27} /></button>`}
+      ${!ohneSchnellfoto && !aktiverRaum && html`<button class="schnellfoto primaer fab" aria-label="Schnellfoto" onClick=${onQuickPhoto}><${Symbol} name="kamera" size=${27} /></button>`}
     </div>
     <div class=${`plan-rahmen${aktiverRaum ? ' raumansicht' : ''}`} ref=${rahmen} style=${`--seiten: ${aspect}`}>
       <div class="plan-inhalt" ref=${inhalt}

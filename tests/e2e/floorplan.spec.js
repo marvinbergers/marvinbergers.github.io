@@ -19,7 +19,7 @@ describe('Grundriss im Browser (Vorschau-Modus)', () => {
     expect(z.width).toBeGreaterThan(b.width * 1.8); // hineingezoomt
     const fokus = await page.locator('.raum-umriss').boundingBox();
     expect(Math.abs(fokus.x + fokus.width / 2 - (rahmen.x + rahmen.width / 2))).toBeLessThan(4); // Raum mittig
-    await page.getByRole('button', { name: '‹ Grundriss' }).click();
+    await page.locator('button.zurueck').click();
     await expect.poll(async () => (await flaeche.boundingBox()).width).toBeCloseTo(b.width, 0);
     expect(fehler).toEqual([]);
     await browser.close();
@@ -51,6 +51,23 @@ describe('Grundriss im Browser (Vorschau-Modus)', () => {
     await page.keyboard.press('Escape');
     await page.locator('[data-raumknopf]').first().click();
     await page.locator('[data-wand^="wand:"]').first().waitFor();
+    await browser.close();
+  });
+
+  it('Raum im Vollbild: Leiste weg, ‹ EG zurück', async () => {
+    const { browser, page } = await openPage({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+    await page.goto(BASE + '?demo');
+    await page.locator('.plan-inhalt').waitFor();
+    const url = page.url();
+    expect(await page.locator('.tabs').isVisible()).toBe(true);
+    await page.locator('[data-raumknopf]').first().click();
+    await page.locator('[data-wand^="wand:"]').first().waitFor();
+    expect(await page.locator('.tabs').isVisible()).toBe(false);
+    expect(await page.locator('button.raumkamera').isVisible()).toBe(true);
+    await page.locator('button.zurueck').click();
+    await page.locator('[data-raumknopf]').first().waitFor();
+    expect(await page.locator('.tabs').isVisible()).toBe(true);
+    expect(page.url()).toBe(url);
     await browser.close();
   });
 

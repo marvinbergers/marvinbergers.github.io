@@ -83,10 +83,17 @@ describe('FloorPlan mit Räumen', () => {
     await click(el.querySelector('[data-wand="boden"]'));
     expect(cb.onWand).toHaveBeenCalledWith({ seite: 'boden' });
   });
-  it('Raumansicht: „‹ Grundriss“ führt zurück', async () => {
+  it('Raumansicht: „‹ EG“ führt zurück', async () => {
     const { el, cb } = await setup({ aktiverRaum: bad });
-    await click(byText(el, 'button', 'Grundriss'));
+    expect(el.querySelector('button.zurueck').textContent.trim()).toBe('‹ EG');
+    await click(el.querySelector('button.zurueck'));
     expect(cb.onRoom).toHaveBeenCalledWith(null);
+  });
+  it('Raumansicht: eigene Kamera, kein schwebender Knopf', async () => {
+    const { el, cb } = await setup({ aktiverRaum: bad });
+    expect(el.querySelector('button.fab')).toBeNull();
+    await click(el.querySelector('button.raumkamera'));
+    expect(cb.onQuickPhoto).toHaveBeenCalled();
   });
   it('Schnellfoto-Knopf ist immer da', async () => {
     const { el, cb } = await setup();

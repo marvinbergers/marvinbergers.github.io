@@ -3,12 +3,13 @@ import { html } from '../vendor/htm.js';
 import { useState, useEffect, useRef } from '../vendor/preact.js';
 import { Symbol } from './symbole.js';
 import { useApi } from '../data/api.js';
-import { useLoad, useUrls, sortiert } from './hooks.js';
+import { useLoad, useUrls, sortiert, useZurueck } from './hooks.js';
 import { FloorPlan } from './FloorPlan.js';
 import { StellePanel } from './StellePanel.js';
 import { pickEtage } from '../lib/filter.js';
 import { wandTitel } from '../data/actions.js';
 import { useCapture } from './capture.js';
+import { Blatt } from './Blatt.js';
 import { ShareDialog, shareFotos, blobLoader } from './Share.js';
 import { Checkliste, checklisten } from './Checkliste.js';
 import { FotoAnsicht } from './FotoAnsicht.js';
@@ -24,6 +25,7 @@ export function GrundrissView() {
   const [bestand, setBestand] = useState(false);
   const [raum, setRaum] = useState(null);
   const [wand, setWand] = useState(null); // { seite: 'wand', kante } | { seite: 'boden'|'decke' }
+  const zuRaum = useZurueck(!!raum, () => { setRaum(null); setWand(null); });
   const reloadRef = { current: () => {} };
   const capture = useCapture(api, { onSaved: () => reloadRef.current() });
 
@@ -87,7 +89,7 @@ export function GrundrissView() {
   return html`<div>
     <${FloorPlan} etage=${etage} planUrl=${urls[etage.plan_key]} bestandUrl=${urls[etage.bestand_key]}
       raeume=${raeume} raumZahlen=${raumZahlen} gedimmt=${gedimmt} aktiverRaum=${aktuellerRaum} wandZahlen=${wandZahlen} kopf=${kopf} bestand=${bestand}
-      onRoom=${(r) => { setRaum(r); setWand(null); }} onWand=${setWand} onQuickPhoto=${() => capture.quick()} />
+      onRoom=${(r) => { if (r) { setRaum(r); setWand(null); } else zuRaum(); }} onWand=${setWand} onQuickPhoto=${() => capture.quick()} />
     ${(ohneFlaechen || raeume.length === 0) && html`<p class="hinweis">Noch keine Räume aufgezogen – unter ⚙︎ Einrichtung → Räume.</p>`}
     ${aktuellerRaum && wand && html`<${WandMitFotos} api=${api} titel=${wandTitel(aktuellerRaum, wand, etage)}
       fotos=${wandFotos.filter(passt)} alleFotos=${fotos} gewerke=${basis.data.gewerke} phasen=${basis.data.phasen} listen=${basis.data.listen}
@@ -122,10 +124,13 @@ function WandMitFotos({ api, titel, fotos, alleFotos, gewerke, phasen, listen, o
   const thumb = (f) => urls[f.key_vorschau] ?? '';
   const extra = html`<div class="knopfgitter klein">
       ${fotos.length > 0 && html`<button onClick=${() => setTeilen(true)}>Teilen…</button>`}</div>
-    <${Checkliste} listen=${listen} fotos=${alleFotos} onFoto=${(checkpunkt) => onPhoto({ checkpunkt })} />
+    <${Checkliste} listen=${listen} fotos=${alleFotos} onFoto=${(checkpunkt) => onPhoto({ checkpunkt })} />`;
+  // Dialoge außerhalb des Blatts: es ist auf dem Tablet verschoben (transform) und würde sie sonst einsperren.
+  return html`<${Blatt} titel=${titel} untertitel=${`${fotos.length} ${fotos.length === 1 ? 'Foto' : 'Fotos'}`} onClose=${onClose}>
+      <${StellePanel} ohneKopf titel=${titel} fotos=${fotos} phasen=${phasen} thumb=${thumb}
+        onPhoto=${() => onPhoto()} onOpenFoto=${setOffen} onClose=${onClose} extra=${extra} />
+    <//>
     ${teilen && html`<${ShareDialog} fotos=${fotos} thumb=${thumb} onClose=${() => setTeilen(false)}
       onShare=${(auswahl) => shareFotos(auswahl, { getBlob: blobLoader(api) })} />`}
     ${offen && html`<${FotoAnsicht} foto=${offen} gewerke=${gewerke} phasen=${phasen} onClose=${() => setOffen(null)} onChanged=${onChanged} />`}`;
-  return html`<${StellePanel} titel=${titel} fotos=${fotos} phasen=${phasen} thumb=${thumb}
-    onPhoto=${() => onPhoto()} onOpenFoto=${setOffen} onClose=${onClose} extra=${extra} />`;
 }

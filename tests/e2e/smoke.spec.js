@@ -27,7 +27,8 @@ describe('Gesamtablauf im Browser (Vorschau-Modus, echte Bildverarbeitung)', () 
 
     // Schnellfoto landet im Eingang
     await page.getByRole('button', { name: 'Fertig' }).click();
-    const [ch2] = await Promise.all([page.waitForEvent('filechooser'), page.locator('button.schnellfoto').click()]);
+    await page.locator('.blatt button[aria-label="Schließen"]').click(); // Wand-Blatt zu, Raum bleibt offen
+    const [ch2] = await Promise.all([page.waitForEvent('filechooser'), page.locator('button.raumkamera').click()]);
     await ch2.setFiles('tests/fixtures/ohne-exif.jpg');
     await page.getByText('Im Eingang').waitFor();
 

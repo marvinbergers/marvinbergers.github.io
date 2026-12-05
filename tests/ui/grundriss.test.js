@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mount, html, flush, click, byText } from './helpers.js';
 import { GrundrissView } from '../../bautagebuch/js/ui/GrundrissView.js';
 import { ApiContext } from '../../bautagebuch/js/data/api.js';
@@ -65,5 +65,21 @@ describe('Grundriss-Kopfzeile', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await flush();
     expect(el.querySelector('.menue')).toBeNull();
+  });
+});
+
+describe('Raum im Vollbild', () => {
+  it('Zurück-Taste schließt erst die Wand, dann den Raum', async () => {
+    const el = await setup();
+    await click(el.querySelector('[data-raumknopf="bad"]'));
+    await settle();
+    await click(el.querySelector('[data-wand="wand:a"]'));
+    await settle();
+    expect(el.querySelector('.blatt')).not.toBeNull();
+    history.back();
+    await vi.waitFor(() => expect(el.querySelector('.blatt')).toBeNull());
+    expect(el.querySelector('.plan-rahmen.raumansicht')).not.toBeNull();
+    history.back();
+    await vi.waitFor(() => expect(el.querySelector('[data-raumknopf]')).not.toBeNull());
   });
 });
