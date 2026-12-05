@@ -132,7 +132,6 @@ export function FloorPlan({
       <button class="zoom" aria-label="Verkleinern" onClick=${() => zoom(1 / 1.4)}>−</button>`}
       ${!ohneSchnellfoto && html`<button class="schnellfoto primaer" aria-label="Schnellfoto" onClick=${onQuickPhoto}>📷</button>`}
     </div>
-    ${!aktiverRaum && mitEcken.length > 0 && html`<p class="hinweis klein">Raum antippen, dann die Wand.</p>`}
     <div class=${`plan-rahmen${aktiverRaum ? ' raumansicht' : ''}`} ref=${rahmen}>
       <div class="plan-inhalt" ref=${inhalt}
         style=${`transform: translate(${ansicht.x}px, ${ansicht.y}px) scale(${ansicht.s}); aspect-ratio: ${aspect};`}
@@ -152,6 +151,10 @@ export function FloorPlan({
         ${wandKnoepfe}
       </div>
     </div>
+    ${!aktiverRaum && mitEcken.length > 0 && html`<div class="raumknoepfe">
+      ${[...mitEcken].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((r) => html`<button data-raumknopf=${r.id}
+        class=${gedimmt.has(r.id) ? 'gedimmt' : ''} onClick=${() => onRoom(r)}>${r.name}${raumZahlen[r.id] > 0 ? html` <span class="zahl">${raumZahlen[r.id]}</span>` : ''}</button>`)}
+    </div>`}
     ${aktiv && html`<div class="knopfgitter boden-decke">${bdKnopf('boden', 'Boden')}${bdKnopf('decke', 'Decke')}</div>`}
   </div>`;
 }

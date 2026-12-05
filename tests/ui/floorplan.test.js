@@ -106,6 +106,31 @@ describe('FloorPlan mit Räumen', () => {
   });
 });
 
+describe('Raumknöpfe', () => {
+  const texte = (el) => [...el.querySelectorAll('[data-raumknopf]')].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
+  it('Raumknöpfe alphabetisch mit Fotozahl', async () => {
+    const { el } = await setup({ raeume: [kueche, bad] });
+    expect(texte(el)).toEqual(['Bad 3', 'Küche']);
+  });
+  it('Raumknopf öffnet den Raum', async () => {
+    const { el, cb } = await setup();
+    await click(el.querySelector('[data-raumknopf="ku"]'));
+    expect(cb.onRoom).toHaveBeenCalledWith(kueche);
+  });
+  it('Raumknöpfe fehlen in der Raumansicht und für Räume ohne Fläche', async () => {
+    const ohne = await setup({ raeume: [bad, kueche, { id: 'x', name: 'Keller', ecken: null }] });
+    expect(ohne.el.querySelector('[data-raumknopf="x"]')).toBeNull();
+    document.body.innerHTML = '';
+    const { el } = await setup({ aktiverRaum: bad });
+    expect(el.querySelector('.raumknoepfe')).toBeNull();
+  });
+  it('gefiltert: Raumknopf ohne passende Fotos gedimmt', async () => {
+    const { el } = await setup({ gedimmt: new Set(['ku']) });
+    expect(el.querySelector('[data-raumknopf="ku"]').classList.contains('gedimmt')).toBe(true);
+    expect(el.querySelector('[data-raumknopf="bad"]').classList.contains('gedimmt')).toBe(false);
+  });
+});
+
 describe('Ein Finger verschiebt', () => {
   const zeiger = (el, typ, x, y, id = 1) => {
     const e = new MouseEvent(typ, { clientX: x, clientY: y, bubbles: true }); Object.defineProperty(e, 'pointerId', { value: id }); el.dispatchEvent(e);

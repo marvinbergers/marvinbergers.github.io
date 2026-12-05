@@ -51,6 +51,10 @@ h1, h2, h3 { margin: 8px 0; }
 .stelle .pfeil { display: inline-block; font-size: 11px; line-height: 1; }
 .dialog { position: fixed; left: 12px; right: 12px; bottom: calc(var(--tab-h) + 12px); z-index: 20; box-shadow: 0 6px 30px #0005; }
 .filter { margin-top: 8px; }
+.filter-schalter { margin-top: 8px; }
+.raumknoepfe { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.raumknoepfe button { min-height: 44px; }
+.raumknoepfe button.gedimmt { opacity: .4; }
 .stelle-panel h2 { font-size: 20px; }
 .gross { width: 100%; font-size: 18px; margin: 8px 0; }
 .zeitleiste h4 { margin: 12px 0 6px; color: var(--muted); font-size: 14px; }

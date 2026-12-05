@@ -19,6 +19,7 @@ export function GrundrissView() {
   const api = useApi();
   const [etageId, setEtageId] = useState(ls.get(LS));
   const [filter, setFilter] = useState({ gewerk_id: '', phase_id: '' });
+  const [filterOffen, setFilterOffen] = useState(false);
   const [raum, setRaum] = useState(null);
   const [wand, setWand] = useState(null); // { seite: 'wand', kante } | { seite: 'boden'|'decke' }
   const reloadRef = { current: () => {} };
@@ -77,14 +78,16 @@ export function GrundrissView() {
       raeume=${raeume} raumZahlen=${raumZahlen} gedimmt=${gedimmt} aktiverRaum=${aktuellerRaum} wandZahlen=${wandZahlen} kopf=${kopf}
       onRoom=${(r) => { setRaum(r); setWand(null); }} onWand=${setWand} onQuickPhoto=${() => capture.quick()} />
     ${(ohneFlaechen || raeume.length === 0) && html`<p class="hinweis">Noch keine Räume aufgezogen – unter ⚙︎ Einrichtung → Räume.</p>`}
-    <div class="filter zeile">
-      <select aria-label="Filter Gewerk" onChange=${(e) => setFilter({ ...filter, gewerk_id: e.target.value })}>
+    <button class="filter-schalter" aria-expanded=${filterOffen} onClick=${() => setFilterOffen(!filterOffen)}>
+      Filter${gefiltert ? ' ●' : ''} ${filterOffen ? '▾' : '▸'}</button>
+    ${filterOffen && html`<div class="filter zeile">
+      <select aria-label="Filter Gewerk" value=${filter.gewerk_id} onChange=${(e) => setFilter({ ...filter, gewerk_id: e.target.value })}>
         <option value="">Alle Gewerke</option>${basis.data.gewerke.map((g) => html`<option value=${g.id}>${g.name}</option>`)}
       </select>
-      <select aria-label="Filter Phase" onChange=${(e) => setFilter({ ...filter, phase_id: e.target.value })}>
+      <select aria-label="Filter Phase" value=${filter.phase_id} onChange=${(e) => setFilter({ ...filter, phase_id: e.target.value })}>
         <option value="">Alle Phasen</option>${basis.data.phasen.map((p) => html`<option value=${p.id}>${p.name}</option>`)}
       </select>
-    </div>
+    </div>`}
     ${aktuellerRaum && wand && html`<${WandMitFotos} api=${api} titel=${wandTitel(aktuellerRaum, wand, etage)}
       fotos=${wandFotos.filter(passt)} alleFotos=${fotos} gewerke=${basis.data.gewerke} phasen=${basis.data.phasen} listen=${basis.data.listen}
       onPhoto=${(extra = {}) => capture.atWand(etage, aktuellerRaum, wand, { gewerke: basis.data.gewerke, phasen: basis.data.phasen, fotos, wandStelle, ...extra })}
