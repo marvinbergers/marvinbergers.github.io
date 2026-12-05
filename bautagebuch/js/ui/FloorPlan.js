@@ -134,6 +134,8 @@ export function FloorPlan({
   const bdKnopf = (seite, text) => html`<button class="wand" data-wand=${seite} onClick=${() => onWand({ seite })}>
     ${text}${wandZahlen[seite] ? html` <span class="zahl">${wandZahlen[seite]}</span>` : ''}</button>`;
 
+  // Ungezoomt darf ein senkrechtes Wischen die Seite scrollen (Tablet); gezoomt gehört jede Geste dem Plan.
+  const beruehrung = ansicht.s > 1 ? 'none' : 'pan-y';
   return html`<div class="grundriss">
     <div class="grundriss-kopf">
       ${aktiverRaum ? html`<button class="pille zurueck" onClick=${() => onRoom(null)}>‹ ${etage?.name ?? 'Grundriss'}</button>
@@ -143,9 +145,9 @@ export function FloorPlan({
       <button class="zoom" aria-label="Verkleinern" onClick=${() => zoom(1 / 1.4)}>−</button>`}
       ${!ohneSchnellfoto && !aktiverRaum && html`<button class="schnellfoto primaer fab" aria-label="Schnellfoto" onClick=${onQuickPhoto}><${Symbol} name="kamera" size=${27} /></button>`}
     </div>
-    <div class=${`plan-rahmen${aktiverRaum ? ' raumansicht' : ''}`} ref=${rahmen} style=${`--seiten: ${aspect}`}>
-      <div class="plan-inhalt" ref=${inhalt}
-        style=${`transform: translate(${ansicht.x}px, ${ansicht.y}px) scale(${ansicht.s}); aspect-ratio: ${aspect};`}
+    <div class=${`plan-rahmen${aktiverRaum ? ' raumansicht' : ''}`} ref=${rahmen} style=${`--seiten: ${aspect}; touch-action: ${beruehrung}`}>
+      <div class="plan-inhalt" ref=${inhalt} data-gesten=${beruehrung}
+        style=${`transform: translate(${ansicht.x}px, ${ansicht.y}px) scale(${ansicht.s}); aspect-ratio: ${aspect}; touch-action: ${beruehrung};`}
         onClick=${tipp} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
         ${planUrl ? html`<img class="plan-bild" src=${planUrl} alt=${`Grundriss ${etage?.name ?? ''}`} draggable="false" />`
                   : html`<p class="hinweis">Noch kein Grundriss für diese Etage. Unter Einrichtung hochladen.</p>`}

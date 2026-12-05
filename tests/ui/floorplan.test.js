@@ -95,6 +95,14 @@ describe('FloorPlan mit Räumen', () => {
     await click(el.querySelector('button.raumkamera'));
     expect(cb.onQuickPhoto).toHaveBeenCalled();
   });
+  it('ungezoomt darf die Seite scrollen, gezoomt nicht', async () => {
+    // jsdom verwirft touch-action im Stil; der Wert steht zusätzlich in data-gesten (echter Stil: e2e Tablet-Test).
+    const { el, flaeche } = await setup();
+    expect(flaeche.dataset.gesten).toBe('pan-y');
+    await click(el.querySelector('button[aria-label="Vergrößern"]'));
+    await click(el.querySelector('button[aria-label="Vergrößern"]'));
+    expect(flaeche.dataset.gesten).toBe('none');
+  });
   it('Schnellfoto-Knopf ist immer da', async () => {
     const { el, cb } = await setup();
     await click(el.querySelector('button.schnellfoto'));

@@ -71,6 +71,18 @@ describe('Grundriss im Browser (Vorschau-Modus)', () => {
     await browser.close();
   });
 
+  it('Tablet: Raumknöpfe ohne Scrollen sichtbar, Seite scrollbar', async () => {
+    const { browser, page } = await openPage({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
+    await page.goto(BASE + '?demo');
+    await page.locator('.plan-inhalt').waitFor();
+    const knoepfe = await page.locator('.raumknoepfe').boundingBox();
+    expect(knoepfe.y + knoepfe.height).toBeLessThanOrEqual(1180 - 90);
+    const r = await page.locator('.plan-rahmen').boundingBox();
+    expect(r.height).toBeLessThan(1180 - 330 + 5);
+    expect(await page.locator('.plan-inhalt').evaluate((e) => getComputedStyle(e).touchAction)).toBe('pan-y');
+    await browser.close();
+  });
+
   it('Ein Finger verschiebt nach dem Zoomen', async () => {
     const { browser, page } = await openPage({ viewport: { width: 390, height: 800 } });
     await page.goto(BASE + '?demo');
