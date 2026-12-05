@@ -22,4 +22,13 @@ describe('Menü', () => {
     await flush();
     expect(el.querySelector('main.view').getAttribute('data-route')).toBe('grundriss');
   });
+  it('Leiste: jeder Eintrag hat Symbol und Beschriftung', async () => {
+    const api = createMemoryApi({ seed: {} });
+    const el = mount(html`<${ApiContext.Provider} value=${api}><${Shell} /><//>`);
+    await flush();
+    const tabs = [...el.querySelectorAll('nav.tabs a')];
+    expect(tabs).toHaveLength(4);
+    expect(tabs.map((a) => a.textContent.trim())).toEqual(['Grundriss', 'Tagebuch', 'Eingang', 'Kosten']);
+    for (const a of tabs) expect(a.querySelector('svg.symbol')).not.toBeNull();
+  });
 });

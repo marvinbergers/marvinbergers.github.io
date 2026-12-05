@@ -7,6 +7,7 @@ import { imEingang } from './data/inbox.js';
 import { openQueue } from './lib/queue.js';
 import { SyncBadge } from './ui/SyncBadge.js';
 import { UpdateHinweis } from './ui/UpdateHinweis.js';
+import { Symbol } from './ui/symbole.js';
 import { beobachteUpdates, meldeWartend } from './lib/update.js';
 
 export const ROUTES = ['grundriss', 'tagebuch', 'eingang', 'kosten', 'einrichtung', 'papierkorb'];
@@ -50,7 +51,7 @@ export function Shell({ warteschlange = 0, syncFehler = null, demo = false }) {
     <main class="view" data-route=${name}>${View ? html`<${View} key=${route} />` : html`<p class="leer">${name}</p>`}</main>
     <nav class="tabs">
       ${TABS.map((t) => html`<a href=${'#/' + t.route} class=${t.route === name ? 'aktiv' : ''} data-route=${t.route}>
-        ${t.label}${badges[t.route] ? html` <span class="badge">${badges[t.route]}</span>` : ''}</a>`)}
+        <${Symbol} name=${t.route} size=${21} />${t.label}${badges[t.route] ? html`<span class="badge">${badges[t.route]}</span>` : ''}</a>`)}
     </nav>`;
 }
 
