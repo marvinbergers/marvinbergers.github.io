@@ -10,7 +10,7 @@
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); }
 body { -webkit-tap-highlight-color: transparent; }
 #app { min-height: 100%; }
-.view { padding: 12px 16px calc(58px + 30px + env(safe-area-inset-bottom)); }
+.view { padding: max(12px, env(safe-area-inset-top)) 16px calc(58px + 30px + env(safe-area-inset-bottom)); }
 .tabs { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); height: 58px; display: flex;
   align-items: center; justify-content: space-around; border-radius: 999px; z-index: 10;
   background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
@@ -21,7 +21,7 @@ body { -webkit-tap-highlight-color: transparent; }
 .tabs .badge { position: absolute; top: -2px; right: 2px; min-width: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; }
 .symbol { display: block; flex: none; }
 .pille { display: inline-flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 13px; border-radius: 999px; border: 0;
-  background: var(--card); color: var(--fg); box-shadow: 0 1px 4px #0001; font-weight: 600; font-size: 14px; text-decoration: none; }
+  background: var(--card); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 2px 6px #0000000f; font-weight: 600; font-size: 15px; text-decoration: none; }
 .pille.an, .pille [aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 15%, var(--card)); color: var(--accent); }
 .badge { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--warn);
   color: #fff; font-size: 12px; line-height: 20px; }
@@ -47,7 +47,7 @@ h1, h2, h3 { margin: 8px 0; }
 .zeile { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .grundriss-kopf { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .grundriss-kopf select { flex: 1; }
-.grundriss-kopf select.etage { flex: none; width: auto; min-height: 40px; padding: 0 30px 0 14px; }
+.grundriss-kopf select.etage { flex: none; width: auto; min-width: 84px; min-height: 44px; padding: 0 34px 0 16px; font-size: 18px; font-weight: 700; }
 .grundriss-kopf .zoom { width: 48px; padding: 0; }
 .schnellfoto { font-size: 22px; width: 56px; padding: 0; }
 .plan-rahmen { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff;
