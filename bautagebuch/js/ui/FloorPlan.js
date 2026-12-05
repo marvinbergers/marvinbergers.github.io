@@ -1,10 +1,19 @@
 // Grundriss mit Räumen. Tipp auf einen Raum: Raum groß, dann eine Wand (oder Boden/Decke) antippen.
-// Zwei Finger: zoomen und verschieben.
+// Zwei Finger: zoomen und verschieben. Ein Finger verschiebt, sobald hineingezoomt ist.
 import { html } from '../vendor/htm.js';
 import { useState, useRef, useEffect } from '../vendor/preact.js';
 import { fitTransform } from '../lib/geometry.js';
 import { fitView } from '../lib/rooms.js';
 import { roomAt, polyBox, raumPunkt, wandNamen, kanten, uhrzeigersinn } from '../lib/polygon.js';
+
+const SCHWELLE = 8; // px: kürzere Bewegung gilt als Tipp
+
+/** Ansicht so begrenzen, dass der Plan den Rahmen nie freigibt (x ∈ [w − w·s, 0]). */
+export function begrenze(a, w, h) {
+  if (!w || !h) return a;
+  const klemme = (v, min) => Math.min(0, Math.max(min, v));
+  return { s: a.s, x: klemme(a.x, w - w * a.s), y: klemme(a.y, h - h * a.s) };
+}
 
 export function FloorPlan({
   etage, planUrl, bestandUrl, raeume = [], raumZahlen = {}, gedimmt = new Set(), aktiverRaum = null, wandZahlen = {},
@@ -14,6 +23,7 @@ export function FloorPlan({
   const rahmen = useRef(null);
   const pointer = useRef(new Map());
   const pinch = useRef(null);
+  const zug = useRef(null); // Ein-Finger-Verschieben: { id, start, ansicht, bewegt }
   const gezoomt = useRef(false); // nach einer Zwei-Finger-Geste keinen Raum-Tipp auslösen
   const [ansicht, setAnsicht] = useState({ s: 1, x: 0, y: 0 });
   const [bestand, setBestand] = useState(false);
@@ -38,9 +48,16 @@ export function FloorPlan({
     const raum = roomAt(toPlan(e), raeume);
     if (raum && raum.id !== aktiverRaum?.id) onRoom(raum);
   }
+  const rahmenMass = () => ({ w: rahmen.current?.clientWidth ?? 0, h: rahmen.current?.clientHeight ?? 0 });
   function down(e) {
     pointer.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { e.currentTarget?.setPointerCapture?.(e.pointerId); } catch { /* nicht überall verfügbar */ }
+    if (pointer.current.size === 1) {
+      gezoomt.current = false; // neue Berührung: eine alte Klick-Sperre gilt nicht mehr
+      zug.current = { id: e.pointerId, start: { x: e.clientX, y: e.clientY }, ansicht, bewegt: false };
+    }
     if (pointer.current.size === 2) {
+      zug.current = null;
       const [a, b] = [...pointer.current.values()];
       pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y), m: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, ansicht };
     }
@@ -55,12 +72,24 @@ export function FloorPlan({
       const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const k = s / p.ansicht.s;
       gezoomt.current = true;
-      setAnsicht({ s, x: m.x - k * (p.m.x - p.ansicht.x), y: m.y - k * (p.m.y - p.ansicht.y) });
+      const { w, h } = rahmenMass();
+      setAnsicht(begrenze({ s, x: m.x - k * (p.m.x - p.ansicht.x), y: m.y - k * (p.m.y - p.ansicht.y) }, w, h));
+      return;
     }
+    const z = zug.current;
+    if (!z || z.id !== e.pointerId) return;
+    const dx = e.clientX - z.start.x; const dy = e.clientY - z.start.y;
+    if (!z.bewegt && Math.hypot(dx, dy) < SCHWELLE) return;
+    z.bewegt = true;
+    gezoomt.current = true; // der folgende Klick wählt keinen Raum
+    if (z.ansicht.s <= 1) return;
+    const { w, h } = rahmenMass();
+    setAnsicht(begrenze({ s: z.ansicht.s, x: z.ansicht.x + dx, y: z.ansicht.y + dy }, w, h));
   }
   function up(e) {
     pointer.current.delete(e.pointerId);
     if (pointer.current.size < 2) pinch.current = null;
+    if (zug.current?.id === e.pointerId || pointer.current.size === 0) zug.current = null;
   }
 
   // Knöpfe zoomen zur Mitte des sichtbaren Ausschnitts hin.
@@ -68,7 +97,7 @@ export function FloorPlan({
     const s = Math.min(6, Math.max(1, a.s * f));
     const r = rahmen.current; const cx = (r?.clientWidth ?? 0) / 2; const cy = (r?.clientHeight ?? 0) / 2;
     const k = s / a.s;
-    return s === 1 ? { s: 1, x: 0, y: 0 } : { s, x: cx - k * (cx - a.x), y: cy - k * (cy - a.y) };
+    return s === 1 ? { s: 1, x: 0, y: 0 } : begrenze({ s, x: cx - k * (cx - a.x), y: cy - k * (cy - a.y) }, r?.clientWidth ?? 0, r?.clientHeight ?? 0);
   });
 
   let bestandStil = '';

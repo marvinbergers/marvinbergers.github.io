@@ -106,6 +106,80 @@ describe('FloorPlan mit Räumen', () => {
   });
 });
 
+describe('Ein Finger verschiebt', () => {
+  const zeiger = (el, typ, x, y, id = 1) => {
+    const e = new MouseEvent(typ, { clientX: x, clientY: y, bubbles: true }); Object.defineProperty(e, 'pointerId', { value: id }); el.dispatchEvent(e);
+  };
+  const lage = (flaeche) => {
+    const m = flaeche.style.transform.match(/translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/);
+    return { x: Number(m[1]), y: Number(m[2]), s: Number(m[3]) };
+  };
+  async function gezoomt() {
+    const r = await setup();
+    const rahmen = r.el.querySelector('.plan-rahmen');
+    Object.defineProperty(rahmen, 'clientWidth', { value: 1000 }); Object.defineProperty(rahmen, 'clientHeight', { value: 1000 });
+    const plus = r.el.querySelector('button[aria-label=Vergrößern]');
+    await click(plus); await click(plus);
+    return r;
+  }
+  const wisch = async (flaeche, von, nach) => { zeiger(flaeche, 'pointerdown', ...von); zeiger(flaeche, 'pointermove', ...nach); zeiger(flaeche, 'pointerup', ...nach); await flush(); };
+
+  it('gezoomt: ein Finger verschiebt den Plan', async () => {
+    const { flaeche } = await gezoomt();
+    const vorher = lage(flaeche);
+    expect(vorher.s).toBeGreaterThan(1);
+    await wisch(flaeche, [500, 500], [400, 450]);
+    const nachher = lage(flaeche);
+    expect(nachher.x).toBeCloseTo(vorher.x - 100, 3);
+    expect(nachher.y).toBeCloseTo(vorher.y - 50, 3);
+  });
+  it('Verschieben, das über einem Raum endet, öffnet ihn nicht', async () => {
+    const { flaeche, cb } = await gezoomt();
+    await wisch(flaeche, [150, 150], [100, 100]);
+    await tippe(flaeche, 100, 100);
+    expect(cb.onRoom).not.toHaveBeenCalled();
+  });
+  it('Bewegung unter 8 px bleibt ein Tipp', async () => {
+    const { flaeche, cb } = await gezoomt();
+    await wisch(flaeche, [105, 100], [100, 100]);
+    await tippe(flaeche, 100, 100);
+    expect(cb.onRoom).toHaveBeenCalled();
+  });
+  it('nach einem Verschieben ohne Klick wirkt der nächste Tipp', async () => {
+    const { flaeche, cb } = await gezoomt();
+    await wisch(flaeche, [600, 600], [500, 500]); // Browser schickt hier keinen Klick
+    zeiger(flaeche, 'pointerdown', 100, 100); zeiger(flaeche, 'pointerup', 100, 100);
+    await tippe(flaeche, 100, 100);
+    expect(cb.onRoom).toHaveBeenCalled();
+  });
+  it('ungezoomt verschiebt ein Finger nichts', async () => {
+    const { flaeche } = await setup();
+    await wisch(flaeche, [500, 500], [300, 300]);
+    expect(lage(flaeche)).toEqual({ x: 0, y: 0, s: 1 });
+  });
+  it('Verschieben bleibt im Rahmen', async () => {
+    const { flaeche } = await gezoomt();
+    await wisch(flaeche, [500, 500], [5500, 5500]);
+    expect(lage(flaeche)).toMatchObject({ x: 0, y: 0 });
+    await wisch(flaeche, [500, 500], [-5500, -5500]);
+    const l = lage(flaeche);
+    expect(l.x).toBeCloseTo(1000 - 1000 * l.s, 3);
+    expect(l.y).toBeCloseTo(1000 - 1000 * l.s, 3);
+  });
+  it('zweiter Finger während des Verschiebens übernimmt den Zoom', async () => {
+    const { flaeche, cb } = await gezoomt();
+    const s0 = lage(flaeche).s;
+    zeiger(flaeche, 'pointerdown', 400, 500, 1); zeiger(flaeche, 'pointermove', 380, 500, 1);
+    zeiger(flaeche, 'pointerdown', 600, 500, 2);
+    zeiger(flaeche, 'pointermove', 300, 500, 1); zeiger(flaeche, 'pointermove', 700, 500, 2);
+    zeiger(flaeche, 'pointerup', 300, 500, 1); zeiger(flaeche, 'pointerup', 700, 500, 2);
+    await flush();
+    await tippe(flaeche, 700, 500);
+    expect(lage(flaeche).s).toBeGreaterThan(s0);
+    expect(cb.onRoom).not.toHaveBeenCalled();
+  });
+});
+
 describe('Filter', () => {
   it('blendet Stellen ohne passende Fotos aus', () => {
     const st = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
