@@ -166,6 +166,12 @@ describe('Diary Übersicht', () => {
     expect(el.querySelector('[data-datum="2027-03-15"]').classList.contains('hat')).toBe(true);
     expect(el.querySelector('[data-datum="2027-03-16"]').classList.contains('hat')).toBe(false);
   });
+  it('Monats-Pille zeigt kurze Monatsnamen, damit der Kopf in eine Zeile passt', async () => {
+    const el = mount(html`<${ApiContext.Provider} value=${apiMit(seed())}><${Diary} heute="2026-12-02" /><//>`); await settle();
+    const texte = [...el.querySelectorAll('select.monat option')].map((o) => o.textContent);
+    expect(texte).toContain('Dez. 2026');
+    expect(texte).toContain('März 2027');
+  });
   it('Wischen und Pfeile wechseln die Woche', async () => {
     const el = await zeige(apiMit(seed()));
     const leiste = el.querySelector('.wochenleiste');

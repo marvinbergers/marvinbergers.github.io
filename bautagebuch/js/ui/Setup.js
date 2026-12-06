@@ -10,7 +10,7 @@ import { deleteRaum } from '../data/actions.js';
 import { monatsArchiv } from '../data/archiv.js';
 import { blobLoader } from './Share.js';
 import { Bestaetigung } from './Bestaetigung.js';
-import { Seitenkopf } from './Seitenkopf.js';
+import { Seitenkopf, KopfRechts } from './Seitenkopf.js';
 import { Symbol } from './symbole.js';
 
 const kurzId = () => crypto.randomUUID().slice(0, 8);
@@ -44,7 +44,8 @@ const seiteAusHash = () => new URLSearchParams(location.hash.split('?')[1] ?? ''
 
 /** Kopf der Unterseiten: „‹ Einstellungen“ zurück, darunter der Titel. */
 export function UnterseitenKopf({ titel }) {
-  return html`<div class="seitenkopf"><a class="pille zurueck" href="#/einrichtung">‹ Einstellungen</a></div>
+  return html`<div class="seitenkopf"><a class="pille zurueck" href="#/einrichtung">‹ Einstellungen</a>
+      <span class="flex1"></span><${KopfRechts} bereich="einstellungen" zahnrad=${false} /></div>
     <h1 class="e-seitentitel">${titel}</h1>`;
 }
 
@@ -59,7 +60,7 @@ export function Setup({ extra = null }) {
   const r = d.reload;
   const seite = seiteAusHash();
   if (!(seite in TITEL) || seite === 'papierkorb') return html`<div class="setup e-liste">
-    <${Seitenkopf} titel="Einstellungen" zahnrad=${false} />
+    <${Seitenkopf} titel="Einstellungen" zahnrad=${false} bereich="einstellungen" />
     ${extra}
     ${EINSTELLUNG_SEITEN.map((g) => html`<section class="e-gruppe"><h2>${g.gruppe}</h2>
       <div class="karte k-zeilen">${g.zeilen.map((z) => html`<a class="listenzeile" href=${z.href ?? `#/einrichtung?seite=${z.seite}`}>

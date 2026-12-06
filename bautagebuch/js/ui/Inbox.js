@@ -1,5 +1,7 @@
 // Eingang: unsortierte Fotos markieren und gemeinsam einer Stelle, einem Gewerk und einer Phase zuordnen.
 import { html } from '../vendor/htm.js';
+import { KopfRechts } from './Seitenkopf.js';
+import { Symbol } from './symbole.js';
 import { useState, useEffect } from '../vendor/preact.js';
 import { useApi } from '../data/api.js';
 import { useLoad, useUrls, sortiert } from './hooks.js';
@@ -96,8 +98,9 @@ export function Inbox() {
 
   return html`<div>
     <div class="eingang-kopf"><h2>Eingang${fotos.length ? ` · ${fotos.length}` : ''}</h2><span class="flex1"></span>
-      <button class="pille importieren" onClick=${async () => importieren(await pickFile({ kamera: false, mehrere: true }))}>Importieren</button>
-      ${fotos.length > 0 && html`<button class="pille auswaehlen" aria-pressed=${auswahl} onClick=${auswahlUmschalten}>${auswahl ? 'Fertig' : 'Auswählen'}</button>`}</div>
+      <button class="pille importieren" aria-label="Importieren" title="Aus der Galerie importieren" onClick=${async () => importieren(await pickFile({ kamera: false, mehrere: true }))}><${Symbol} name="importieren" /></button>
+      ${fotos.length > 0 && html`<button class="pille auswaehlen" aria-pressed=${auswahl} onClick=${auswahlUmschalten}>${auswahl ? 'Fertig' : 'Auswählen'}</button>`}
+      <${KopfRechts} bereich="eingang" zahnrad=${false} /></div>
     ${meldung && html`<p class=${meldung.startsWith('Keine Verbindung') ? 'fehler' : 'hinweis'} role=${meldung.startsWith('Keine Verbindung') ? 'alert' : 'status'}>${meldung}</p>`}
     ${d.data?.wartend > 0 && html`<p class="hinweis">${d.data.wartend} Foto(s) warten noch auf den Upload.</p>`}
     ${!d.loading && fotos.length === 0 && html`<p class="leer">Alles einsortiert.</p>`}

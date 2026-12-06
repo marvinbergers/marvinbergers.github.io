@@ -13,3 +13,5 @@ import { Trash } from './Trash.js';
 registerView('papierkorb', Trash);
 import { KostenView } from './Kosten.js';
 registerView('kosten', KostenView);
+import { Hilfe } from './Hilfe.js';
+registerView('hilfe', Hilfe);

@@ -10,7 +10,7 @@ import { UpdateHinweis } from './ui/UpdateHinweis.js';
 import { Symbol } from './ui/symbole.js';
 import { beobachteUpdates, meldeWartend } from './lib/update.js';
 
-export const ROUTES = ['grundriss', 'tagebuch', 'eingang', 'kosten', 'einrichtung', 'papierkorb'];
+export const ROUTES = ['grundriss', 'tagebuch', 'eingang', 'kosten', 'einrichtung', 'papierkorb', 'hilfe'];
 const TABS = [
   { route: 'grundriss', label: 'Grundriss' },
   { route: 'tagebuch', label: 'Tagebuch' },
@@ -34,7 +34,12 @@ export function Shell({ warteschlange = 0, syncFehler = null, demo = false }) {
   const [route, setRoute] = useState(currentRoute());
   const [badges, setBadges] = useState({});
   useEffect(() => {
-    const f = () => setRoute(`${currentRoute()}|${location.hash}`);
+    const f = (e) => {
+      // Für „‹ Zurück“ in der Hilfe: die zuletzt besuchte Seite außerhalb der Hilfe merken.
+      const alt = e?.oldURL ? `#${e.oldURL.split('#')[1] ?? ''}` : '';
+      if (alt.length > 2 && !alt.startsWith('#/hilfe')) try { sessionStorage.setItem('bautagebuch-vorher', alt); } catch { /* privat */ }
+      setRoute(`${currentRoute()}|${location.hash}`);
+    };
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
   }, []);

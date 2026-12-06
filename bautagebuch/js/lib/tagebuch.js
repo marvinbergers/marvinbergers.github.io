@@ -5,6 +5,12 @@ export const artName = (typ) => ARTEN.find((a) => a[0] === typ)?.[1] ?? typ;
 
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 export const monatTitel = (monat) => `${MONATE[Number(monat.slice(5, 7)) - 1]} ${monat.slice(0, 4)}`;
+const MONAT_KURZ = { 9: 'Sept.' };
+/** Kurzform für die Monats-Pille: „Dez. 2026“; Monate bis vier Buchstaben bleiben ausgeschrieben. */
+export const monatKurz = (monat) => {
+  const n = Number(monat.slice(5, 7)); const name = MONATE[n - 1];
+  return `${name.length <= 4 ? name : MONAT_KURZ[n] ?? `${name.slice(0, 3)}.`} ${monat.slice(0, 4)}`;
+};
 
 const alsDatum = (s) => { const [j, m, t] = s.split('-').map(Number); return new Date(Date.UTC(j, m - 1, t)); };
 const alsText = (d) => d.toISOString().slice(0, 10);

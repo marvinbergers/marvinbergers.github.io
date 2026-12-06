@@ -423,3 +423,12 @@ a.pille.zurueck { color: var(--fg); }
 .e-gruppe .listenzeile + .listenzeile { border-top: 1px solid var(--line); }
 .e-symbol { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: var(--line); color: var(--fg); flex: 0 0 auto; }
 .e-seitentitel { margin: 6px 0 12px; font-size: 26px; }
+/* Kopf rechts: „?“ und Zahnrad in einer Pille */
+.kopf-rechts > a { min-height: 34px; width: 38px; display: grid; place-items: center; color: inherit; border-radius: 999px; text-decoration: none; }
+/* Hilfe */
+.h-suche { width: 100%; margin: 0 0 6px; }
+.h-gruppe h2 { margin: 18px 4px 6px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.h-eintrag { margin: 0 0 8px; }
+.h-eintrag h3 { margin: 0 0 4px; font-size: 16px; }
+.h-eintrag p { margin: 0; line-height: 1.45; }
+.eingang-kopf .pille.importieren { width: 44px; padding: 0; justify-content: center; }

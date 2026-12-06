@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ARTEN, wocheVon, verschiebeWoche, tagesKarten, nachMonat } from '../../bautagebuch/js/lib/tagebuch.js';
+import { ARTEN, wocheVon, verschiebeWoche, tagesKarten, nachMonat, monatKurz } from '../../bautagebuch/js/lib/tagebuch.js';
 
 describe('Woche', () => {
   it('über die Jahresgrenze, Montag zuerst', () => {
@@ -39,4 +39,14 @@ describe('tagesKarten', () => {
     expect(m.map((x) => [x.monat, x.titel, x.karten.length])).toEqual([['2026-12', 'Dezember 2026', 2], ['2026-11', 'November 2026', 1]]);
   });
   it('Arten', () => { expect(ARTEN.map((a) => a[0])).toEqual(['arbeiten', 'lieferungen', 'probleme']); });
+});
+
+describe('monatKurz (Monats-Pille im Kopf)', () => {
+  it('kürzt lange Monatsnamen, kurze bleiben', () => {
+    expect(monatKurz('2026-12')).toBe('Dez. 2026');
+    expect(monatKurz('2027-09')).toBe('Sept. 2027');
+    expect(monatKurz('2027-03')).toBe('März 2027');
+    expect(monatKurz('2027-05')).toBe('Mai 2027');
+    expect(monatKurz('2027-07')).toBe('Juli 2027');
+  });
 });

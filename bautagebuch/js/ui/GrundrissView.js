@@ -2,6 +2,7 @@
 import { html } from '../vendor/htm.js';
 import { useState, useEffect, useRef } from '../vendor/preact.js';
 import { Symbol } from './symbole.js';
+import { KopfRechts } from './Seitenkopf.js';
 import { useApi } from '../data/api.js';
 import { useLoad, useUrls, sortiert, useZurueck } from './hooks.js';
 import { FloorPlan } from './FloorPlan.js';
@@ -82,7 +83,7 @@ export function GrundrissView() {
         onWahl=${setFilter} onClose=${() => setMenueOffen(false)} />`}
     </div>
     <span class="flex1"></span>
-    <a class="pille einstellungen" href="#/einrichtung" aria-label="Einstellungen"><${Symbol} name="zahnrad" /></a>`;
+    <${KopfRechts} bereich="grundriss" />`;
 
   const ohneFlaechen = raeume.length > 0 && !raeume.some((r) => r.ecken?.length >= 3);
 

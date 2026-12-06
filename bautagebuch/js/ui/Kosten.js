@@ -32,8 +32,8 @@ export function KostenView({ heute = heuteIso() }) {
     return { gewerke, angebote, belege, einst, zuschuesse, tipps, darf: ich?.kosten === 'bearbeiten' };
   });
 
-  if (daten.loading) return html`<div class="kosten"><${Seitenkopf} titel="Kosten" /><p class="hinweis">Lädt …</p></div>`;
-  if (daten.error) return html`<div class="kosten"><${Seitenkopf} titel="Kosten" />
+  if (daten.loading) return html`<div class="kosten"><${Seitenkopf} titel="Kosten" bereich="kosten" /><p class="hinweis">Lädt …</p></div>`;
+  if (daten.error) return html`<div class="kosten"><${Seitenkopf} titel="Kosten" bereich="kosten" />
     <div class="karte"><p>Kosten konnten nicht geladen werden.</p><p class="hinweis">${daten.error.message ?? ''}</p>
     <button onClick=${daten.reload}>Nochmal</button></div></div>`;
   const { gewerke, angebote, belege, einst, zuschuesse, tipps, darf } = daten.data;
@@ -65,7 +65,7 @@ function Uebersicht({ ctx }) {
   const ungBelege = belege.filter((b) => !b.geprueft).length;
   const ungAngebote = angebote.filter((a) => !a.geprueft).length;
   return html`<div class="k-uebersicht">
-    <${Seitenkopf} titel="Kosten">${!darf && html`<span class="k-chip">nur lesen</span>`}<//>
+    <${Seitenkopf} titel="Kosten" bereich="kosten">${!darf && html`<span class="k-chip">nur lesen</span>`}<//>
     <${GrosseZahl} g=${g} />
     <${Finanzierung} f=${r.finanzierung} />
     ${h.length > 0 && html`<a class="karte k-warnung" href="#/kosten?seite=hinweise">

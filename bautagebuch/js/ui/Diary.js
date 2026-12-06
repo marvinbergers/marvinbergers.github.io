@@ -6,7 +6,7 @@ import { useLoad, useUrls } from './hooks.js';
 import { berlinDate } from '../lib/days.js';
 import { weatherText } from '../lib/weather.js';
 import { summarizeHours, hoursLabel } from '../lib/hours.js';
-import { tagesKarten, nachMonat, wocheVon, verschiebeWoche, wochentagKurz, monatTitel } from '../lib/tagebuch.js';
+import { tagesKarten, nachMonat, wocheVon, verschiebeWoche, wochentagKurz, monatTitel, monatKurz } from '../lib/tagebuch.js';
 import { Seitenkopf } from './Seitenkopf.js';
 import { DayEntry } from './DayEntry.js';
 import { EintragBlatt } from './EintragBlatt.js';
@@ -39,9 +39,9 @@ export function Diary({ heute = berlinDate(new Date()) }) {
   const s = d.data?.stunden;
 
   return html`<div class="tagebuch">
-    <${Seitenkopf} titel="Tagebuch">
+    <${Seitenkopf} titel="Tagebuch" bereich="tagebuch">
       <select class="pille monat" aria-label="Monat" value=${monat} onChange=${(e) => springe(e.target.value)}>
-        ${monate.map((m) => html`<option value=${m}>${monatTitel(m)}</option>`)}
+        ${monate.map((m) => html`<option value=${m}>${monatKurz(m)}</option>`)}
       </select>
     <//>
     <div class="wochenleiste karte" onPointerDown=${(e) => { wisch.current = { x: e.clientX, y: e.clientY }; }}

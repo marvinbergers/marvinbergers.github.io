@@ -2,7 +2,7 @@
 import { html } from '../vendor/htm.js';
 import { useState } from '../vendor/preact.js';
 import { Bestaetigung } from './Bestaetigung.js';
-import { Symbol } from './symbole.js';
+import { KopfRechts } from './Seitenkopf.js';
 import { BereicheDiagramm, GewerkeListe, AbflussDiagramm, Legende } from './KostenCharts.js';
 import { Formular, EINSTELLUNG_FELDER, EintragZeile, neuSortiert, zahlLesen, simLesen, simSchreiben, euroMitVorzeichen } from './KostenFormulare.js';
 import { nachtragIds } from './KostenGewerk.js';
@@ -22,7 +22,7 @@ export function KostenSeite({ ctx }) {
       <a class="pille zurueck" href="#/kosten">‹ Kosten</a>
       ${!ctx.darf && html`<span class="k-chip">nur lesen</span>`}
       <span class="flex1"></span>
-      <a class="pille einstellungen" href="#/einrichtung" aria-label="Einstellungen"><${Symbol} name="zahnrad" /></a>
+      <${KopfRechts} bereich="kosten" />
     </div>
     <h1 class="k-seitentitel">${TITEL[s]}</h1>
     ${s === 'belege' && html`<${EintragListe} ctx=${ctx} typ="beleg" />`}

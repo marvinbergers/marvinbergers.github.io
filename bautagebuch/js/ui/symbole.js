@@ -19,6 +19,7 @@ const PFADE = {
   checkliste: html`<path d="M4 6l2 2 3-3M4 13l2 2 3-3" /><path d="M12 7h8M12 14h8M4 20h16" />`,
   dokument: html`<path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M9 13h6M9 17h6" />`,
   archiv: html`<path d="M3 5h18v4H3z" /><path d="M5 9v11h14V9M10 13h4" />`,
+  importieren: html`<path d="M12 3v11M7.5 9.5L12 14l4.5-4.5" /><path d="M4 15v5h16v-5" />`,
   papierkorb: html`<path d="M4 7h16M10 3h4M6 7l1 14h10l1-14" /><path d="M10 11v6M14 11v6" />`,
 };
 

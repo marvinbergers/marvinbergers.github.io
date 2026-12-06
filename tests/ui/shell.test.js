@@ -32,3 +32,21 @@ describe('Menü', () => {
     for (const a of tabs) expect(a.querySelector('svg.symbol')).not.toBeNull();
   });
 });
+
+describe('Hilfe-Route', () => {
+  it('hilfe ist eine Route; die Shell merkt sich die Seite vor der Hilfe', async () => {
+    const { ROUTES } = await import('../../bautagebuch/js/main.js');
+    expect(ROUTES).toContain('hilfe');
+    sessionStorage.clear();
+    const api = createMemoryApi({ seed: {} });
+    location.hash = '#/kosten?seite=belege';
+    mount(html`<${ApiContext.Provider} value=${api}><${Shell} /><//>`);
+    await flush();
+    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: 'http://x/bautagebuch/#/kosten?seite=belege', newURL: 'http://x/bautagebuch/#/hilfe' }));
+    await flush();
+    expect(sessionStorage.getItem('bautagebuch-vorher')).toBe('#/kosten?seite=belege');
+    window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: 'http://x/bautagebuch/#/hilfe', newURL: 'http://x/bautagebuch/#/grundriss' }));
+    await flush();
+    expect(sessionStorage.getItem('bautagebuch-vorher')).toBe('#/kosten?seite=belege');
+  });
+});
