@@ -142,22 +142,42 @@ a.btn.primaer { background: var(--accent); color: var(--accent-fg); border-color
 /* Kosten */
 .kosten { --k-bezahlt: #1757ac; --k-beauftragt: #257de0; --k-geplant: #84b9f3; --k-frei: #e4e1da; --k-ueber: #dc3c3d; --k-plus: #1d7a35; --k-minus: #b3261e; }
 @media (prefers-color-scheme: dark) { .kosten { --k-bezahlt: #9dc8f7; --k-beauftragt: #338ced; --k-geplant: #1b64be; --k-frei: #353c38; --k-ueber: #eb6263; --k-plus: #6fcf86; --k-minus: #f08a84; } }
-.kosten { max-width: 1280px; margin: 0 auto; }
-.k-kopf { display: flex; align-items: center; gap: 8px; }
-.k-kopf h2 { margin: 0; }
-.k-reiter { display: flex; gap: 4px; overflow-x: auto; margin: 10px 0; border-bottom: 1px solid var(--line); }
-.k-reiter button { border: 0; border-radius: 0; background: none; min-height: 44px; padding: 0 12px; color: var(--muted); font-weight: 600; white-space: nowrap; border-bottom: 3px solid transparent; }
-.k-reiter button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
-.k-kacheln { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
-.k-kachel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; }
-.k-kachel span { color: var(--muted); font-size: 13px; }
-.k-kachel b { font-size: 22px; font-variant-numeric: tabular-nums; }
-.k-kachel small { color: var(--muted); font-size: 12px; }
-.k-kachel.k-schlecht b { color: var(--k-minus); } .k-kachel.k-gut b { color: var(--k-plus); }
+.kosten { max-width: 1280px; margin: 0 auto; padding-bottom: 72px; }
+.k-abschnitt { font-size: 17px; margin: 20px 2px 6px; }
+.k-gross { display: flex; flex-direction: column; gap: 2px; }
+.k-zahl { font-size: 36px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.k-fortschritt2 { position: relative; height: 12px; border-radius: 6px; background: var(--k-frei); margin: 10px 0 12px; overflow: visible; }
+.k-fortschritt2 > div:not(.k-budgetlinie) { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; }
+.k-fortschritt2 .k-prognose { background: repeating-linear-gradient(135deg, var(--k-geplant) 0 5px, color-mix(in srgb, var(--k-geplant) 45%, var(--card)) 5px 9px); }
+.k-drei { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.k-drei > div { display: flex; flex-direction: column; min-width: 0; }
+.k-drei small { color: var(--muted); font-size: 12px; }
+.k-drei b { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-drei .negativ b { color: var(--k-minus); }
+.k-finanzierung h3 { font-size: 15px; margin: 0 0 8px; }
+.k-deckt { margin: 10px 0 0; font-size: 14px; color: var(--k-plus); font-weight: 600; }
+.k-warnung { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.k-warnung small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.k-warnung-zeichen { display: grid; place-items: center; flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--warn); color: #fff; font-weight: 700; }
+.k-warnung > span[aria-hidden]:last-child { color: var(--muted); font-size: 22px; }
+.k-zeilen { padding: 0; overflow: hidden; }
+.k-zeilen .listenzeile + .listenzeile { border-top: 1px solid var(--line); }
+.k-warn { color: var(--k-minus); font-weight: 600; }
+.k-ampelbalken { position: relative; height: 8px; border-radius: 4px; background: var(--k-frei); overflow: hidden; margin: 4px 0 2px; }
+.k-ampelbalken > div { position: absolute; top: 0; bottom: 0; left: 0; }
+.k-a-gruen .k-a-im { background: #0aac23; } .k-a-gelb .k-a-im { background: #c98a00; } .k-a-rot .k-a-im { background: #dc3c3d; } .k-a-neutral .k-a-im { background: var(--muted); }
+.k-a-ueber { background: var(--k-ueber); }
+.k-nachtrag { color: var(--warn); font-weight: 600; }
+.k-gewerke-karte { padding-top: 4px; padding-bottom: 4px; }
+.k-zuletzt { padding: 0; overflow: hidden; }
+.k-zuletzt-zeile { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: inherit; text-decoration: none; }
+.k-zuletzt-zeile + .k-zuletzt-zeile { border-top: 1px solid var(--line); }
+.k-zuletzt-zeile small { display: block; font-size: 13px; }
+.k-zuletzt-rechts { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-variant-numeric: tabular-nums; }
+.k-vorschau { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 10px; object-fit: cover; display: grid; place-items: center; font-size: 20px; background: var(--k-frei); }
 .k-raster { display: grid; grid-template-columns: 1fr; gap: 0 12px; }
 @media (min-width: 900px) {
-  .k-kacheln { grid-template-columns: repeat(4, 1fr); }
-  .k-raster { grid-template-columns: 1fr 1fr; align-items: start; }
+    .k-raster { grid-template-columns: 1fr 1fr; align-items: start; }
   .kosten .dialog { left: auto; right: 24px; width: 460px; }
 }
 .k-diagramm h3, .k-hinweise h3, .k-tipps h3 { font-size: 16px; }

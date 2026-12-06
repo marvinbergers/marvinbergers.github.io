@@ -66,29 +66,6 @@ export function StufenBalken({ stufen, budget, prognose, max, bind = () => ({}),
   </div>`;
 }
 
-/** Ein Balken je Topf. */
-export function ToepfeDiagramm({ toepfe }) {
-  const { rahmen, bind, anzeige } = useTipp();
-  const sichtbar = toepfe.filter((t) => t.key !== 'reserve' && (t.budget || t.prognose));
-  const max = Math.max(1, ...sichtbar.map((t) => Math.max(t.budget, t.prognose)));
-  const reserve = toepfe.find((t) => t.key === 'reserve');
-  return html`<section class="karte k-diagramm" ref=${rahmen}>
-    <h3>Töpfe</h3>
-    ${sichtbar.map((t) => {
-      const frei = t.stufen.frei;
-      return html`<div class="k-zeile" data-topf=${t.key}>
-        <div class="k-zeilenkopf"><b>${t.name}</b>
-          <span class=${frei < 0 ? 'k-minus' : 'k-plus'}>${frei < 0 ? `${formatEuro(-frei)} überplant` : `${formatEuro(frei)} frei`}</span></div>
-        <${StufenBalken} stufen=${t.stufen} budget=${t.budget} prognose=${t.prognose} max=${max} bind=${bind} name=${t.name} />
-        <div class="k-zahlen">Prognose ${formatEuro(t.prognose)} von ${formatEuro(t.budget)} · bezahlt ${formatEuro(t.bezahlt)}</div>
-      </div>`;
-    })}
-    ${reserve && html`<p class="hinweis klein">Reserve (nicht verplant): <b>${formatEuro(reserve.budget)}</b></p>`}
-    <${Legende} />
-    ${anzeige}
-  </section>`;
-}
-
 /** Budget gegen Prognose je Bereich. */
 export function BereicheDiagramm({ bereiche }) {
   const { rahmen, bind, anzeige } = useTipp();
@@ -103,22 +80,34 @@ export function BereicheDiagramm({ bereiche }) {
   </section>`;
 }
 
-/** Gewerke sortiert nach größter Überschreitung, mit Ampel. */
-export function GewerkeListe({ gewerke, onWahl, begrenzt = 0 }) {
-  const { rahmen, bind, anzeige } = useTipp();
+/** Ampel-Balken: Prognose im Verhältnis zum Budget; was über 100 % hinausgeht, ist rot. */
+export function AmpelBalken({ g }) {
+  const q = g.budget > 0 ? g.prognose / g.budget : (g.prognose > 0 ? 2 : 0);
+  const skala = Math.max(1, q);
+  const im = (Math.min(q, 1) / skala) * 100;
+  const drueber = q > 1 ? ((q - 1) / skala) * 100 : 0;
+  return html`<div class=${`k-ampelbalken k-a-${g.ampel}`} role="img"
+    aria-label=${g.budget > 0 ? `${Math.round(q * 100)} % vom Budget` : 'ohne Budget'}>
+    <div class="k-a-im" style=${`width:${im}%`}></div>
+    ${drueber > 0 && html`<div class="k-a-ueber" style=${`left:${im}%;width:${drueber}%`}></div>`}
+  </div>`;
+}
+
+/** Rechte Angabe einer Gewerkzeile: Prozent im Budget, sonst Mehrbetrag. */
+export const gewerkRechts = (g) => (g.budget > 0 && g.abweichung <= 0.5 ? `${Math.round(g.quote * 100)} %` : `+${formatEuro(g.budget > 0 ? g.abweichung : g.prognose)}`);
+
+/** Gewerke sortiert nach größter Überschreitung, mit Ampel-Balken und Nachtrag-Anteil. */
+export function GewerkeListe({ gewerke, onWahl }) {
   const sortiert = [...gewerke].filter((g) => g.budget || g.prognose || g.ist)
     .sort((a, b) => b.abweichung - a.abweichung || b.prognose - a.prognose);
-  const zeigen = begrenzt ? sortiert.slice(0, begrenzt) : sortiert;
-  const max = Math.max(1, ...sortiert.map((g) => Math.max(g.budget, g.prognose)));
-  return html`<div class="k-gewerke" ref=${rahmen}>
-    ${zeigen.map((g) => html`<button class="k-gewerk" data-gewerk=${g.id} onClick=${() => onWahl?.(g)}>
-      <div class="k-zeilenkopf"><b>${g.name}</b><${Ampel} wert=${g.ampel} /></div>
-      <${StufenBalken} stufen=${g.stufen} budget=${g.budget} prognose=${g.prognose} max=${max} bind=${bind} name=${g.name} />
-      <div class="k-zahlen">${formatEuro(g.prognose)} von ${formatEuro(g.budget)}
-        ${g.abweichung > 0.5 ? html` · <span class="k-minus">+${formatEuro(g.abweichung)}</span>` : g.abweichung < -0.5 ? html` · <span class="k-plus">${formatEuro(-g.abweichung)} frei</span>` : ''}</div>
+  if (!sortiert.length) return html`<p class="hinweis">Noch keine Gewerke.</p>`;
+  return html`<div class="k-gewerke">
+    ${sortiert.map((g) => html`<button class="k-gewerk" data-gewerk=${g.id} onClick=${() => onWahl?.(g)}>
+      <div class="k-zeilenkopf"><b>${g.name}</b><span class=${g.abweichung > 0.5 || g.ampel === 'rot' ? 'k-minus' : 'k-zahlen'}>${gewerkRechts(g)}</span></div>
+      <${AmpelBalken} g=${g} />
+      <div class="k-zahlen">${g.budget > 0 ? `${formatEuro(g.prognose)} von ${formatEuro(g.budget)}` : `${formatEuro(g.prognose)} ohne Budget`}
+        ${g.ueber.davonNachtrag > 0.5 && html` · <span class="k-nachtrag">davon Nachtrag ${formatEuro(g.ueber.davonNachtrag)}</span>`}</div>
     </button>`)}
-    ${begrenzt > 0 && sortiert.length > begrenzt && html`<p class="hinweis klein">… und ${sortiert.length - begrenzt} weitere unter „Gewerke“.</p>`}
-    ${anzeige}
   </div>`;
 }
 
