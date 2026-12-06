@@ -9,6 +9,7 @@ import { summarizeHours, hoursLabel } from '../lib/hours.js';
 import { tagesKarten, nachMonat, wocheVon, verschiebeWoche, wochentagKurz, monatTitel } from '../lib/tagebuch.js';
 import { Seitenkopf } from './Seitenkopf.js';
 import { DayEntry } from './DayEntry.js';
+import { EintragBlatt } from './EintragBlatt.js';
 
 const ladeAlles = (quelle) => Promise.all(['tage', 'tag_abschnitte', 'anwesenheit', 'fotos', 'personen', 'gewerke'].map((t) => quelle.list(t)))
   .then(([tage, abschnitte, anwesenheit, fotos, personen, gewerke]) => ({ tage, abschnitte, anwesenheit, fotos, personen, gewerke }));
@@ -17,6 +18,7 @@ export function Diary({ heute = berlinDate(new Date()) }) {
   const api = useApi();
   const [montag, setMontag] = useState(() => wocheVon(heute)[0]);
   const wisch = useRef(null);
+  const [neu, setNeu] = useState(false);
   const d = useLoad(async (quelle) => {
     const x = await ladeAlles(quelle);
     return { karten: tagesKarten(x), stunden: summarizeHours(x.anwesenheit, x.tage, x.personen, x.gewerke) };
@@ -57,6 +59,8 @@ export function Diary({ heute = berlinDate(new Date()) }) {
     </section>`)}
     ${s && s.erfassteTage > 0 && html`<a class="karte listenzeile" href="#/tagebuch?stunden">
       <span class="flex1"><b>Stunden (Eigenleistung)</b><small class="hinweis">${hoursLabel(s.erfassteTage, s.tageGesamt)}</small></span><span aria-hidden="true">›</span></a>`}
+    <button class="fab breit primaer neuer-eintrag" onClick=${() => setNeu(true)}>＋ Eintrag</button>
+    ${neu && html`<${EintragBlatt} datum=${heute} onClose=${() => setNeu(false)} onGespeichert=${d.reload} />`}
   </div>`;
 }
 

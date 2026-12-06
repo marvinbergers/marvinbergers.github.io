@@ -130,6 +130,18 @@ describe('Diary Übersicht', () => {
     expect([...el.querySelectorAll('select.monat option')].map((o) => o.textContent)).toContain('März 2027');
     expect(el.querySelector('[data-monat="2027-03"] h3').textContent).toBe('März 2027');
   });
+  it('＋ Eintrag öffnet das Pop-up für heute und lädt danach neu', async () => {
+    const api = apiMit(seed());
+    const el = await zeige(api);
+    await click(el.querySelector('button.neuer-eintrag')); await settle();
+    const b = el.querySelector('.blatt[role=dialog]');
+    expect(b.textContent).toContain('17.03.2027');
+    await type(b.querySelector('textarea[name=text]'), 'Estrich verlegt');
+    await click(byText(b, 'button', 'Speichern')); await settle();
+    await vi.waitFor(() => expect(el.querySelector('.blatt')).toBeNull());
+    await settle();
+    expect(el.querySelector('.tag-karte[data-tag="2027-03-17"]').textContent).toContain('Estrich verlegt');
+  });
   it('Stunden-Zeile führt zur Unterseite', async () => {
     const el = await zeige(apiMit(seed()));
     const z = el.querySelector('a.listenzeile[href="#/tagebuch?stunden"]');

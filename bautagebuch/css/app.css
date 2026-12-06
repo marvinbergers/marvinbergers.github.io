@@ -335,3 +335,25 @@ a.pille.zurueck { color: var(--fg); }
 .abzeichen:empty { display: none; }
 .abz { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 8%, var(--card)); }
 .abz.problem { background: color-mix(in srgb, var(--warn) 18%, var(--card)); color: var(--warn); font-weight: 600; }
+.fab.breit { width: auto; height: 52px; padding: 0 20px; border-radius: 999px; font-weight: 600; font-size: 16px; }
+/* Pop-up Eintrag */
+.eintrag-blatt { display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; }
+.eintrag-blatt label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.eintrag-blatt label select { color: var(--fg); font-size: 16px; }
+.kacheln-art { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kachel-art { min-height: 52px; border-radius: 14px; font-weight: 600; border-left-width: 5px; text-align: left; }
+.kachel-art.klein { min-height: 40px; }
+.kacheln-art:has(.klein) { grid-template-columns: repeat(3, 1fr); }
+.kachel-art.klein { font-size: 13px; padding: 0 8px; }
+.art-arbeiten { border-left-color: var(--accent); }
+.art-lieferungen { border-left-color: var(--muted); }
+.art-probleme { border-left-color: var(--warn); }
+.art-anwesenheit { border-left-color: #c9a227; }
+.kachel-art[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 15%, var(--card)); color: var(--fg); border-color: var(--accent); }
+.text-zeile { display: flex; gap: 8px; align-items: flex-start; }
+.text-zeile textarea { flex: 1; font-size: 16px; }
+.text-zeile .kamera { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border-radius: 14px; }
+.eintrag-blatt .speichern { min-height: 48px; border-radius: 999px; font-weight: 600; }
+.eintrag-blatt .speichern:disabled { opacity: .5; }
+.eintrag-blatt .loeschen { align-self: center; }
+.tagebuch, .tag { padding-bottom: 64px; }

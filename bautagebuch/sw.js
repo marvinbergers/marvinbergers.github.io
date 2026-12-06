@@ -2,8 +2,8 @@
 importScripts('js/lib/share-target.js', 'js/lib/sw-strategie.js');
 // Version der App auf den Handys. Nach jeder Änderung an App-Dateien: node tools/sw-version.mjs
 // (zählt CACHE hoch und trägt INHALT ein; ein Test schlägt fehl, wenn es vergessen wurde).
-const CACHE = 'bautagebuch-v35';
-const INHALT = '4bad5766ead78e95';
+const CACHE = 'bautagebuch-v36';
+const INHALT = '9fc38c1b67a212ab';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/main.js', 'js/config.js',
   'icons/icon-192.png', 'icons/icon-512.png',
@@ -29,6 +29,7 @@ const SHELL = [
   'js/ui/symbole.js',
   'js/ui/Bestaetigung.js',
   'js/ui/Seitenkopf.js',
+  'js/ui/EintragBlatt.js',
   'js/ui/EingangVollbild.js',
   'js/ui/Blatt.js',
   'js/ui/Trash.js',

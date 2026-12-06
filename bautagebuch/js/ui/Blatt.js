@@ -1,4 +1,5 @@
 // Pop-up von unten (Bottom-Sheet): ✕, Tipp daneben, Escape, Zurück-Taste oder Ziehen am Griff schließen es.
+// children darf eine Funktion (zu) => Inhalt sein, damit der Inhalt das Blatt selbst schließen kann (z. B. nach Speichern).
 import { html } from '../vendor/htm.js';
 import { useEffect, useRef } from '../vendor/preact.js';
 import { useZurueck } from './hooks.js';
@@ -20,6 +21,6 @@ export function Blatt({ titel, untertitel = '', onClose, children }) {
         <div class="flex1"><b>${titel}</b>${untertitel && html`<div class="untertitel">${untertitel}</div>`}</div>
         <button class="schliessen" aria-label="Schließen" onClick=${zu}>✕</button>
       </div>
-      ${children}
+      ${typeof children === 'function' ? children(zu) : children}
     </section>`;
 }
