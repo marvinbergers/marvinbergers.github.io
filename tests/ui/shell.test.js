@@ -31,6 +31,33 @@ describe('Menü', () => {
     expect(tabs.map((a) => a.textContent.trim())).toEqual(['Grundriss', 'Tagebuch', 'Eingang', 'Kosten']);
     for (const a of tabs) expect(a.querySelector('svg.symbol')).not.toBeNull();
   });
+  it('Leiste: Pille liegt hinter dem aktiven Reiter und gleitet beim Wechsel', async () => {
+    const api = createMemoryApi({ seed: {} });
+    location.hash = '#/grundriss';
+    const el = mount(html`<${ApiContext.Provider} value=${api}><${Shell} /><//>`);
+    for (let i = 0; i < 3; i++) await flush();
+    const nav = el.querySelector('nav.tabs');
+    const pille = nav.querySelector('.tabs-pille');
+    expect(pille).not.toBeNull();
+    expect(pille.getAttribute('aria-hidden')).toBe('true');
+    expect(nav.querySelector('a[aria-current=page]').dataset.route).toBe('grundriss');
+    expect(nav.classList.contains('gleitet')).toBe(false); // Start: kein Gleiten
+    location.hash = '#/kosten';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    for (let i = 0; i < 3; i++) await flush();
+    expect(nav.querySelector('a[aria-current=page]').dataset.route).toBe('kosten');
+    expect(nav.classList.contains('gleitet')).toBe(true);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(nav.classList.contains('gleitet')).toBe(false);
+  });
+  it('Leiste: ohne aktiven Reiter (Einstellungen) ist die Pille ausgeblendet', async () => {
+    const api = createMemoryApi({ seed: {} });
+    location.hash = '#/einrichtung';
+    const el = mount(html`<${ApiContext.Provider} value=${api}><${Shell} /><//>`);
+    for (let i = 0; i < 3; i++) await flush();
+    expect(el.querySelector('nav.tabs a[aria-current]')).toBeNull();
+    expect(el.querySelector('nav.tabs').classList.contains('ohne-pille')).toBe(true);
+  });
 });
 
 describe('Hilfe-Route', () => {

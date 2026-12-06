@@ -1,6 +1,6 @@
 import { render } from './vendor/preact.js';
 import { html } from './vendor/htm.js';
-import { useState, useEffect } from './vendor/preact.js';
+import { useState, useEffect, useLayoutEffect, useRef } from './vendor/preact.js';
 import { SUPABASE_URL } from './config.js';
 import { ApiContext, useApi } from './data/api.js';
 import { imEingang } from './data/inbox.js';
@@ -54,10 +54,45 @@ export function Shell({ warteschlange = 0, syncFehler = null, demo = false }) {
     <${UpdateHinweis} />
     <${SyncBadge} count=${warteschlange} fehler=${syncFehler} />
     <main class="view" data-route=${name}>${View ? html`<${View} key=${route} />` : html`<p class="leer">${name}</p>`}</main>
-    <nav class="tabs">
-      ${TABS.map((t) => html`<a href=${'#/' + t.route} class=${t.route === name ? 'aktiv' : ''} data-route=${t.route}>
-        <${Symbol} name=${t.route} size=${21} />${t.label}${badges[t.route] ? html`<span class="badge">${badges[t.route]}</span>` : ''}</a>`)}
-    </nav>`;
+    <${Leiste} name=${name} badges=${badges} />`;
+}
+
+/** Untere Leiste: Milchglas-Pille; eine Pille hinter dem aktiven Reiter gleitet beim Wechsel hinüber
+ *  und wird dabei kurz zur „Lupe“ (Klasse gleitet). Ohne aktiven Reiter (Einstellungen, Hilfe) ist sie aus. */
+function Leiste({ name, badges }) {
+  const nav = useRef(null);
+  const vorher = useRef(null);
+  const zeit = useRef(0);
+  const setzen = (animiert) => {
+    const n = nav.current; if (!n) return;
+    const a = n.querySelector('a[aria-current=page]');
+    n.classList.toggle('ohne-pille', !a);
+    if (!a) { vorher.current = null; return; }
+    const wechsel = animiert && vorher.current !== null && vorher.current !== name;
+    const p = n.querySelector('.tabs-pille');
+    if (!wechsel) n.classList.add('ohne-anim');
+    p.style.setProperty('--x', `${a.offsetLeft}px`);
+    p.style.setProperty('--b', `${a.offsetWidth}px`);
+    if (!wechsel) { void p.offsetWidth; n.classList.remove('ohne-anim'); }
+    vorher.current = name;
+    if (wechsel) {
+      n.classList.add('gleitet');
+      clearTimeout(zeit.current);
+      zeit.current = setTimeout(() => n.classList.remove('gleitet'), 240);
+    }
+  };
+  useLayoutEffect(() => setzen(true), [name]);
+  useEffect(() => {
+    const f = () => setzen(false);
+    addEventListener('resize', f);
+    document.fonts?.ready?.then(f);
+    return () => { removeEventListener('resize', f); clearTimeout(zeit.current); };
+  }, []);
+  return html`<nav class="tabs" ref=${nav}>
+    <span class="tabs-pille" aria-hidden="true"></span>
+    ${TABS.map((t) => html`<a href=${'#/' + t.route} class=${t.route === name ? 'aktiv' : ''} aria-current=${t.route === name ? 'page' : undefined} data-route=${t.route}>
+      <span class="sym"><${Symbol} name=${t.route} size=${21} /></span>${t.label}${badges[t.route] ? html`<span class="badge">${badges[t.route]}</span>` : ''}</a>`)}
+  </nav>`;
 }
 
 async function start(root) {

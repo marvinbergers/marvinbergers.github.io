@@ -13,11 +13,33 @@ body { -webkit-tap-highlight-color: transparent; }
 .view { padding: max(12px, env(safe-area-inset-top)) 16px calc(58px + 30px + env(safe-area-inset-bottom)); }
 .tabs { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); height: 58px; display: flex;
   align-items: center; justify-content: space-around; border-radius: 999px; z-index: 10;
-  background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  box-shadow: 0 4px 20px #0002; }
-.tabs a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 10px; border-radius: 999px;
-  color: var(--fg); text-decoration: none; font-weight: 600; font-size: 12px; line-height: 1.2; }
-.tabs a.aktiv { color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, var(--card)); }
+  /* Milchglas: der Inhalt darunter scheint verschwommen durch */
+  border: 1px solid rgb(255 255 255 / .75); background: color-mix(in srgb, var(--card) 62%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: 0 8px 28px rgb(20 20 20 / .16), inset 0 1px 0 rgb(255 255 255 / .6); }
+.tabs a { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 10px; border-radius: 999px;
+  color: var(--fg); text-decoration: none; font-weight: 600; font-size: 12px; line-height: 1.2; transition: color .3s; }
+.tabs a.aktiv { color: var(--accent); }
+.tabs a.aktiv .symbol { stroke-width: 2.4; }
+.tabs .sym { display: grid; transition: scale .3s; }
+/* Pille hinter dem aktiven Reiter; gleitet beim Wechsel und wird dabei kurz zur Lupe */
+.tabs-pille { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 0; width: var(--b, 0px); transform: translateX(var(--x, 0px));
+  border-radius: 999px; background: color-mix(in srgb, var(--accent) 15%, transparent);
+  transition: transform .4s cubic-bezier(.22, 1, .36, 1), width .4s cubic-bezier(.22, 1, .36, 1), scale .3s ease, background .3s, box-shadow .3s; }
+.tabs.ohne-anim .tabs-pille { transition: none; }
+.tabs.ohne-pille .tabs-pille { opacity: 0; }
+.tabs.gleitet .tabs-pille { scale: 1.03 1.1; background: rgb(255 255 255 / .4);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .85), inset 0 -3px 8px rgb(255 255 255 / .35), 0 6px 18px rgb(20 20 20 / .2); }
+.tabs.gleitet a.aktiv .sym { scale: 1.15; }
+@media (prefers-color-scheme: dark) {
+  .tabs { border-color: rgb(255 255 255 / .12); background: color-mix(in srgb, var(--card) 58%, transparent);
+    box-shadow: 0 8px 28px rgb(0 0 0 / .35), inset 0 1px 0 rgb(255 255 255 / .08); }
+  .tabs.gleitet .tabs-pille { background: rgb(255 255 255 / .1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabs-pille, .tabs .sym, .tabs a { transition: none; }
+  .tabs.gleitet .tabs-pille { scale: 1; }
+}
 .tabs .badge { position: absolute; top: -2px; right: 2px; min-width: 18px; padding: 0 5px; font-size: 11px; line-height: 18px; }
 .symbol { display: block; flex: none; }
 .pille { display: inline-flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 13px; border-radius: 999px; border: 0;
