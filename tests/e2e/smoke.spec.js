@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { startServer, stopServer, openPage, BASE } from './server.js';
+import { startServer, stopServer, openPage, planBereit, BASE } from './server.js';
 
 const FOTO = 'tests/fixtures/mit-exif.jpg';
 
@@ -11,7 +11,7 @@ describe('Gesamtablauf im Browser (Vorschau-Modus, echte Bildverarbeitung)', () 
     const { browser, page } = await openPage({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
     const fehler = []; page.on('pageerror', (e) => fehler.push(e.message));
     await page.goto(BASE + '?demo');
-    const flaeche = page.locator('.plan-inhalt'); await flaeche.waitFor();
+    const flaeche = page.locator('.plan-inhalt'); await flaeche.waitFor(); await planBereit(page);
     const b = await flaeche.boundingBox();
     await page.mouse.click(b.x + b.width * 0.2, b.y + b.height * 0.25); // Bad
     await page.locator('[data-wand="wand:a"]').click(); // Nordwand

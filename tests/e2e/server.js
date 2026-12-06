@@ -22,3 +22,21 @@ export async function openPage(opts = {}) {
   const page = await ctx.newPage();
   return { browser, ctx, page };
 }
+
+/**
+ * Wartet, bis der Grundriss bedienbar ist: Raumpunkte sind da und die Planfläche liegt zweimal hintereinander gleich
+ * (direkt nach dem Erscheinen rückt sie noch, z. B. wenn der Kopf fertig aufgebaut ist). Ohne das trifft ein Tipp
+ * an einer berechneten Stelle manchmal daneben.
+ */
+export async function planBereit(page) {
+  await page.locator('.raum-punkt').first().waitFor();
+  const flaeche = page.locator('.plan-inhalt');
+  let vorher = null;
+  for (let i = 0; i < 40; i++) {
+    const b = await flaeche.boundingBox();
+    const jetzt = b && `${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.width)},${Math.round(b.height)}`;
+    if (jetzt && jetzt === vorher) return b;
+    vorher = jetzt; await page.waitForTimeout(50);
+  }
+  return flaeche.boundingBox();
+}

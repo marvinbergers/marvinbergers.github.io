@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { startServer, stopServer, openPage, BASE } from './server.js';
+import { startServer, stopServer, openPage, planBereit, BASE } from './server.js';
 
 describe('Grundriss im Browser (Vorschau-Modus)', () => {
   beforeAll(startServer);
@@ -9,16 +9,16 @@ describe('Grundriss im Browser (Vorschau-Modus)', () => {
     const { browser, page } = await openPage({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
     const fehler = []; page.on('pageerror', (e) => fehler.push(e.message));
     await page.goto(BASE + '?demo');
-    const flaeche = page.locator('.plan-inhalt'); await flaeche.waitFor();
+    const flaeche = page.locator('.plan-inhalt'); await flaeche.waitFor(); await planBereit(page);
     const rahmen = await page.locator('.plan-rahmen').boundingBox();
     const b = await flaeche.boundingBox();
     await page.mouse.click(b.x + b.width * 0.2, b.y + b.height * 0.25); // Bad
     await page.locator('[data-wand="wand:a"]').waitFor();
     expect(await page.locator('[data-wand="wand:a"]').textContent()).toContain('Nordwand');
-    const z = await flaeche.boundingBox();
-    expect(z.width).toBeGreaterThan(b.width * 1.8); // hineingezoomt
-    const fokus = await page.locator('.raum-umriss').boundingBox();
-    expect(Math.abs(fokus.x + fokus.width / 2 - (rahmen.x + rahmen.width / 2))).toBeLessThan(4); // Raum mittig
+    // Der Zoom kommt einen Augenblick nach dem Tipp an: warten statt sofort messen.
+    await expect.poll(async () => (await flaeche.boundingBox()).width).toBeGreaterThan(b.width * 1.8); // hineingezoomt
+    await expect.poll(async () => { const f = await page.locator('.raum-umriss').boundingBox(); return Math.abs(f.x + f.width / 2 - (rahmen.x + rahmen.width / 2)); })
+      .toBeLessThan(4); // Raum mittig
     await page.locator('button.zurueck').click();
     await expect.poll(async () => (await flaeche.boundingBox()).width).toBeCloseTo(b.width, 0);
     expect(fehler).toEqual([]);
@@ -28,7 +28,7 @@ describe('Grundriss im Browser (Vorschau-Modus)', () => {
   it('Querformat: Plan füllt die Höhe, Leiste weg; auf anderen Seiten bleibt sie', async () => {
     const { browser, page } = await openPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
     await page.goto(BASE + '?demo');
-    await page.locator('.plan-inhalt').waitFor();
+    await page.locator('.plan-inhalt').waitFor(); await planBereit(page);
     expect(await page.locator('.tabs').isVisible()).toBe(false);
     expect(await page.locator('.raumknoepfe').isVisible()).toBe(false);
     const r = await page.locator('.plan-rahmen').boundingBox();
@@ -44,7 +44,7 @@ describe('Grundriss im Browser (Vorschau-Modus)', () => {
   it('Hochformat: Filter im Menü, Raumknopf öffnet Raum', async () => {
     const { browser, page } = await openPage({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
     await page.goto(BASE + '?demo');
-    await page.locator('.plan-inhalt').waitFor();
+    await page.locator('.plan-inhalt').waitFor(); await planBereit(page);
     expect(await page.locator('.menue').count()).toBe(0);
     await page.locator('.filter-knopf').click();
     await page.getByRole('menuitemradio', { name: 'Alle Gewerke' }).waitFor();
@@ -57,7 +57,7 @@ describe('Grundriss im Browser (Vorschau-Modus)', () => {
   it('Raum im Vollbild: Leiste weg, ‹ EG zurück', async () => {
     const { browser, page } = await openPage({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
     await page.goto(BASE + '?demo');
-    await page.locator('.plan-inhalt').waitFor();
+    await page.locator('.plan-inhalt').waitFor(); await planBereit(page);
     const url = page.url();
     expect(await page.locator('.tabs').isVisible()).toBe(true);
     await page.locator('[data-raumknopf]').first().click();
@@ -74,7 +74,7 @@ describe('Grundriss im Browser (Vorschau-Modus)', () => {
   it('Tablet: Raumknöpfe ohne Scrollen sichtbar, Seite scrollbar', async () => {
     const { browser, page } = await openPage({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
     await page.goto(BASE + '?demo');
-    await page.locator('.plan-inhalt').waitFor();
+    await page.locator('.plan-inhalt').waitFor(); await planBereit(page);
     const knoepfe = await page.locator('.raumknoepfe').boundingBox();
     expect(knoepfe.y + knoepfe.height).toBeLessThanOrEqual(1180 - 90);
     const r = await page.locator('.plan-rahmen').boundingBox();
@@ -86,7 +86,7 @@ describe('Grundriss im Browser (Vorschau-Modus)', () => {
   it('Ein Finger verschiebt nach dem Zoomen', async () => {
     const { browser, page } = await openPage({ viewport: { width: 390, height: 800 } });
     await page.goto(BASE + '?demo');
-    const flaeche = page.locator('.plan-inhalt'); await flaeche.waitFor();
+    const flaeche = page.locator('.plan-inhalt'); await flaeche.waitFor(); await planBereit(page);
     await page.getByRole('button', { name: 'Vergrößern' }).click();
     await page.getByRole('button', { name: 'Vergrößern' }).click();
     const vor = await flaeche.boundingBox();
