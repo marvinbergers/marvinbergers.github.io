@@ -80,3 +80,21 @@ describe('Verlauf', () => {
     expect(eintraege[0]).toContain('Person A');
   });
 });
+
+describe('Papierkorb: Kosten', () => {
+  it('gelöschte Belege, Angebote, Kosten-Gewerke und Zuschüsse erscheinen und lassen sich wiederherstellen', async () => {
+    const weg = new Date().toISOString();
+    const api = createMemoryApi({ seed: {
+      kosten_belege: [{ id: 'kb', firma: 'Fliesen Nord', betrag: 120, geloescht_am: weg }],
+      kosten_angebote: [{ id: 'ka', firma: 'Dach Süd', betrag: 900, geloescht_am: weg }],
+      kosten_gewerke: [{ id: 'kg', name: 'Bodenbelag', bereich: 'Ausbau', geloescht_am: weg }],
+      kosten_zuschuesse: [{ id: 'kz', betrag: 5000, datum: '2026-12-01', geloescht_am: weg }],
+    } });
+    const el = mount(html`<${ApiContext.Provider} value=${api}><${Trash} /><//>`);
+    await settle();
+    for (const t of ['Fliesen Nord', 'Dach Süd', 'Bodenbelag', '5.000']) expect(el.textContent).toContain(t);
+    await click(el.querySelector('[data-restore="kosten_zuschuesse:kz"]'));
+    await settle();
+    expect((await api.list('kosten_zuschuesse')).map((x) => x.id)).toEqual(['kz']);
+  });
+});

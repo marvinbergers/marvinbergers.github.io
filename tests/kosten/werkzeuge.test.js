@@ -37,6 +37,24 @@ function fakeDb() {
   };
 }
 
+describe('Kostenregister: Haken zur Ausbauverpflichtung wie die Migration 0011', () => {
+  const gewerke = [{ id: 'ga', name: 'Bad', bereich: 'Ausbau' }, { id: 'ge', name: 'Kaufpreis', bereich: 'Erwerb' }];
+  const n = (e) => normalisiere('beleg', { firma: 'X', betrag: '10', ...e }, { gewerke });
+  it('eltern → true, wir → false, gemeinsam → null (folgt dem Gewerk)', () => {
+    expect(n({ partei: 'eltern', gewerk: 'Bad' }).zur_verpflichtung).toBe(true);
+    expect(n({ partei: 'wir', gewerk: 'Bad' }).zur_verpflichtung).toBe(false);
+    expect(n({ partei: 'gemeinsam', gewerk: 'Bad' }).zur_verpflichtung).toBeNull();
+  });
+  it('von den Eltern selbst bezahlt oder Erwerb → false', () => {
+    expect(n({ partei: 'eltern', bezahlt_von: 'eltern', gewerk: 'Bad' }).zur_verpflichtung).toBe(false);
+    expect(n({ partei: 'eltern', gewerk: 'Kaufpreis' }).zur_verpflichtung).toBe(false);
+    expect(n({ partei: 'gemeinsam', gewerk: 'Kaufpreis' }).zur_verpflichtung).toBe(false);
+  });
+  it('Angebote bekommen keinen Haken', () => {
+    expect(normalisiere('angebot', { firma: 'X', betrag: '1', partei: 'eltern' }, { gewerke })).not.toHaveProperty('zur_verpflichtung');
+  });
+});
+
 describe('Hilfen', () => {
   it('Datum und Zahl', () => {
     expect(datum('11.08.2026')).toBe('2026-08-11');
@@ -46,7 +64,7 @@ describe('Hilfen', () => {
   });
   it('Partei über Anzeigenamen, Status/Art normalisiert', () => {
     const z = normalisiere('beleg', { firma: 'X', betrag: '10', partei: 'Beta', bezahlt_von: 'beta', art: 'Kassenbon' }, { namen: { wir: 'Alpha', eltern: 'Beta' } });
-    expect(z).toMatchObject({ partei: 'eltern', bezahlt_von: 'eltern', art: 'Bon', betrag: 10, geprueft: false });
+    expect(z).toMatchObject({ partei: 'eltern', bezahlt_von: 'eltern', art: 'Bon', betrag: 10, geprueft: false, zur_verpflichtung: false });
   });
 });
 

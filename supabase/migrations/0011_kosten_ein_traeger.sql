@@ -11,11 +11,14 @@ update kosten_gewerke set budget = budget_wir + budget_eltern + budget_gemeinsam
 alter table kosten_belege add column zur_verpflichtung boolean;
 update kosten_belege set zur_verpflichtung = true where partei = 'eltern';
 update kosten_belege set zur_verpflichtung = false where partei = 'wir';
+-- Wie die alte Rechnung: von den Eltern selbst Bezahltes und der Erwerb zählen nie zur Verpflichtung.
+update kosten_belege set zur_verpflichtung = false
+  where bezahlt_von = 'eltern' or gewerk_id in (select id from kosten_gewerke where bereich = 'Erwerb');
 
 -- Gemeinsame Belege einmalig zur Prüfung vormerken („zählen sie zur Ausbauverpflichtung?“).
 insert into kosten_einstellungen(schluessel, wert)
   select 'verpflichtung_pruefen', coalesce(jsonb_agg(id::text order by datum, id), '[]'::jsonb)
-  from kosten_belege where partei = 'gemeinsam' and geloescht_am is null
+  from kosten_belege where partei = 'gemeinsam' and zur_verpflichtung is null and geloescht_am is null
 on conflict (schluessel) do nothing;
 insert into kosten_einstellungen(schluessel, wert) values ('zuschuss_moeglich', '0') on conflict (schluessel) do nothing;
 

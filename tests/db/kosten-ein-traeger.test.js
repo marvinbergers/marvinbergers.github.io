@@ -23,6 +23,21 @@ describe('Migration 0011: ein Kostenträger', () => {
     expect(Number(e.zuschuss_moeglich)).toBe(0);
   });
 
+  it('von den Eltern selbst bezahlte Belege und Erwerb zählen nicht zur Verpflichtung und kommen nicht auf die Prüfliste', async () => {
+    const db = await freshDb({ bis: M });
+    const gw = async (bereich) => (await db.query(`insert into kosten_gewerke(bereich, name) values ($1, $1) returning id`, [bereich])).rows[0].id;
+    const ausbau = await gw('Ausbau'); const erwerb = await gw('Erwerb');
+    const b = async (gewerk, partei, von) => (await db.query(`insert into kosten_belege(gewerk_id, betrag, partei, bezahlt_von)
+      values ($1, 10, $2, $3) returning id`, [gewerk, partei, von])).rows[0].id;
+    const selbst = await b(ausbau, 'eltern', 'eltern'); const kauf = await b(erwerb, 'eltern', 'wir');
+    const kaufGem = await b(erwerb, 'gemeinsam', 'wir'); const gem = await b(ausbau, 'gemeinsam', 'wir');
+    await migration(db, M);
+    const haken = Object.fromEntries((await db.query(`select id, zur_verpflichtung from kosten_belege_aktiv`)).rows.map((r) => [r.id, r.zur_verpflichtung]));
+    expect(haken).toEqual({ [selbst]: false, [kauf]: false, [kaufGem]: false, [gem]: null });
+    const { rows: [e] } = await db.query(`select wert from kosten_einstellungen where schluessel = 'verpflichtung_pruefen'`);
+    expect(e.wert).toEqual([gem]);
+  });
+
   it('Zuschüsse: Bearbeiter schreibt, Leser liest nur, Fremde sehen nichts, gelöschte fallen aus der Sicht', async () => {
     const db = await freshDb();
     await db.query(`insert into erlaubte_nutzer(email, kosten) values ($1, 'bearbeiten'), ($2, 'lesen')`, [FAMILIE.email, LESER.email]);

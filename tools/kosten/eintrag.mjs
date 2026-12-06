@@ -84,9 +84,14 @@ export function normalisiere(typ, e, { gewerke = [], namen = {} } = {}) {
     return { ...basis, status: STATUS.find((x) => x.toLowerCase() === s.toLowerCase()) ?? 'Angebot' };
   }
   const a = text(e.art);
+  // Haken zur Ausbauverpflichtung wie Migration 0011: eltern → ja, wir → nein, gemeinsam → wie das Gewerk;
+  // von den Eltern selbst bezahlt oder Erwerb → nie.
+  const von = bezahltVon(e.bezahlt_von, namen);
+  const erwerb = gewerke.find((g) => g.id === basis.gewerk_id)?.bereich === 'Erwerb';
+  const zurVerpflichtung = von === 'eltern' || erwerb ? false : { eltern: true, wir: false }[basis.partei] ?? null;
   return {
     ...basis, art: ARTEN.find((x) => x.toLowerCase() === a.toLowerCase()) ?? (/bon|quittung|kassen/i.test(a) ? 'Bon' : 'Rechnung'),
-    foerderfaehig: jaNein(e.foerderfaehig), bezahlt_von: bezahltVon(e.bezahlt_von, namen),
+    foerderfaehig: jaNein(e.foerderfaehig), bezahlt_von: von, zur_verpflichtung: zurVerpflichtung,
     faellig_am: datum(e.faellig_am), skonto_bis: datum(e.skonto_bis), betrag_skonto: zahl(e.betrag_skonto), bezahlt_am: datum(e.bezahlt_am),
   };
 }

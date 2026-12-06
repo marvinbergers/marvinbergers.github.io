@@ -2,6 +2,9 @@
 import { html } from '../vendor/htm.js';
 import { useApi } from '../data/api.js';
 import { useLoad } from './hooks.js';
+import { formatEuro } from '../lib/kosten.js';
+
+const euro = (v) => (v == null || v === '' ? '' : formatEuro(Number(v)));
 
 const TABELLEN = [
   ['fotos', 'Foto', (r) => `vom ${r.tag ?? ''}${r.notiz ? ` – ${r.notiz}` : ''}`],
@@ -9,6 +12,9 @@ const TABELLEN = [
   ['anwesenheit', 'Anwesenheit', () => 'Eintrag'], ['dokumente', 'Dokument', (r) => r.titel],
   ['raeume', 'Raum', (r) => r.name], ['etagen', 'Etage', (r) => r.name], ['personen', 'Person', (r) => r.name],
   ['firmen', 'Firma', (r) => r.name], ['gewerke', 'Gewerk', (r) => r.name], ['phasen', 'Phase', (r) => r.name],
+  ['kosten_belege', 'Beleg', (r) => [r.firma, euro(r.betrag)].filter(Boolean).join(' · ')],
+  ['kosten_angebote', 'Angebot', (r) => [r.firma, euro(r.betrag)].filter(Boolean).join(' · ')],
+  ['kosten_gewerke', 'Kosten-Gewerk', (r) => r.name], ['kosten_zuschuesse', 'Zuschuss', (r) => euro(r.betrag)],
 ];
 
 export function Trash() {

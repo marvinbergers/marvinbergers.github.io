@@ -82,12 +82,16 @@ describe('Bereiche, Gesamt, Finanzierung', () => {
     expect(r.gesamt).toMatchObject({ budget: 100000, gewerkeBudget: 103700, prognose: 103700, offen: -3700, reserve: -3700, ampel: 'gelb' });
     expect(r.bereiche.map((b) => b.name)).toEqual(['Ausbau', 'Technik', 'Ausstattung', 'Erwerb']);
   });
-  it('Finanzierung: Zuschuss deckt das Fehlende, höchstens den noch möglichen Rest', () => {
+  it('Finanzierung: der mögliche Zuschuss (erhalten oder nicht) deckt das Fehlende, höchstens bis zu seiner Höhe', () => {
     const e = [...E, { schluessel: 'zuschuss_moeglich', wert: 5000 }];
     let r = rechne({ gewerke, einstellungen: e, zuschuesse: [{ betrag: 2000 }] });
-    expect(r.finanzierung).toEqual({ eigen: 100000, moeglich: 5000, erhalten: 2000, deckt: 3000 });
-    r = rechne({ gewerke, einstellungen: e, zuschuesse: [{ betrag: 4000 }] });
+    expect(r.finanzierung).toEqual({ eigen: 100000, moeglich: 5000, erhalten: 2000, deckt: 3700 });
+    r = rechne({ gewerke, einstellungen: e, zuschuesse: [{ betrag: 5000 }] });
+    expect(r.finanzierung.deckt).toBe(3700);
+    r = rechne({ gewerke, einstellungen: [...E, { schluessel: 'zuschuss_moeglich', wert: 1000 }] });
     expect(r.finanzierung.deckt).toBe(1000);
+    r = rechne({ gewerke, einstellungen: E, zuschuesse: [{ betrag: 2000 }] }); // mehr erhalten als eingetragen
+    expect(r.finanzierung.deckt).toBe(2000);
     r = rechne({ gewerke: [G('a', 'Ausbau', 1000)], einstellungen: e });
     expect(r.finanzierung.deckt).toBe(0);
   });

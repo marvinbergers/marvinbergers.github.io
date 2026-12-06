@@ -114,7 +114,8 @@ export function rechne({ gewerke = [], angebote = [], belege = [], einstellungen
 
   const erhalten = zuschuesse.reduce((s, x) => s + zahl(x.betrag), 0);
   const moeglich = e.zuschuss_moeglich;
-  const finanzierung = { eigen: budget, moeglich, erhalten, deckt: offen < 0 ? Math.max(0, Math.min(-offen, moeglich - erhalten)) : 0 };
+  const finanzierung = { eigen: budget, moeglich, erhalten, deckt: offen < 0 ? Math.min(-offen, Math.max(moeglich, erhalten)) : 0 };
+  // „Möglich“ ist der ganze Zuschuss; schon Erhaltenes ist ein Teil davon und deckt die Lücke genauso.
 
   return { e, gewerke: gz, bereiche, gesamt, finanzierung, verpflichtung: verpflichtung(gz, belege, e), steuer: steuer(gewerke, belege) };
 }
