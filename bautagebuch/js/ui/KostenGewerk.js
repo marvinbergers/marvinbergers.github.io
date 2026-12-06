@@ -28,7 +28,7 @@ export function GewerkBlatt({ g, ctx, onClose, onEintrag, onNeu, onBearbeiten })
         ${mehr > 0.5 ? `+${formatEuro(mehr)}` : `${formatEuro(-mehr)} frei`}
         <small class="hinweis">${g.budget > 0 ? `Prognose ${formatEuro(g.prognose)} von ${formatEuro(g.budget)}` : 'ohne Budget'}</small></p>
       <${AmpelBalken} g=${g} />
-      ${g.enthaelt?.length > 0 && html`<p class="hinweis klein k-enthaelt">Budget enthält ${g.enthaelt.map((x) => `${x.name} (${formatEuro(x.budget)})`).join(', ')}.</p>`}
+      ${g.enthaelt?.length > 0 && html`<p class="hinweis klein k-enthaelt">Deckt auch ${g.enthaelt.map((x) => x.name).join(', ')} ab – deren eigene ${g.enthaelt.length > 1 ? 'Schätzungen' : 'Schätzung'} (${formatEuro(g.enthaelt.reduce((a, x) => a + x.budget, 0))}) ${g.enthaelt.length > 1 ? 'zählen' : 'zählt'} nicht mehr.</p>`}
       ${g.ueber.gesamt > 0.5 && html`<p class="hinweis klein">Überschreitung: davon Nachtrag ${formatEuro(g.ueber.davonNachtrag)}, echte Überschreitung ${formatEuro(g.ueber.echt)}</p>`}
       <div class="k-drei k-gewerk-zahlen">
         <div data-zahl="angebot"><small>${g.vergeben > 0 ? 'Auftrag' : 'Angebot'}</small><b>${formatEuro(g.vergeben > 0 ? g.vergeben : g.angebote)}</b></div>

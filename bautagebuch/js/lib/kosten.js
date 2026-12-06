@@ -63,7 +63,7 @@ export function gewerkZahlen(gewerke, angebote, belege, e, abzuege = {}) {
     if (b.bezahlt_am) s.bezahlt += v;
   }
   const namen = new Map(gewerke.map((g) => [g.id, g.name]));
-  // „enthalten in X“: das Budget wandert zu X (das Angebot von X deckt die Leistung mit ab).
+  // „enthalten in X“: X deckt die Leistung mit ab (Angebot und Budget von X). Die eigene Schätzung fällt weg, X bleibt unverändert.
   const enthaelt = new Map();
   for (const g of gewerke) {
     if (g.status !== 'enthalten' || !namen.has(g.enthalten_in) || g.enthalten_in === g.id) continue;
@@ -76,7 +76,7 @@ export function gewerkZahlen(gewerke, angebote, belege, e, abzuege = {}) {
     // Status: „optional“ (vielleicht später) und „enthalten“ (steckt in einem anderen Gewerk) zählen nicht in die Summen.
     const status = GEWERK_STATUS.includes(g.status) ? g.status : 'eingeplant';
     const drin = enthaelt.get(g.id) ?? [];
-    const budget = zahl(g.budget) + drin.reduce((a, x) => a + x.budget, 0);
+    const budget = zahl(g.budget);
     const abzug = (abzuege[g.id] ?? []).reduce((a, x) => a + zahl(x.betrag), 0);
     // Ein probeweiser Spartipp senkt das Budget schon selbst; bei Auftrag/Angebot senkt er die Prognose zusätzlich.
     const basis = s.vergeben > 0 ? s.vergeben + s.nachtragOffen - abzug : s.angebote > 0 ? s.angebote + s.nachtragOffen - abzug : budget;

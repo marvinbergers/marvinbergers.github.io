@@ -360,10 +360,10 @@ describe('Gewerk-Status: optional / später und enthalten in …', () => {
     expect(z.textContent).toContain('Optional / später');
     expect(z.textContent).toContain('25.000 €');
   });
-  it('Gewerk-Seite zeigt, welches Budget darin steckt', async () => {
+  it('Gewerk-Seite zeigt, was darin mit abgedeckt ist', async () => {
     const el = await zeige(createMemoryApi({ seed: mitStatus() }));
     await click(el.querySelector('.k-gewerk[data-gewerk="k2"]'));
-    expect(oben().querySelector('.k-enthaelt').textContent).toBe('Budget enthält Fassade (18.000 €).');
+    expect(oben().querySelector('.k-enthaelt').textContent).toBe('Deckt auch Fassade ab – deren eigene Schätzung (18.000 €) zählt nicht mehr.');
   });
   it('ohne optionale Gewerke keine Zeile', async () => {
     const el = await zeige(createMemoryApi({ seed: demoSeed() }));

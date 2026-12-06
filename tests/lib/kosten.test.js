@@ -207,23 +207,24 @@ describe('Status: optional / später und enthalten in …', () => {
     G('bad', 'Ausbau', 30000),
   ];
   const angebote = [{ gewerk_id: 'carport', status: 'Angebot', betrag: 14000 }];
-  it('optional zählt nicht; enthalten gibt sein Budget an das Gewerk, in dem es steckt', () => {
+  it('optional und enthalten zählen nicht; das Budget des Gastgewerks bleibt, wie es ist (keine Doppelzählung)', () => {
     const r = rechne({ gewerke, angebote, belege: [], einstellungen: E });
     const holz = r.gewerke.find((g) => g.id === 'holz');
-    expect(holz.budget).toBe(70000);
-    expect(holz.prognose).toBe(70000);
+    expect(holz.budget).toBe(50000);
+    expect(holz.prognose).toBe(50000);
     expect(holz.enthaelt).toEqual([{ id: 'fassade', name: 'fassade', budget: 20000 }]);
-    expect(r.gesamt.prognose).toBe(100000);
-    expect(r.gesamt.gewerkeBudget).toBe(100000);
-    expect(r.gesamt.reserve).toBe(0);
-    expect(r.bereiche.find((b) => b.name === 'Rohbau').prognose).toBe(70000);
+    expect(r.gesamt.prognose).toBe(80000);
+    expect(r.gesamt.gewerkeBudget).toBe(80000);
+    expect(r.gesamt.reserve).toBe(20000);
+    expect(r.bereiche.find((b) => b.name === 'Rohbau').prognose).toBe(50000);
     expect(r.bereiche.find((b) => b.name === 'Ausstattung')).toBeUndefined();
   });
-  it('Angebot enthält die Fassade: Holzbau liegt im (gemeinsamen) Budget', () => {
-    const an = [{ gewerk_id: 'holz', status: 'beauftragt', betrag: 68000 }];
+  it('Angebot enthält die Fassade: gemessen wird nur am Budget des Holzbaus', () => {
+    const an = [{ gewerk_id: 'holz', status: 'beauftragt', betrag: 49000 }];
     const r = rechne({ gewerke, angebote: an, belege: [], einstellungen: E });
     const holz = r.gewerke.find((g) => g.id === 'holz');
-    expect(holz.prognose).toBe(68000);
+    expect(holz.prognose).toBe(49000);
+    expect(holz.stufen.frei).toBe(1000);
     expect(holz.ampel).toBe('gruen');
   });
   it('eigene Zeile: Summe und Anzahl der optionalen Gewerke (nach Prognose)', () => {
