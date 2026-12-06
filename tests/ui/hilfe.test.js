@@ -16,8 +16,29 @@ describe('Hilfe-Seite', () => {
     expect(el.querySelector('input[type=search]')).not.toBeNull();
     expect(gruppen(el)).toEqual(['Grundriss', 'Tagebuch', 'Eingang', 'Kosten', 'Einstellungen']);
     expect(el.querySelectorAll('.h-eintrag')).toHaveLength(HILFE.length);
-    expect(el.querySelector('.h-eintrag h3')).not.toBeNull();
+    expect(el.querySelector('.h-eintrag summary')).not.toBeNull();
     expect(el.querySelector('.h-eintrag p')).not.toBeNull();
+  });
+
+  it('zeigt erst nur die Überschriften; ein Tipp klappt den Text auf und wieder zu', async () => {
+    const el = mount(html`<${Hilfe} />`); await settle();
+    const eintraege = [...el.querySelectorAll('details.h-eintrag')];
+    expect(eintraege).toHaveLength(HILFE.length);
+    expect(eintraege.every((d) => !d.open)).toBe(true);
+    expect(eintraege[0].querySelector('summary').textContent).toBe(HILFE[0].titel);
+    eintraege[0].querySelector('summary').click(); await settle();
+    expect(eintraege[0].open).toBe(true);
+    expect(eintraege[1].open).toBe(false);
+    eintraege[0].querySelector('summary').click(); await settle();
+    expect(eintraege[0].open).toBe(false);
+  });
+
+  it('bei einer Suche sind die Treffer aufgeklappt, ohne Suche wieder zu', async () => {
+    const el = mount(html`<${Hilfe} />`); await settle();
+    await type(el.querySelector('input[type=search]'), 'papierkorb');
+    expect([...el.querySelectorAll('details.h-eintrag')].every((d) => d.open)).toBe(true);
+    await type(el.querySelector('input[type=search]'), '');
+    expect([...el.querySelectorAll('details.h-eintrag')].every((d) => !d.open)).toBe(true);
   });
 
   it('Tippen filtert; leere Gruppen verschwinden', async () => {

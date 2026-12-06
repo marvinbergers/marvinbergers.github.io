@@ -429,6 +429,9 @@ a.pille.zurueck { color: var(--fg); }
 .h-suche { width: 100%; margin: 0 0 6px; }
 .h-gruppe h2 { margin: 18px 4px 6px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .h-eintrag { margin: 0 0 8px; }
-.h-eintrag h3 { margin: 0 0 4px; font-size: 16px; }
-.h-eintrag p { margin: 0; line-height: 1.45; }
+.h-eintrag summary { list-style: none; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 16px; font-weight: 600; min-height: 24px; }
+.h-eintrag summary::-webkit-details-marker { display: none; }
+.h-eintrag summary::after { content: '›'; margin-left: auto; color: var(--muted); font-size: 20px; line-height: 1; transition: transform .15s; }
+.h-eintrag[open] summary::after { transform: rotate(90deg); }
+.h-eintrag p { margin: 8px 0 0; line-height: 1.45; }
 .eingang-kopf .pille.importieren { width: 44px; padding: 0; justify-content: center; }

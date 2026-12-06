@@ -227,6 +227,28 @@ describe('Ladezeit: gespeicherter Stand sofort', () => {
   });
 });
 
+describe('Ladezeit: Grundriss aus dem Gerätespeicher', () => {
+  it('gespeicherter Plan kommt sofort, ohne auf Signieren und Download zu warten', async () => {
+    const name = `cache-${Math.random()}`;
+    const basis = createMemoryApi();
+    basis.fetchBlob = vi.fn(async () => new Blob(['plan']));
+    await (await withOfflineCache(basis, { name })).url('plaene/e1.png');
+    basis.fetchBlob = vi.fn(() => new Promise(() => {})); // Netz hängt
+    const api = await withOfflineCache(basis, { name });
+    const u = await Promise.race([api.url('plaene/e1.png'), new Promise((r) => setTimeout(() => r('zu spät'), 200))]);
+    expect(u).not.toBe('zu spät');
+  });
+  it('frischt den gespeicherten Plan im Hintergrund auf', async () => {
+    const name = `cache-${Math.random()}`;
+    const basis = createMemoryApi();
+    basis.fetchBlob = vi.fn(async () => new Blob(['alt']));
+    await (await withOfflineCache(basis, { name })).url('plaene/e1.png');
+    basis.fetchBlob = vi.fn(async () => new Blob(['neu']));
+    await (await withOfflineCache(basis, { name })).url('plaene/e1.png');
+    await vi.waitFor(() => expect(basis.fetchBlob).toHaveBeenCalledWith('plaene/e1.png'));
+  });
+});
+
 describe('Ladezeit: Start mit gespeicherter Sitzung', () => {
   const session = { user: { id: 'u1', email: 'a@example.org' } };
   it('mit sofort → Kinder sofort sichtbar, onSignedIn einmal', async () => {

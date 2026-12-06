@@ -1,4 +1,4 @@
-// Seite „Hilfe“ (#/hilfe, optional ?bereich=…): Suchfeld oben, Erklärungen gruppiert nach Bereich.
+// Seite „Hilfe“ (#/hilfe, optional ?bereich=…): Suchfeld oben, Überschriften gruppiert nach Bereich, Text per Tipp aufklappbar.
 import { html } from '../vendor/htm.js';
 import { useState } from '../vendor/preact.js';
 import { BEREICHE, sucheHilfe } from '../lib/hilfe.js';
@@ -17,6 +17,7 @@ export function Hilfe() {
   const vorn = bereichAusHash();
   const reihenfolge = [...BEREICHE].sort((a, b) => (b.key === vorn) - (a.key === vorn));
   const treffer = sucheHilfe(q);
+  const suche = q.trim() !== ''; // Bei einer Suche Treffer aufgeklappt, sonst nur die Überschriften.
   return html`<div class="hilfe">
     <div class="seitenkopf"><button type="button" class="pille zurueck" onClick=${zurueck}>‹ Zurück</button></div>
     <h1 class="e-seitentitel">Hilfe</h1>
@@ -26,7 +27,8 @@ export function Hilfe() {
     ${reihenfolge.map((b) => {
       const liste = treffer.filter((h) => h.bereich === b.key);
       return liste.length > 0 && html`<section class="h-gruppe" key=${b.key}><h2>${b.titel}</h2>
-        ${liste.map((h) => html`<article class="karte h-eintrag"><h3>${h.titel}</h3><p>${h.text}</p></article>`)}</section>`;
+        ${liste.map((h) => html`<details class="karte h-eintrag" open=${suche} key=${h.titel}>
+          <summary>${h.titel}</summary><p>${h.text}</p></details>`)}</section>`;
     })}
   </div>`;
 }

@@ -34,8 +34,17 @@ describe('Einrichtung', () => {
     await setup();
     await datei(el.querySelector('input[name=plan-e1]'), new File(['x'], 'EG Plan.png', { type: 'image/png' }));
     const [e] = await api.list('etagen');
-    expect(e).toMatchObject({ plan_key: 'plaene/e1-EG-Plan.png', plan_breite: 2000, plan_hoehe: 1400 });
-    expect(api.put).toHaveBeenCalledWith('plaene/e1-EG-Plan.png', expect.anything(), 'image/png');
+    expect(e).toMatchObject({ plan_breite: 2000, plan_hoehe: 1400 });
+    expect(e.plan_key).toMatch(/^plaene\/e1-[a-z0-9]+-EG-Plan\.png$/);
+    expect(api.put).toHaveBeenCalledWith(e.plan_key, expect.anything(), 'image/png');
+  });
+  it('gleiche Datei erneut hochladen ergibt einen neuen Schlüssel (kein alter Plan aus dem Gerätespeicher)', async () => {
+    await setup();
+    const feld = () => el.querySelector('input[name=plan-e1]');
+    await datei(feld(), new File(['x'], 'EG Plan.png', { type: 'image/png' }));
+    const erst = (await api.list('etagen'))[0].plan_key;
+    await datei(feld(), new File(['y'], 'EG Plan.png', { type: 'image/png' }));
+    expect((await api.list('etagen'))[0].plan_key).not.toBe(erst);
   });
 
   it('Nordpfeil drehen speichert nord_grad', async () => {

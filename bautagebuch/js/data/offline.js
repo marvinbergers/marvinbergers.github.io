@@ -72,6 +72,13 @@ export async function withOfflineCache(api, { name = 'bautagebuch-cache' } = {})
     async url(key) {
       if (!key?.startsWith('plaene/')) return api.url(key);
       if (planUrls.has(key)) return planUrls.get(key);
+      // Gespeicherter Plan zuerst: kein Warten auf Signieren und Download beim Start. Aufgefrischt wird im Hintergrund,
+      // die neue Fassung erscheint beim nächsten Start (neu hochgeladene Pläne bekommen ohnehin einen neuen Schlüssel).
+      const gespeichert = await cache.get(`blob|${key}`).catch(() => undefined);
+      if (gespeichert) {
+        ladeBlob(key).then((b) => cache.put(`blob|${key}`, b)).catch(() => {});
+        const u = objectUrl(gespeichert); planUrls.set(key, u); return u;
+      }
       let blob;
       try { blob = await ladeBlob(key); cache.put(`blob|${key}`, blob).catch(() => {}); }
       catch (e) { blob = await cache.get(`blob|${key}`).catch(() => undefined); if (!blob) throw e; }
