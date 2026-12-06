@@ -1,4 +1,4 @@
-// Einrichtung: Etagen mit Plan, Nordrichtung, Räumen und Bestandsplan; Listen; Dokumente; Koordinaten.
+// Einstellungen (#/einrichtung): gruppierte Liste; Unterseiten über #/einrichtung?seite=… mit den Formularen.
 import { html } from '../vendor/htm.js';
 import { useState, useRef } from '../vendor/preact.js';
 import { useApi } from '../data/api.js';
@@ -10,11 +10,42 @@ import { deleteRaum } from '../data/actions.js';
 import { monatsArchiv } from '../data/archiv.js';
 import { blobLoader } from './Share.js';
 import { Bestaetigung } from './Bestaetigung.js';
+import { Seitenkopf } from './Seitenkopf.js';
+import { Symbol } from './symbole.js';
 
 const kurzId = () => crypto.randomUUID().slice(0, 8);
 async function bildMasse(api, file) {
   if (api.imageSize) return api.imageSize(file);
   const b = await createImageBitmap(file); const m = { width: b.width, height: b.height }; b.close?.(); return m;
+}
+
+// Gruppen und Zeilen der Einstellungsliste (Spec §6). unter(d) = graue Unterzeile aus den geladenen Daten.
+const anzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+export const EINSTELLUNG_SEITEN = [
+  { gruppe: 'Haus', zeilen: [
+    { seite: 'etagen', titel: 'Etagen & Grundrisse', symbol: 'grundriss', unter: (d) => `${anzahl(d.etagen.length, 'Etage', 'Etagen')} · ${anzahl(d.raeume.length, 'Raum', 'Räume')} · Nordrichtung` },
+    { seite: 'standort', titel: 'Standort', symbol: 'standort', unter: (d) => (koordinaten(d) ? 'Für das Wetter · gesetzt' : 'Für das Wetter · noch nicht gesetzt') },
+  ] },
+  { gruppe: 'Bauprojekt', zeilen: [
+    { seite: 'gewerke', titel: 'Gewerke', symbol: 'werkzeug', unter: (d) => anzahl(d.gewerke.length, 'Gewerk', 'Gewerke') },
+    { seite: 'phasen', titel: 'Phasen', symbol: 'phasen', unter: (d) => anzahl(d.phasen.length, 'Phase', 'Phasen') },
+    { seite: 'firmen', titel: 'Firmen & Personen', symbol: 'personen', unter: (d) => `${anzahl(d.firmen.length, 'Firma', 'Firmen')} · ${anzahl(d.personen.length, 'Person', 'Personen')}` },
+  ] },
+  { gruppe: 'Fotos & Ablage', zeilen: [
+    { seite: 'checklisten', titel: 'Foto-Checklisten', symbol: 'checkliste', unter: (d) => anzahl(checklisten(d.einstellungen).length, 'Liste', 'Listen') },
+    { seite: 'dokumente', titel: 'Dokumente', symbol: 'dokument', unter: (d) => anzahl(d.dokumente.length, 'Dokument', 'Dokumente') },
+    { seite: 'archiv', titel: 'Archiv', symbol: 'archiv', unter: () => 'Einen Monat als ZIP herunterladen' },
+    { seite: 'papierkorb', titel: 'Papierkorb', symbol: 'papierkorb', unter: () => '90 Tage wiederherstellbar', href: '#/papierkorb' },
+  ] },
+];
+const TITEL = Object.fromEntries(EINSTELLUNG_SEITEN.flatMap((g) => g.zeilen.map((z) => [z.seite, z.titel])));
+const koordinaten = (d) => d.einstellungen.find((e) => e.schluessel === 'haus_koordinaten')?.wert;
+const seiteAusHash = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('seite');
+
+/** Kopf der Unterseiten: „‹ Einstellungen“ zurück, darunter der Titel. */
+export function UnterseitenKopf({ titel }) {
+  return html`<div class="seitenkopf"><a class="pille zurueck" href="#/einrichtung">‹ Einstellungen</a></div>
+    <h1 class="e-seitentitel">${titel}</h1>`;
 }
 
 export function Setup({ extra = null }) {
@@ -26,36 +57,41 @@ export function Setup({ extra = null }) {
   });
   if (!d.data) return html`<p class="hinweis">Lädt …</p>`;
   const r = d.reload;
-  return html`<div class="setup">
-    <div class="zeile"><h2>Einrichtung</h2><a class="btn" href="#/papierkorb">🗑 Papierkorb</a></div>
+  const seite = seiteAusHash();
+  if (!(seite in TITEL) || seite === 'papierkorb') return html`<div class="setup e-liste">
+    <${Seitenkopf} titel="Einstellungen" zahnrad=${false} />
     ${extra}
-    <h3>Etagen</h3>
-    ${d.data.etagen.map((e) => html`<${EtageKarte} key=${e.id} api=${api} etage=${e} raeume=${d.data.raeume.filter((x) => x.etage_id === e.id)} reload=${r} />`)}
-    <${NeueZeile} felder=${[['name', 'Neue Etage (z. B. KG, EG, DG)']]} knopf="Etage anlegen"
-      onSave=${async (v) => { await api.insert('etagen', { name: v.name, sortierung: d.data.etagen.length + 1, nord_grad: 0 }); r(); }} />
-
-    <${Gewerke} api=${api} gewerke=${d.data.gewerke} reload=${r} />
-
-    <h3>Phasen</h3>
-    <${Liste} rows=${d.data.phasen} text=${(p) => p.name} onDelete=${async (p) => { await api.softDelete('phasen', p.id); r(); }} />
-    <${NeueZeile} felder=${[['name', 'Neue Phase']]} knopf="Phase anlegen"
-      onSave=${async (v) => { await api.insert('phasen', { name: v.name, sortierung: d.data.phasen.length + 1 }); r(); }} />
-
-    <h3>Personen</h3>
-    <p class="hinweis">Mit E-Mail-Adresse wird die Person beim Anmelden als Verfasser erkannt.</p>
-    <${Liste} rows=${d.data.personen} text=${(p) => `${p.name}${p.email ? ` · ${p.email}` : ''}`} onDelete=${async (p) => { await api.softDelete('personen', p.id); r(); }} />
-    <${NeueZeile} felder=${[['name', 'Name'], ['email', 'E-Mail (optional)']]} knopf="Person anlegen"
-      onSave=${async (v) => { await api.insert('personen', { name: v.name, email: v.email || null, ist_nutzer: !!v.email }); r(); }} />
-
-    <h3>Firmen</h3>
-    <${Liste} rows=${d.data.firmen} text=${(f) => `${f.name}${f.kontakt ? ` · ${f.kontakt}` : ''}`} onDelete=${async (f) => { await api.softDelete('firmen', f.id); r(); }} />
-    <${NeueZeile} felder=${[['name', 'Firma'], ['kontakt', 'Kontakt (optional)']]} knopf="Firma anlegen"
-      onSave=${async (v) => { await api.insert('firmen', { name: v.name, kontakt: v.kontakt || null }); r(); }} />
-
-    <${Checklisten} api=${api} listen=${checklisten(d.data.einstellungen)} reload=${r} />
-    <${Dokumente} api=${api} dokumente=${d.data.dokumente} reload=${r} />
-    <${Archiv} api=${api} />
-    <${Koordinaten} api=${api} wert=${d.data.einstellungen.find((e) => e.schluessel === 'haus_koordinaten')?.wert} reload=${r} />
+    ${EINSTELLUNG_SEITEN.map((g) => html`<section class="e-gruppe"><h2>${g.gruppe}</h2>
+      <div class="karte k-zeilen">${g.zeilen.map((z) => html`<a class="listenzeile" href=${z.href ?? `#/einrichtung?seite=${z.seite}`}>
+        <span class="e-symbol"><${Symbol} name=${z.symbol} /></span>
+        <span class="flex1"><b>${z.titel}</b><small class="hinweis">${z.unter(d.data)}</small></span>
+        <span aria-hidden="true">›</span></a>`)}</div></section>`)}
+  </div>`;
+  return html`<div class="setup e-seite">
+    <${UnterseitenKopf} titel=${TITEL[seite]} />
+    ${seite === 'etagen' && html`
+      ${d.data.etagen.map((e) => html`<${EtageKarte} key=${e.id} api=${api} etage=${e} raeume=${d.data.raeume.filter((x) => x.etage_id === e.id)} reload=${r} />`)}
+      <${NeueZeile} felder=${[['name', 'Neue Etage (z. B. KG, EG, DG)']]} knopf="Etage anlegen"
+        onSave=${async (v) => { await api.insert('etagen', { name: v.name, sortierung: d.data.etagen.length + 1, nord_grad: 0 }); r(); }} />`}
+    ${seite === 'standort' && html`<${Koordinaten} api=${api} wert=${koordinaten(d.data)} reload=${r} />`}
+    ${seite === 'gewerke' && html`<${Gewerke} api=${api} gewerke=${d.data.gewerke} reload=${r} />`}
+    ${seite === 'phasen' && html`
+      <${Liste} api=${api} tabelle="phasen" rows=${d.data.phasen} text=${(p) => p.name} reload=${r} />
+      <${NeueZeile} felder=${[['name', 'Neue Phase']]} knopf="Phase anlegen"
+        onSave=${async (v) => { await api.insert('phasen', { name: v.name, sortierung: d.data.phasen.length + 1 }); r(); }} />`}
+    ${seite === 'firmen' && html`
+      <h3>Firmen</h3>
+      <${Liste} api=${api} tabelle="firmen" rows=${d.data.firmen} text=${(f) => `${f.name}${f.kontakt ? ` · ${f.kontakt}` : ''}`} reload=${r} />
+      <${NeueZeile} felder=${[['name', 'Firma'], ['kontakt', 'Kontakt (optional)']]} knopf="Firma anlegen"
+        onSave=${async (v) => { await api.insert('firmen', { name: v.name, kontakt: v.kontakt || null }); r(); }} />
+      <h3>Personen</h3>
+      <p class="hinweis">Mit E-Mail-Adresse wird die Person beim Anmelden als Verfasser erkannt.</p>
+      <${Liste} api=${api} tabelle="personen" rows=${d.data.personen} text=${(p) => `${p.name}${p.email ? ` · ${p.email}` : ''}`} reload=${r} />
+      <${NeueZeile} felder=${[['name', 'Name'], ['email', 'E-Mail (optional)']]} knopf="Person anlegen"
+        onSave=${async (v) => { await api.insert('personen', { name: v.name, email: v.email || null, ist_nutzer: !!v.email }); r(); }} />`}
+    ${seite === 'checklisten' && html`<${Checklisten} api=${api} listen=${checklisten(d.data.einstellungen)} reload=${r} />`}
+    ${seite === 'dokumente' && html`<${Dokumente} api=${api} dokumente=${d.data.dokumente} reload=${r} />`}
+    ${seite === 'archiv' && html`<${Archiv} api=${api} />`}
   </div>`;
 }
 
@@ -132,9 +168,8 @@ function EtageKarte({ api, etage, raeume, reload }) {
 function Gewerke({ api, gewerke, reload }) {
   const [v, setV] = useState({ bereich: '', name: '', din: '', eigen: false });
   const [fehler, setFehler] = useState('');
-  return html`<div><h3>Gewerke</h3>
-    <${Liste} rows=${gewerke} text=${(g) => `${g.bereich} · ${g.name}${g.din276 ? ` (${g.din276})` : ''}${g.eigenleistung ? ' · Eigenleistung' : ''}`}
-      onDelete=${async (g) => { await api.softDelete('gewerke', g.id); reload(); }} />
+  return html`<div>
+    <${Liste} api=${api} tabelle="gewerke" rows=${gewerke} text=${(g) => `${g.bereich} · ${g.name}${g.din276 ? ` (${g.din276})` : ''}${g.eigenleistung ? ' · Eigenleistung' : ''}`} reload=${reload} />
     <div class="karte formular">
       <input name="gewerk-bereich" placeholder="Bereich (z. B. Technik)" value=${v.bereich} onInput=${(e) => setV({ ...v, bereich: e.target.value })} />
       <input name="gewerk-name" placeholder="Gewerk (z. B. Elektro)" value=${v.name} onInput=${(e) => setV({ ...v, name: e.target.value })} />
@@ -151,10 +186,12 @@ function Gewerke({ api, gewerke, reload }) {
 
 function Dokumente({ api, dokumente, reload }) {
   const urls = useUrls(api, dokumente.map((x) => x.key));
-  return html`<div><h3>Dokumente</h3>
+  const [frage, setFrage] = useState(null);
+  return html`<div>
     <p class="hinweis">Fachpläne (Elektro, Sanitär, Statik), DXF-Dateien usw.</p>
     ${dokumente.map((x) => html`<div class="zeile"><a href=${urls[x.key]} target="_blank" rel="noopener">${x.titel}</a>
-      <button aria-label="Löschen" onClick=${async () => { await api.softDelete('dokumente', x.id); reload(); }}>🗑</button></div>`)}
+      <button aria-label="Löschen" onClick=${() => setFrage(x)}>🗑</button></div>`)}
+    ${frage && html`<${PapierkorbFrage} api=${api} tabelle="dokumente" row=${frage} onDone=${() => { setFrage(null); reload(); }} onAbbrechen=${() => setFrage(null)} />`}
     <label>Dokument hinzufügen<input type="file" name="dokument" onChange=${async (e) => {
       const f = e.target.files?.[0]; if (!f) return;
       const key = `dokumente/${kurzId()}-${safeName(f.name)}`;
@@ -166,7 +203,7 @@ function Dokumente({ api, dokumente, reload }) {
 
 function Koordinaten({ api, wert, reload }) {
   const [v, setV] = useState({ lat: wert?.lat ?? '', lon: wert?.lon ?? '' });
-  return html`<div><h3>Haus-Koordinaten (für das Wetter)</h3>
+  return html`<div><p class="hinweis">Breite und Länge des Hauses; daraus kommt das Wetter im Tagebuch.</p>
     <div class="zeile"><input name="lat" inputmode="decimal" placeholder="Breite, z. B. 51.6" value=${v.lat} onInput=${(e) => setV({ ...v, lat: e.target.value })} />
       <input name="lon" inputmode="decimal" placeholder="Länge, z. B. 6.2" value=${v.lon} onInput=${(e) => setV({ ...v, lon: e.target.value })} /></div>
     <button onClick=${async () => {
@@ -179,11 +216,14 @@ function Koordinaten({ api, wert, reload }) {
 function Checklisten({ api, listen, reload }) {
   const [name, setName] = useState('');
   const [punkte, setPunkte] = useState('');
+  const [frage, setFrage] = useState(null); // Index der Liste
   const speichern = (wert) => api.upsert('einstellungen', { schluessel: 'checklisten', wert }, 'schluessel');
-  return html`<div><h3>Foto-Checklisten</h3>
+  return html`<div>
     <p class="hinweis">Kontrollpunkte, zu denen ein Foto gemacht werden soll (z. B. für den Statiker).</p>
+    ${frage !== null && html`<${Bestaetigung} titel=${`Checkliste „${listen[frage]?.name}“ löschen?`} text="Die Fotos bleiben erhalten."
+      onAbbrechen=${() => setFrage(null)} onJa=${async () => { const i = frage; setFrage(null); await speichern(listen.filter((_, j) => j !== i)); reload(); }} />`}
     ${listen.map((l, i) => html`<div class="karte"><div class="zeile"><b>${l.name}</b>
-      <button aria-label="Löschen" onClick=${async () => { await speichern(listen.filter((_, j) => j !== i)); reload(); }}>🗑</button></div>
+      <button aria-label="Löschen" onClick=${() => setFrage(i)}>🗑</button></div>
       <div class="hinweis">${l.punkte.join(' · ')}</div></div>`)}
     <input name="checkliste-name" placeholder="Name (z. B. Dach)" value=${name} onInput=${(e) => setName(e.target.value)} />
     <textarea name="checkliste-punkte" placeholder="Ein Punkt pro Zeile" value=${punkte} onInput=${(e) => setPunkte(e.target.value)} />
@@ -200,7 +240,7 @@ function Archiv({ api }) {
   const speichern = api.downloadZip ?? ((daten, name) => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([daten], { type: 'application/zip' })); a.download = name; a.click();
   });
-  return html`<div><h3>Archiv</h3>
+  return html`<div>
     <p class="hinweis">Das vollständige Archiv erzeugt der wöchentliche Export. Hier: ein Monat als ZIP (Daten + Fotos).</p>
     <div class="zeile"><input type="month" name="archiv-monat" value=${monat} onInput=${(e) => setMonat(e.target.value)} />
       <button onClick=${async () => {
@@ -211,9 +251,17 @@ function Archiv({ api }) {
     ${status && html`<p class="hinweis">${status}</p>`}</div>`;
 }
 
-function Liste({ rows, text, onDelete }) {
+/** Liste mit 🗑 je Zeile; Löschen fragt erst und legt dann in den Papierkorb. */
+function Liste({ api, tabelle, rows, text, reload }) {
+  const [frage, setFrage] = useState(null);
   return html`<ul class="liste">${rows.map((x) => html`<li><span>${text(x)}</span>
-    <button aria-label="Löschen" onClick=${() => onDelete(x)}>🗑</button></li>`)}</ul>`;
+    <button aria-label="Löschen" onClick=${() => setFrage(x)}>🗑</button></li>`)}</ul>
+    ${frage && html`<${PapierkorbFrage} api=${api} tabelle=${tabelle} row=${frage} onDone=${() => { setFrage(null); reload(); }} onAbbrechen=${() => setFrage(null)} />`}`;
+}
+
+function PapierkorbFrage({ api, tabelle, row, onDone, onAbbrechen }) {
+  return html`<${Bestaetigung} titel="In den Papierkorb?" text=${`„${row.name ?? row.titel}“ – 90 Tage wiederherstellbar.`}
+    onAbbrechen=${onAbbrechen} onJa=${async () => { await api.softDelete(tabelle, row.id); onDone(); }} />`;
 }
 
 function NeueZeile({ felder, knopf, onSave }) {

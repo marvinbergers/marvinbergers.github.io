@@ -5,6 +5,7 @@ import { useLoad } from './hooks.js';
 import { formatEuro } from '../lib/kosten.js';
 
 const euro = (v) => (v == null || v === '' ? '' : formatEuro(Number(v)));
+import { UnterseitenKopf } from './Setup.js';
 
 const TABELLEN = [
   ['fotos', 'Foto', (r) => `vom ${r.tag ?? ''}${r.notiz ? ` – ${r.notiz}` : ''}`],
@@ -23,7 +24,7 @@ export function Trash() {
     const listen = await Promise.all(TABELLEN.map(async ([t, art, text]) => (await quelle.listDeleted(t)).map((r) => ({ t, art, text: text(r), r }))));
     return listen.flat().sort((a, b) => `${b.r.geloescht_am}`.localeCompare(`${a.r.geloescht_am}`));
   });
-  return html`<div><a href="#/einrichtung">‹ Einrichtung</a><h2>Papierkorb</h2>
+  return html`<div class="e-seite"><${UnterseitenKopf} titel="Papierkorb" />
     <p class="hinweis">Gelöschtes bleibt 90 Tage wiederherstellbar.</p>
     ${d.data?.length === 0 && html`<p class="leer">Der Papierkorb ist leer.</p>`}
     <ul class="liste">${(d.data ?? []).map((x) => html`<li><span><b>${x.art}</b> ${x.text}

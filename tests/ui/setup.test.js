@@ -7,7 +7,9 @@ import { createMemoryApi } from '../../bautagebuch/js/data/memory.js';
 
 const settle = async () => { for (let i = 0; i < 6; i++) await flush(); };
 let api; let el;
-async function setup(seed = { etagen: [{ id: 'e1', name: 'EG', sortierung: 1, plan_key: 'plaene/e1.png', plan_breite: 1000, plan_hoehe: 500, nord_grad: 0 }] }) {
+const EG = { etagen: [{ id: 'e1', name: 'EG', sortierung: 1, plan_key: 'plaene/e1.png', plan_breite: 1000, plan_hoehe: 500, nord_grad: 0 }] };
+async function setup(seed = EG, seite = 'etagen') {
+  location.hash = seite ? `#/einrichtung?seite=${seite}` : '#/einrichtung';
   api = createMemoryApi({ seed });
   api.imageSize = vi.fn(async () => ({ width: 2000, height: 1400 }));
   vi.spyOn(api, 'put');
@@ -133,7 +135,7 @@ describe('Einrichtung', () => {
   });
 
   it('Gewerk nur mit Bereich und Name', async () => {
-    await setup();
+    await setup(EG, 'gewerke');
     await type(el.querySelector('input[name=gewerk-name]'), 'Elektro');
     await click(byText(el, 'button', 'Gewerk anlegen'));
     expect(await api.list('gewerke')).toHaveLength(0);
@@ -145,7 +147,7 @@ describe('Einrichtung', () => {
   });
 
   it('Haus-Koordinaten für das Wetter', async () => {
-    await setup();
+    await setup(EG, 'standort');
     await type(el.querySelector('input[name=lat]'), '51.6');
     await type(el.querySelector('input[name=lon]'), '6.2');
     await click(byText(el, 'button', 'Koordinaten speichern'));
@@ -156,7 +158,7 @@ describe('Einrichtung', () => {
 
 describe('Checklisten pflegen', () => {
   it('neue Checkliste mit Punkten (eine Zeile je Punkt) wird zur Standardvorlage ergänzt', async () => {
-    await setup();
+    await setup(EG, 'checklisten');
     await type(el.querySelector('input[name=checkliste-name]'), 'Dach');
     await type(el.querySelector('textarea[name=checkliste-punkte]'), 'vor dem Eindecken\n\nnach dem Eindecken');
     await click(byText(el, 'button', 'Checkliste anlegen'));
@@ -168,11 +170,102 @@ describe('Checklisten pflegen', () => {
 
 describe('Archiv herunterladen', () => {
   it('lädt den gewählten Monat als ZIP herunter', async () => {
-    await setup();
+    await setup(EG, 'archiv');
     api.downloadZip = vi.fn();
     const m = el.querySelector('input[name=archiv-monat]');
     m.value = '2027-03'; m.dispatchEvent(new Event('input', { bubbles: true })); await settle();
     await click(byText(el, 'button', 'Archiv herunterladen')); await settle();
     expect(api.downloadZip).toHaveBeenCalledWith(expect.any(Uint8Array), 'Bautagebuch-2027-03.zip');
+  });
+});
+
+const titel = () => [...el.querySelectorAll('.e-gruppe a.listenzeile b')].map((b) => b.textContent);
+const zeile = (t) => [...el.querySelectorAll('.e-gruppe a.listenzeile')].find((a) => a.querySelector('b').textContent === t);
+
+describe('Einstellungen: Liste', () => {
+  it('drei Gruppen mit den Zeilen in Spec-Reihenfolge, jede mit ›', async () => {
+    await setup(EG, null);
+    expect([...el.querySelectorAll('.e-gruppe h2')].map((h) => h.textContent)).toEqual(['Haus', 'Bauprojekt', 'Fotos & Ablage']);
+    expect(titel()).toEqual(['Etagen & Grundrisse', 'Standort', 'Gewerke', 'Phasen', 'Firmen & Personen',
+      'Foto-Checklisten', 'Dokumente', 'Archiv', 'Papierkorb']);
+    for (const a of el.querySelectorAll('.e-gruppe a.listenzeile')) {
+      expect(a.querySelector('svg')).not.toBeNull();
+      expect(a.textContent).toContain('›');
+    }
+  });
+
+  it('Unterzeilen aus den Daten', async () => {
+    await setup({ etagen: [{ id: 'e1', name: 'EG', sortierung: 1 }, { id: 'e2', name: 'OG', sortierung: 2 }],
+      raeume: [{ id: 'r1', etage_id: 'e1', name: 'A' }, { id: 'r2', etage_id: 'e1', name: 'B' }, { id: 'r3', etage_id: 'e2', name: 'C' }] }, null);
+    expect(zeile('Etagen & Grundrisse').querySelector('small').textContent).toContain('2 Etagen · 3 Räume');
+    expect(zeile('Standort').querySelector('small').textContent).toContain('noch nicht gesetzt');
+    await setup({ einstellungen: [{ schluessel: 'haus_koordinaten', wert: { lat: 51.6, lon: 6.2 } }] }, null);
+    expect(zeile('Standort').querySelector('small').textContent).toContain('gesetzt');
+    expect(zeile('Standort').querySelector('small').textContent).not.toContain('noch nicht');
+  });
+
+  it('Zeilen führen auf Unterseiten, Papierkorb auf #/papierkorb', async () => {
+    await setup(EG, null);
+    expect(zeile('Etagen & Grundrisse').getAttribute('href')).toBe('#/einrichtung?seite=etagen');
+    expect(zeile('Firmen & Personen').getAttribute('href')).toBe('#/einrichtung?seite=firmen');
+    expect(zeile('Papierkorb').getAttribute('href')).toBe('#/papierkorb');
+  });
+
+  it('kein Zahnrad auf der Einstellungsliste', async () => {
+    await setup(EG, null);
+    expect(el.querySelector('h1').textContent).toBe('Einstellungen');
+    expect(el.querySelector('a.einstellungen')).toBeNull();
+  });
+
+  it('unbekannte Unterseite zeigt die Liste', async () => {
+    await setup(EG, 'quatsch');
+    expect(el.querySelector('.e-gruppe')).not.toBeNull();
+  });
+
+  it('Unterseite hat Kopf „‹ Einstellungen“ und Titel', async () => {
+    await setup(EG, 'phasen');
+    const z = el.querySelector('a.pille.zurueck');
+    expect(z.getAttribute('href')).toBe('#/einrichtung');
+    expect(z.textContent).toContain('Einstellungen');
+    expect(el.querySelector('h1.e-seitentitel').textContent).toBe('Phasen');
+    expect(el.querySelector('.e-gruppe')).toBeNull();
+  });
+});
+
+describe('Einstellungen: Löschen mit Rückfrage', () => {
+  const faelle = [
+    ['phasen', 'phasen', { id: 'p1', name: 'Rohbau', sortierung: 1 }],
+    ['firmen', 'personen', { id: 'pe1', name: 'Anna' }],
+    ['firmen', 'firmen', { id: 'fi1', name: 'Dach GmbH' }],
+    ['gewerke', 'gewerke', { id: 'g1', bereich: 'Technik', name: 'Elektro', sortierung: 1 }],
+    ['dokumente', 'dokumente', { id: 'd1', titel: 'Statik.pdf', key: 'dokumente/x-Statik.pdf' }],
+  ];
+  for (const [seite, tabelle, row] of faelle) {
+    it(`${tabelle}: Abbrechen lässt stehen, Ja legt in den Papierkorb`, async () => {
+      await setup({ [tabelle]: [row] }, seite);
+      const vorher = (await api.list(tabelle)).length;
+      const knopf = () => [...el.querySelectorAll('button[aria-label="Löschen"]')]
+        .find((k) => k.parentElement.textContent.includes(row.name ?? row.titel));
+      await click(knopf());
+      expect(el.querySelector('.bestaetigung').textContent).toContain('In den Papierkorb?');
+      await click(byText(el, '.bestaetigung button', 'Abbrechen'));
+      expect(el.querySelector('.bestaetigung')).toBeNull();
+      expect(await api.list(tabelle)).toHaveLength(vorher);
+      await click(knopf());
+      await click(el.querySelector('.bestaetigung button.gefahr')); await settle();
+      expect(await api.list(tabelle)).toHaveLength(vorher - 1);
+      expect((await api.listDeleted(tabelle)).map((x) => x.id)).toEqual([row.id]);
+    });
+  }
+
+  it('Checkliste löschen fragt erst', async () => {
+    await setup({ einstellungen: [{ schluessel: 'checklisten', wert: [{ name: 'Dach', punkte: ['a'] }] }] }, 'checklisten');
+    await click(el.querySelector('button[aria-label="Löschen"]'));
+    expect(el.querySelector('.bestaetigung').textContent).toContain('Checkliste „Dach“ löschen?');
+    await click(byText(el, '.bestaetigung button', 'Abbrechen'));
+    expect((await api.list('einstellungen')).find((x) => x.schluessel === 'checklisten').wert).toHaveLength(1);
+    await click(el.querySelector('button[aria-label="Löschen"]'));
+    await click(el.querySelector('.bestaetigung button.gefahr')); await settle();
+    expect((await api.list('einstellungen')).find((x) => x.schluessel === 'checklisten').wert).toHaveLength(0);
   });
 });
