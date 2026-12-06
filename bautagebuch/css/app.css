@@ -305,13 +305,17 @@ a.btn.primaer { background: var(--accent); color: var(--accent-fg); border-color
 button.gefahr { background: var(--warn); color: #fff; border-color: var(--warn); }
 .blatt-hintergrund { position: fixed; inset: 0; background: #0006; z-index: 30; }
 .blatt { position: fixed; left: 0; right: 0; bottom: 0; max-height: 85dvh; overflow: auto; background: var(--card); z-index: 31;
-  border-radius: 26px 26px 0 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 30px #0003; }
-.griff { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; touch-action: none; }
+  border-radius: 26px 26px 0 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 30px #0003;
+  transform: translateY(var(--zug, 0px)); transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
+.blatt.zieht { transition: none; }
+/* Griff und Kopf sind die Zugfläche: dort nach unten wischen schließt das Blatt */
+.blatt-zug { touch-action: none; margin: -10px -16px 0; padding: 10px 16px 0; cursor: grab; }
+.griff { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
 .blatt-kopf { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
 .blatt-kopf b { font-size: 18px; }
 .blatt-kopf .untertitel { color: var(--muted); font-size: 13px; }
 .blatt-kopf .schliessen { min-height: 36px; width: 36px; padding: 0; border-radius: 50%; border: 0; background: var(--bg); }
-@media (min-width: 700px) { .blatt { left: 50%; width: 560px; transform: translateX(-50%); } }
+@media (min-width: 700px) { .blatt { left: 50%; width: 560px; transform: translateX(-50%) translateY(var(--zug, 0px)); } }
 .werkzeuge { position: relative; gap: 2px; padding: 0 3px; }
 .werkzeuge > button { min-height: 34px; width: 38px; padding: 0; border: 0; background: none; color: inherit; border-radius: 999px; display: grid; place-items: center; }
 .pille.einstellungen { width: auto; padding: 0 10px; }
