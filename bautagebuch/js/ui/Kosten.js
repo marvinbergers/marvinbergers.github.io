@@ -8,9 +8,10 @@ import { useLoad } from './hooks.js';
 import { Seitenkopf } from './Seitenkopf.js';
 import { rechne, hinweise, formatEuro, datumDe, belegBetrag, einstellungen as leseEinst } from '../lib/kosten.js';
 import { GewerkeListe } from './KostenCharts.js';
+import { GewerkBlatt } from './KostenGewerk.js';
+import { neuSortiert } from './KostenFormulare.js';
 
 const heuteIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-export const neuSortiert = (rows) => [...rows].sort((a, b) => `${b.datum ?? ''}`.localeCompare(`${a.datum ?? ''}`) || `${b.erstellt_am ?? ''}`.localeCompare(`${a.erstellt_am ?? ''}`));
 /** Betrag mit echtem Minuszeichen. */
 export const euroMitVorzeichen = (v) => `${v < -0.5 ? '−' : ''}${formatEuro(Math.abs(v))}`;
 
@@ -46,8 +47,10 @@ export function KostenView({ heute = heuteIso() }) {
   const ctx = { api, e, r, gewerke, angebote, belege, zuschuesse, tipps, darf, heute, seite, neu: daten.reload,
     gewerkName: new Map(gewerke.map((g) => [g.id, g.name])), onGewerk: (g) => setGewaehlt(g.id) };
 
+  const g = gewaehlt && r.gewerke.find((x) => x.id === gewaehlt);
   return html`<div class="kosten">
     <${Uebersicht} ctx=${ctx} />
+    ${g && html`<${GewerkBlatt} key=${g.id} g=${g} ctx=${ctx} onClose=${() => setGewaehlt(null)} />`}
   </div>`;
 }
 

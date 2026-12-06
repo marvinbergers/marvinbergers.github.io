@@ -14,6 +14,8 @@ export function zahlLesen(s) {
   const n = Number(norm);
   return Number.isFinite(n) ? n : NaN;
 }
+/** Neueste zuerst (Datum, dann Anlage). */
+export const neuSortiert = (rows) => [...rows].sort((a, b) => `${b.datum ?? ''}`.localeCompare(`${a.datum ?? ''}`) || `${b.erstellt_am ?? ''}`.localeCompare(`${a.erstellt_am ?? ''}`));
 const zahlZeigen = (v) => (v == null || v === '' ? '' : `${Number(v)}`.replace('.', ','));
 
 export const parteiNamen = (e) => ({ wir: e.name_wir, eltern: e.name_eltern, gemeinsam: 'gemeinsam' });
@@ -156,18 +158,19 @@ export function DokumentKnopf({ api, eintrag }) {
   }}>📄 ${eintrag.dokument_name || 'Beleg ansehen'}</button>`;
 }
 
-/** Zeile einer Beleg-/Angebotsliste. */
-export function EintragZeile({ eintrag, typ, gewerkName, e, onWahl }) {
+/** Zeile einer Beleg-/Angebotsliste. nachtrag: Beleg gehört zu einem Nachtrag-Angebot. */
+export function EintragZeile({ eintrag, typ, gewerkName, onWahl, nachtrag = false }) {
   const betrag = typ === 'beleg' ? belegBetrag(eintrag) : Number(eintrag.betrag);
   const status = typ === 'beleg'
     ? (eintrag.bezahlt_am ? `bezahlt ${datumDe(eintrag.bezahlt_am)}` : eintrag.faellig_am ? `fällig ${datumDe(eintrag.faellig_am)}` : 'offen')
     : eintrag.status;
   return html`<button class="k-eintrag" data-eintrag=${eintrag.id} onClick=${() => onWahl(eintrag)}>
     <span class="k-e-kopf"><b>${eintrag.firma || '–'}</b><b>${formatEuro(betrag)}</b></span>
-    <span class="k-e-unter">${eintrag.datum ? datumDe(eintrag.datum) : ''}${gewerkName ? ` · ${gewerkName}` : ''}${eintrag.partei ? ` · ${parteiNamen(e)[eintrag.partei]}` : ''}</span>
-    <span class="k-e-unter">${eintrag.gegenstand}</span>
+    <span class="k-e-unter">${eintrag.datum ? datumDe(eintrag.datum) : ''}${gewerkName ? ` · ${gewerkName}` : ''}</span>
+    ${eintrag.gegenstand && html`<span class="k-e-unter">${eintrag.gegenstand}</span>`}
     <span class="k-chips">
       <span class="k-chip">${status}</span>
+      ${nachtrag && html`<span class="k-chip nachtrag">Nachtrag</span>`}
       ${!eintrag.geprueft && html`<span class="k-chip warn">ungeprüft</span>`}
       ${eintrag.dokument_key && html`<span class="k-chip">📄</span>`}
     </span>

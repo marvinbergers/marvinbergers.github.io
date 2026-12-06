@@ -229,6 +229,18 @@ a.btn.primaer { background: var(--accent); color: var(--accent-fg); border-color
 .k-loeschen { color: var(--warn); }
 .k-chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--k-frei); color: var(--fg); }
 .k-chip.warn { background: var(--warn); color: #fff; }
+.k-chip.nachtrag { background: color-mix(in srgb, var(--warn) 20%, var(--card)); color: var(--warn); font-weight: 600; }
+.k-gewerk-blatt { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
+.k-mehr { margin: 0; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.k-mehr small { display: block; font-size: 13px; font-weight: 400; }
+.k-gewerk-zahlen { margin: 4px 0; }
+.k-blatt-reiter { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.k-blatt-reiter button { flex: 1; border: 0; border-radius: 0; background: none; min-height: 44px; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; }
+.k-blatt-reiter button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.k-liste.einspaltig { grid-template-columns: 1fr !important; }
+.k-aufteilung .k-balken { margin: 12px 0 4px; }
+.k-aufteilung td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.k-blatt-knoepfe { margin-top: 6px; }
 .k-chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
 .k-liste { display: grid; gap: 8px; margin-top: 10px; }
 @media (min-width: 900px) { .k-liste { grid-template-columns: 1fr 1fr; } }
