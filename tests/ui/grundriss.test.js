@@ -30,6 +30,17 @@ async function setup({ mitBestand = true } = {}) {
   return el;
 }
 
+describe('Verweise auf die Einstellungen', () => {
+  it('ohne Etage führt „Zu den Einstellungen“ direkt zu Etagen & Grundrisse', async () => {
+    const api = createMemoryApi({ seed: {} });
+    const el = mount(html`<${ApiContext.Provider} value=${api}><${GrundrissView} /><//>`);
+    await settle();
+    const a = byText(el, 'a', 'Zu den Einstellungen');
+    expect(a.getAttribute('href')).toBe('#/einrichtung?seite=etagen');
+    expect(el.textContent).not.toContain('Einrichtung');
+  });
+});
+
 describe('Grundriss-Kopfzeile', () => {
   it('Kopf: Etage, Filter, Bestand, Einstellungen', async () => {
     const el = await setup();

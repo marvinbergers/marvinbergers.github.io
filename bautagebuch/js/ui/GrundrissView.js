@@ -49,7 +49,7 @@ export function GrundrissView() {
     <div class="grundriss-kopf"><span class="flex1"></span><button class="schnellfoto primaer" aria-label="Schnellfoto" onClick=${() => capture.quick()}>📷</button></div>
     ${basis.error
       ? html`<div class="karte"><p>Keine Verbindung und noch keine gespeicherten Daten auf diesem Gerät.</p><p class="hinweis">Schnellfotos gehen trotzdem – sie werden hochgeladen, sobald wieder Netz da ist.</p></div>`
-      : html`<div class="karte"><h2>Willkommen</h2><p>Es ist noch keine Etage angelegt.</p><a class="btn" href="#/einrichtung">Zur Einrichtung</a></div>`}
+      : html`<div class="karte"><h2>Willkommen</h2><p>Es ist noch keine Etage angelegt.</p><a class="btn" href="#/einrichtung?seite=etagen">Zu den Einstellungen</a></div>`}
     ${capture.overlay}</div>`;
 
   const { stellen = [], raeume = [], fotos = [] } = daten.data ?? {};
@@ -90,7 +90,7 @@ export function GrundrissView() {
     <${FloorPlan} etage=${etage} planUrl=${urls[etage.plan_key]} bestandUrl=${urls[etage.bestand_key]}
       raeume=${raeume} raumZahlen=${raumZahlen} gedimmt=${gedimmt} aktiverRaum=${aktuellerRaum} wandZahlen=${wandZahlen} kopf=${kopf} bestand=${bestand}
       onRoom=${(r) => { if (r) { setRaum(r); setWand(null); } else zuRaum(); }} onWand=${setWand} onQuickPhoto=${() => capture.quick()} />
-    ${(ohneFlaechen || raeume.length === 0) && html`<p class="hinweis">Noch keine Räume aufgezogen – unter ⚙︎ Einrichtung → Räume.</p>`}
+    ${(ohneFlaechen || raeume.length === 0) && html`<p class="hinweis">Noch keine Räume aufgezogen – unter ⚙︎ Einstellungen → Etagen & Grundrisse → Räume.</p>`}
     ${aktuellerRaum && wand && html`<${WandMitFotos} api=${api} titel=${wandTitel(aktuellerRaum, wand, etage)}
       fotos=${wandFotos.filter(passt)} alleFotos=${fotos} gewerke=${basis.data.gewerke} phasen=${basis.data.phasen} listen=${basis.data.listen}
       onPhoto=${(extra = {}) => capture.atWand(etage, aktuellerRaum, wand, { gewerke: basis.data.gewerke, phasen: basis.data.phasen, fotos, wandStelle, ...extra })}

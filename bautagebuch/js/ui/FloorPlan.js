@@ -159,7 +159,7 @@ export function FloorPlan({
         style=${`transform: translate(${ansicht.x}px, ${ansicht.y}px) scale(${ansicht.s}); aspect-ratio: ${aspect}; touch-action: ${beruehrung};`}
         onClick=${tipp} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
         ${planUrl ? html`<img class="plan-bild" src=${planUrl} alt=${`Grundriss ${etage?.name ?? ''}`} draggable="false" />`
-                  : html`<p class="hinweis">Noch kein Grundriss für diese Etage. Unter Einrichtung hochladen.</p>`}
+                  : html`<p class="hinweis">Noch kein Grundriss für diese Etage. Unter ⚙︎ Einstellungen → Etagen & Grundrisse hochladen.</p>`}
         ${bestand && bestandUrl && html`<img class="plan-bestand" src=${bestandUrl} alt="Bestandsplan" style=${bestandStil} draggable="false" />`}
         ${!aktiverRaum && mitEcken.map((r) => {
           const p = raumPunkt(r, aspect);
