@@ -59,7 +59,7 @@ export function Setup({ extra = null }) {
   if (!d.data) return html`<p class="hinweis">Lädt …</p>`;
   const r = d.reload;
   const seite = seiteAusHash();
-  if (!(seite in TITEL) || seite === 'papierkorb') return html`<div class="setup e-liste">
+  if (!Object.hasOwn(TITEL, seite ?? '') || seite === 'papierkorb') return html`<div class="setup e-liste">
     <${Seitenkopf} titel="Einstellungen" zahnrad=${false} bereich="einstellungen" />
     ${extra}
     ${EINSTELLUNG_SEITEN.map((g) => html`<section class="e-gruppe"><h2>${g.gruppe}</h2>
@@ -188,11 +188,13 @@ function Gewerke({ api, gewerke, reload }) {
 function Dokumente({ api, dokumente, reload }) {
   const urls = useUrls(api, dokumente.map((x) => x.key));
   const [frage, setFrage] = useState(null);
+  const [fehler, setFehler] = useState('');
   return html`<div>
+    ${fehler && html`<p class="fehler" role="alert">${fehler}</p>`}
     <p class="hinweis">Fachpläne (Elektro, Sanitär, Statik), DXF-Dateien usw.</p>
     ${dokumente.map((x) => html`<div class="zeile"><a href=${urls[x.key]} target="_blank" rel="noopener">${x.titel}</a>
       <button aria-label="Löschen" onClick=${() => setFrage(x)}>🗑</button></div>`)}
-    ${frage && html`<${PapierkorbFrage} api=${api} tabelle="dokumente" row=${frage} onDone=${() => { setFrage(null); reload(); }} onAbbrechen=${() => setFrage(null)} />`}
+    ${frage && html`<${PapierkorbFrage} api=${api} tabelle="dokumente" row=${frage} onDone=${reload} onAbbrechen=${() => setFrage(null)} onFehler=${setFehler} />`}
     <label>Dokument hinzufügen<input type="file" name="dokument" onChange=${async (e) => {
       const f = e.target.files?.[0]; if (!f) return;
       const key = `dokumente/${kurzId()}-${safeName(f.name)}`;
@@ -204,14 +206,17 @@ function Dokumente({ api, dokumente, reload }) {
 
 function Koordinaten({ api, wert, reload }) {
   const [v, setV] = useState({ lat: wert?.lat ?? '', lon: wert?.lon ?? '' });
+  const [fehler, setFehler] = useState('');
   return html`<div><p class="hinweis">Breite und Länge des Hauses; daraus kommt das Wetter im Tagebuch.</p>
     <div class="zeile"><input name="lat" inputmode="decimal" placeholder="Breite, z. B. 51.6" value=${v.lat} onInput=${(e) => setV({ ...v, lat: e.target.value })} />
       <input name="lon" inputmode="decimal" placeholder="Länge, z. B. 6.2" value=${v.lon} onInput=${(e) => setV({ ...v, lon: e.target.value })} /></div>
     <button onClick=${async () => {
       const lat = Number(`${v.lat}`.replace(',', '.')); const lon = Number(`${v.lon}`.replace(',', '.'));
-      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      if (`${v.lat}`.trim() === '' || `${v.lon}`.trim() === '' || !Number.isFinite(lat) || !Number.isFinite(lon)) { setFehler('Bitte Breite und Länge eintragen.'); return; }
+      setFehler('');
       await api.upsert('einstellungen', { schluessel: 'haus_koordinaten', wert: { lat, lon } }, 'schluessel'); reload();
-    }}>Koordinaten speichern</button></div>`;
+    }}>Koordinaten speichern</button>
+    ${fehler && html`<p class="fehler" role="alert">${fehler}</p>`}</div>`;
 }
 
 function Checklisten({ api, listen, reload }) {
@@ -255,14 +260,22 @@ function Archiv({ api }) {
 /** Liste mit 🗑 je Zeile; Löschen fragt erst und legt dann in den Papierkorb. */
 function Liste({ api, tabelle, rows, text, reload }) {
   const [frage, setFrage] = useState(null);
+  const [fehler, setFehler] = useState('');
   return html`<ul class="liste">${rows.map((x) => html`<li><span>${text(x)}</span>
     <button aria-label="Löschen" onClick=${() => setFrage(x)}>🗑</button></li>`)}</ul>
-    ${frage && html`<${PapierkorbFrage} api=${api} tabelle=${tabelle} row=${frage} onDone=${() => { setFrage(null); reload(); }} onAbbrechen=${() => setFrage(null)} />`}`;
+    ${fehler && html`<p class="fehler" role="alert">${fehler}</p>`}
+    ${frage && html`<${PapierkorbFrage} api=${api} tabelle=${tabelle} row=${frage} onDone=${reload} onAbbrechen=${() => setFrage(null)} onFehler=${setFehler} />`}`;
 }
 
-function PapierkorbFrage({ api, tabelle, row, onDone, onAbbrechen }) {
+/** Rückfrage vor dem Löschen; geht sofort zu (kein Doppeltipp), Fehler meldet onFehler. */
+function PapierkorbFrage({ api, tabelle, row, onDone, onAbbrechen, onFehler }) {
+  const laeuft = useRef(false);
   return html`<${Bestaetigung} titel="In den Papierkorb?" text=${`„${row.name ?? row.titel}“ – 90 Tage wiederherstellbar.`}
-    onAbbrechen=${onAbbrechen} onJa=${async () => { await api.softDelete(tabelle, row.id); onDone(); }} />`;
+    onAbbrechen=${onAbbrechen} onJa=${async () => {
+      if (laeuft.current) return;
+      laeuft.current = true; onAbbrechen();
+      try { await api.softDelete(tabelle, row.id); onDone(); } catch (err) { onFehler(`Löschen hat nicht geklappt: ${err.message ?? err}`); }
+    }} />`;
 }
 
 function NeueZeile({ felder, knopf, onSave }) {

@@ -156,6 +156,15 @@ describe('Einrichtung', () => {
   });
 });
 
+describe('Standort', () => {
+  it('leere Felder werden nicht als 0,0 gespeichert', async () => {
+    await setup(EG, 'standort');
+    await click(byText(el, 'button', 'Koordinaten speichern'));
+    expect((await api.list('einstellungen')).find((x) => x.schluessel === 'haus_koordinaten')).toBeUndefined();
+    expect(el.textContent).toContain('Bitte Breite und Länge eintragen');
+  });
+});
+
 describe('Checklisten pflegen', () => {
   it('neue Checkliste mit Punkten (eine Zeile je Punkt) wird zur Standardvorlage ergänzt', async () => {
     await setup(EG, 'checklisten');
@@ -222,6 +231,11 @@ describe('Einstellungen: Liste', () => {
     expect(el.querySelector('.e-gruppe')).not.toBeNull();
   });
 
+  it('geerbte Namen wie toString gelten nicht als Unterseite', async () => {
+    await setup(EG, 'toString');
+    expect(el.querySelector('.e-gruppe')).not.toBeNull();
+  });
+
   it('Unterseite hat Kopf „‹ Einstellungen“ und Titel', async () => {
     await setup(EG, 'phasen');
     const z = el.querySelector('a.pille.zurueck');
@@ -257,6 +271,18 @@ describe('Einstellungen: Löschen mit Rückfrage', () => {
       expect((await api.listDeleted(tabelle)).map((x) => x.id)).toEqual([row.id]);
     });
   }
+
+  it('Löschen scheitert (offline): Rückfrage geht zu, Fehler wird gezeigt, nichts doppelt', async () => {
+    await setup({ phasen: [{ id: 'p1', name: 'Rohbau', sortierung: 1 }] }, 'phasen');
+    const sd = vi.spyOn(api, 'softDelete').mockRejectedValue(new Error('Keine Verbindung'));
+    const knopf = [...el.querySelectorAll('button[aria-label="Löschen"]')].find((k) => k.parentElement.textContent.includes('Rohbau'));
+    await click(knopf);
+    const ja = el.querySelector('.bestaetigung button.gefahr');
+    ja.click(); ja.click(); await settle();
+    expect(sd).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('.bestaetigung')).toBeNull();
+    expect(el.querySelector('[role=alert]').textContent).toContain('Keine Verbindung');
+  });
 
   it('Checkliste löschen fragt erst', async () => {
     await setup({ einstellungen: [{ schluessel: 'checklisten', wert: [{ name: 'Dach', punkte: ['a'] }] }] }, 'checklisten');

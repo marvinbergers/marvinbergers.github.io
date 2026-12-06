@@ -45,3 +45,37 @@ describe('sucheHilfe', () => {
     expect(sucheHilfe('').length).toBe(HILFE.length);
   });
 });
+
+describe('Hilfetexte stimmen mit der App', () => {
+  const t = (titel) => HILFE.find((h) => h.titel === titel).text;
+  it('Ampel: gelb ist schon leicht über dem Budget', () => {
+    expect(t('Gewerke und Ampel')).toContain('gelb leicht darüber');
+    expect(t('Gewerke und Ampel')).not.toContain('knapp');
+  });
+  it('Papierkorb: Foto-Checklisten sind sofort weg', () => {
+    expect(t('Papierkorb')).toContain('Foto-Checklisten');
+    expect(t('Papierkorb')).not.toMatch(/^Alles Gelöschte/);
+  });
+  it('Wetter wird beim ersten Eintrag eines Tages geholt und lässt sich von Hand ändern', () => {
+    expect(t('Wetter')).toContain('ersten Eintrag');
+    expect(t('Wetter')).toContain('„ändern“');
+  });
+  it('Nachtrag-Status heißen wie in der App', () => {
+    expect(t('Nachträge')).toContain('„Nachtrag offen“');
+    expect(t('Nachträge')).toContain('„Nachtrag beauftragt“');
+  });
+  it('große Zahl: Balken mit Prognose und Budgetlinie, dritte Zahl heißt Offen', () => {
+    expect(t('Die große Zahl')).not.toContain('beauftragt');
+    expect(t('Die große Zahl')).toContain('Offen');
+  });
+  it('Eintrag landet von der Übersicht beim heutigen Tag; Anwesenheit ist eine eigene Kachel', () => {
+    expect(t('Eintrag schreiben')).toContain('heutigen Tag');
+    expect(t('Eintrag schreiben')).toContain('„Problem / Absprache“');
+    expect(t('Anwesenheit eintragen')).toContain('Kachel „Anwesenheit“');
+  });
+  it('Einsortieren heißt nach dem Auswählen „Einsortieren (N)“; Verpflichtung spricht von „Bitte prüfen“', () => {
+    expect(t('Fotos einsortieren')).toContain('„Einsortieren (N)“');
+    expect(t('Ausbauverpflichtung')).toContain('„Bitte prüfen“');
+    expect(t('Ausbauverpflichtung')).not.toContain('offene Belege');
+  });
+});

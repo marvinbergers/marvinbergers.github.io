@@ -45,8 +45,10 @@ describe('Hilfe-Seite', () => {
   it('Zurück führt auf die Seite, von der die Hilfe geöffnet wurde', async () => {
     sessionStorage.setItem('bautagebuch-vorher', '#/kosten?seite=belege');
     const el = mount(html`<${Hilfe} />`); await settle();
+    const vorher = history.length;
     el.querySelector('button.zurueck').click(); await settle();
     expect(location.hash).toBe('#/kosten?seite=belege');
+    expect(history.length).toBe(vorher); // ersetzt die Hilfe im Verlauf – Zurück-Taste springt nicht wieder hinein
   });
 
   it('Zurück ohne Verlauf führt auf den Grundriss', async () => {

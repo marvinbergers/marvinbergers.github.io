@@ -9,7 +9,7 @@ const bereichAusHash = () => new URLSearchParams(location.hash.split('?')[1] ?? 
 function zurueck() {
   let vorher = null;
   try { vorher = sessionStorage.getItem('bautagebuch-vorher'); } catch { /* privat */ }
-  location.hash = vorher || '#/grundriss';
+  location.replace(vorher || '#/grundriss'); // ersetzen: die Zurück-Taste springt nicht wieder in die Hilfe
 }
 
 export function Hilfe() {
