@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { bereinige, inhalt, uebersetze, MAX_DATEN } from '../../supabase/functions/beleg-lesen/logic.ts';
+import { bereinige, inhalt, uebersetze, MAX_DATEN, SCHEMA } from '../../supabase/functions/beleg-lesen/logic.ts';
 
 const gewerke = [{ id: 'uuid-1', name: 'Holzbau', bereich: 'Rohbau', budget: 5 }, { id: 'uuid-2', name: 'Elektro', bereich: 'Technik' }];
 const body = (x = {}) => ({ art: 'beleg', typ: 'application/pdf', daten: 'JVBERi0xLjQK', gewerke, ...x });
@@ -58,6 +58,15 @@ describe('beleg-lesen: Antwort übersetzen', () => {
   it('lässt bei Angeboten die Beleg-Felder weg', () => {
     expect(uebersetze({ firma: 'X', art: 'Rechnung', betrag: 10, faellig_am: '2026-12-14', skonto_bis: '2026-12-07', betrag_skonto: 9 }, ids, 'angebot'))
       .toEqual({ firma: 'X', betrag: 10 });
+  });
+  it('bereits bezahlt (Bon, Kartenzahlung): bezahlt am = Belegdatum', () => {
+    expect(uebersetze({ datum: '2026-11-28', art: 'Bon', bezahlt: true }, ids, 'beleg')).toEqual({ datum: '2026-11-28', art: 'Bon', bezahlt_am: '2026-11-28' });
+    expect(uebersetze({ datum: '', bezahlt: true }, ids, 'beleg')).toEqual({});
+    expect(uebersetze({ datum: '2026-11-28', bezahlt: false }, ids, 'beleg')).toEqual({ datum: '2026-11-28' });
+    expect(uebersetze({ datum: '2026-11-28', bezahlt: true }, ids, 'angebot')).toEqual({ datum: '2026-11-28' });
+  });
+  it('Schema fragt nach „bezahlt“', () => {
+    expect(SCHEMA.required).toContain('bezahlt');
   });
   it('verträgt fehlende Antwort', () => {
     expect(uebersetze(null, ids, 'beleg')).toEqual({});

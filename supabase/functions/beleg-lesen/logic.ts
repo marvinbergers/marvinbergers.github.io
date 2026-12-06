@@ -6,7 +6,7 @@ export const MAX_GEWERKE = 80;
 export const MAX_DATEN = 11_500_000; // Base64-Zeichen ≈ 8 MB Datei
 export const TYPEN = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const ARTEN = ['Rechnung', 'Abschlag', 'Schlussrechnung', 'Bon', 'Gutschrift'];
-const NUR_BELEG = ['art', 'faellig_am', 'skonto_bis', 'betrag_skonto'];
+const NUR_BELEG = ['art', 'faellig_am', 'skonto_bis', 'betrag_skonto', 'bezahlt_am'];
 
 const text = (v: unknown, max: number) => `${v ?? ''}`.replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, max);
 
@@ -40,7 +40,8 @@ Datumsangaben als JJJJ-MM-TT. Beträge in Euro als Zahl, brutto (inkl. MwSt.).
 "lohnanteil" nur, wenn Lohn-/Arbeitskosten ausdrücklich ausgewiesen sind (brutto, für § 35a EStG).
 "faellig_am": Zahlungsziel als Datum; steht nur "zahlbar in 14 Tagen", rechne vom Rechnungsdatum.
 "skonto_bis" und "betrag_skonto" nur, wenn Skonto angeboten wird.
-"gewerk": Kürzel (G…) des am besten passenden Gewerks aus der Liste, sonst "".`;
+"gewerk": Kürzel (G…) des am besten passenden Gewerks aus der Liste, sonst "".
+"bezahlt": true nur, wenn das Dokument zeigt, dass schon bezahlt ist (Kassenbon, Kartenzahlung, Barzahlung, "Betrag dankend erhalten", Quittung); bei einer Rechnung mit Zahlungsziel false.`;
 
 export function inhalt(z: Anfrage) {
   const datei = z.typ === 'application/pdf'
@@ -58,8 +59,8 @@ const zahlOderNull = { anyOf: [{ type: 'number' }, { type: 'null' }] };
 export const SCHEMA = {
   type: 'object',
   properties: { datum: s, firma: s, art: s, gegenstand: s, gewerk: s, betrag: zahlOderNull, lohnanteil: zahlOderNull,
-    faellig_am: s, skonto_bis: s, betrag_skonto: zahlOderNull },
-  required: ['datum', 'firma', 'art', 'gegenstand', 'gewerk', 'betrag', 'lohnanteil', 'faellig_am', 'skonto_bis', 'betrag_skonto'],
+    faellig_am: s, skonto_bis: s, betrag_skonto: zahlOderNull, bezahlt: { type: 'boolean' } },
+  required: ['datum', 'firma', 'art', 'gegenstand', 'gewerk', 'betrag', 'lohnanteil', 'faellig_am', 'skonto_bis', 'betrag_skonto', 'bezahlt'],
   additionalProperties: false,
 };
 
@@ -89,6 +90,8 @@ export function uebersetze(json: any, ids: Record<string, string>, art: 'beleg' 
     faellig_am: datum(j.faellig_am),
     skonto_bis: datum(j.skonto_bis),
     betrag_skonto: betrag(j.betrag_skonto),
+    // Schon bezahlt (Bon, Kartenzahlung …): bezahlt am Belegdatum.
+    bezahlt_am: j.bezahlt === true ? datum(j.datum) : undefined,
   };
   return Object.fromEntries(Object.entries(roh).filter(([k, v]) => v !== undefined && (art === 'beleg' || !NUR_BELEG.includes(k))));
 }

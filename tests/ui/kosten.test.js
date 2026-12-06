@@ -547,3 +547,21 @@ describe('Beleg-Erkennung beim Hochladen', () => {
     expect(feld('firma').value).toBe('Trockenbau Beispiel');
   });
 });
+
+describe('Heute bezahlt', () => {
+  it('offener Beleg: „✓ Heute bezahlt“ setzt das Datum und schließt', async () => {
+    const api = createMemoryApi({ seed: demoSeed() });
+    await zeige(api, '#/kosten?seite=belege&beleg=kb5');
+    await click(blatt().querySelector('[data-bezahlt]'));
+    await warte();
+    expect((await api.list('kosten_belege')).find((b) => b.id === 'kb5').bezahlt_am).toBe('2026-12-01');
+    expect(blatt()).toBeNull();
+  });
+  it('bezahlter Beleg und Leser: kein Knopf', async () => {
+    await zeige(createMemoryApi({ seed: demoSeed() }), '#/kosten?seite=belege&beleg=kb6');
+    expect(blatt().querySelector('[data-bezahlt]')).toBeNull();
+    document.body.innerHTML = '';
+    await zeige(createMemoryApi({ seed: leser() }), '#/kosten?seite=belege&beleg=kb5');
+    expect(blatt().querySelector('[data-bezahlt]')).toBeNull();
+  });
+});

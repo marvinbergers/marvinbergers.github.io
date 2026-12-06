@@ -72,6 +72,10 @@ export function KostenFormBlatt({ ctx, art, eintrag = null, vorgabe = {}, fotoZu
     else await ctx.api.update(a.tabelle, eintrag.id, { ...daten, ...doc });
     zu(); ctx.neu();
   };
+  const heuteBezahlt = (zu) => async () => {
+    try { await ctx.api.update(a.tabelle, eintrag.id, { bezahlt_am: ctx.heute }); zu(); ctx.neu(); }
+    catch (err) { setFehler(`Hat nicht geklappt: ${err.message ?? err}`); }
+  };
   const pruefen = (zu) => async () => {
     try { await ctx.api.update(a.tabelle, eintrag.id, { geprueft: true }); zu(); ctx.neu(); }
     catch (err) { setFehler(`Hat nicht geklappt: ${err.message ?? err}`); }
@@ -104,6 +108,7 @@ export function KostenFormBlatt({ ctx, art, eintrag = null, vorgabe = {}, fotoZu
           <${Formular} felder=${a.felder(ctx, eintrag)} wert=${neu ? { ...a.start(ctx), ...vorgabe } : eintrag} nurLesen=${!darf}
             extra=${extra} vorschlag=${lesen.vorschlag} onSave=${speichern(zu)} onCancel=${zu} ohneRueckfrage=${true}
             onDelete=${loeschbar ? () => setLoeschFrage(true) : null} />
+          ${darf && !neu && art === 'beleg' && !eintrag.bezahlt_am && html`<button data-bezahlt onClick=${heuteBezahlt(zu)}>✓ Heute bezahlt</button>`}
           ${darf && !neu && (art === 'beleg' || art === 'angebot') && !eintrag.geprueft && html`<button data-pruefen onClick=${pruefen(zu)}>Als geprüft markieren</button>`}
           ${fehler && html`<p class="fehler" role="alert">${fehler}</p>`}
         </div>`)}
