@@ -1,6 +1,6 @@
 // Eingabeformulare und Listen für Kosten: Angebote, Belege, Gewerke, Einstellungen.
 import { html } from '../vendor/htm.js';
-import { useState } from '../vendor/preact.js';
+import { useState, useEffect, useRef } from '../vendor/preact.js';
 import { BEREICHE, STATUS, ARTEN, formatEuro, datumDe, belegBetrag } from '../lib/kosten.js';
 import { safeName } from '../lib/keys.js';
 import { Bestaetigung } from './Bestaetigung.js';
@@ -32,14 +32,28 @@ const zahlZeigen = (v) => (v == null || v === '' ? '' : `${Number(v)}`.replace('
  * zeigen: Feld nur unter dieser Bedingung (sonst gespeichert als null, Pflicht entfällt).
  * dreifach: Auswahl „wie vorgegeben / ja / nein“ → null / true / false.
  * ohneRueckfrage: „Löschen“ ruft onDelete sofort; die Rückfrage zeigt dann der Aufrufer (z. B. außerhalb eines Pop-ups).
+ * vorschlag: erkannte Werte (Beleg-Erkennung); füllen nur Felder, die der Mensch noch nicht angefasst hat, und markieren sie.
  */
 const anfang = (f, v) => (f.typ === 'zahl' ? zahlZeigen(v) : f.typ === 'dreifach' ? (v == null ? '' : `${!!v}`) : v ?? f.standard ?? (f.typ === 'check' ? false : ''));
-export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete, extra = null, nurLesen = false, ohneRueckfrage = false }) {
+export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete, extra = null, nurLesen = false, ohneRueckfrage = false, vorschlag = null }) {
   const [w, setW] = useState(() => Object.fromEntries(felder.map((f) => [f.name, anfang(f, wert[f.name])])));
   const [fehler, setFehler] = useState('');
   const [laeuft, setLaeuft] = useState(false);
   const [frage, setFrage] = useState(false);
-  const set = (k, v) => setW({ ...w, [k]: v });
+  const beruehrt = useRef(new Set());
+  const [erkannt, setErkannt] = useState(() => new Set());
+  const set = (k, v) => {
+    beruehrt.current.add(k);
+    if (erkannt.has(k)) setErkannt(new Set([...erkannt].filter((x) => x !== k)));
+    setW({ ...w, [k]: v });
+  };
+  useEffect(() => {
+    if (!vorschlag) return;
+    const neu = {};
+    for (const f of felder) if (vorschlag[f.name] != null && !beruehrt.current.has(f.name)) neu[f.name] = anfang(f, vorschlag[f.name]);
+    setW((alt) => ({ ...alt, ...neu }));
+    setErkannt(new Set(Object.keys(neu)));
+  }, [vorschlag]);
   async function speichern(e) {
     e?.preventDefault?.();
     const daten = {};
@@ -59,7 +73,7 @@ export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete,
   return html`<form class="karte k-formular" onSubmit=${speichern}>
     ${titel && html`<h3>${titel}</h3>`}
     <div class="k-felder">
-      ${felder.filter((f) => !f.zeigen || f.zeigen(w)).map((f) => html`<label class=${`k-feld${f.typ === 'lang' ? ' breit' : ''}${f.typ === 'check' ? ' check' : ''}`}>
+      ${felder.filter((f) => !f.zeigen || f.zeigen(w)).map((f) => html`<label class=${`k-feld${f.typ === 'lang' ? ' breit' : ''}${f.typ === 'check' ? ' check' : ''}${erkannt.has(f.name) ? ' erkannt' : ''}`}>
         ${f.typ === 'check'
           ? html`<input type="checkbox" name=${f.name} checked=${!!w[f.name]} disabled=${nurLesen} onChange=${(e) => set(f.name, e.target.checked)} /> ${f.label}`
           : html`<span>${f.label}</span>

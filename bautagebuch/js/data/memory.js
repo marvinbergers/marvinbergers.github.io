@@ -58,6 +58,10 @@ export function createMemoryApi({ queue, me = { id: 'u1', email: 'demo@example.o
       ].filter(Boolean);
       return api.insert('kosten_spartipps', { tipps, modell: 'vorschau' });
     },
+    // Vorschau: feste Beispielwerte statt Claude-Aufruf.
+    async belegLesen() {
+      return { felder: { firma: 'Baumarkt Beispiel', art: 'Bon', datum: '2026-11-28', gegenstand: 'Vorschau-Beispiel: Fliesenkleber', betrag: 89.9 }, modell: 'vorschau' };
+    },
     async urls(keys) {
       return Object.fromEntries(await Promise.all(keys.map(async (k) => [k, await api.url(k)])));
     },

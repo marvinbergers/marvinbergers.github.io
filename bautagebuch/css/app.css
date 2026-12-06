@@ -270,6 +270,16 @@ a.btn.primaer { background: var(--accent); color: var(--accent-fg); border-color
 .k-zeilen > .k-leer { margin: 0; padding: 14px; }
 .k-foto-frage { display: grid; gap: 10px; padding: 8px 0 12px; }
 .k-foto-frage button { min-height: 56px; font-size: 17px; }
+/* Beleg-Erkennung: erkannte Felder leicht markiert, Hinweis unter dem Dateifeld */
+.k-feld.erkannt input, .k-feld.erkannt select { background: color-mix(in srgb, var(--accent) 9%, var(--card)); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.k-feld.erkannt > span::after { content: ' ✨'; }
+.k-lesen { margin: 6px 0; font-size: 14px; color: var(--muted, #666); }
+.k-lesen.laeuft::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px;
+  border: 2px solid var(--accent); border-right-color: transparent; border-radius: 50%; animation: k-dreh .8s linear infinite; }
+.k-lesen.fertig { color: var(--accent); }
+.k-lesen.fehler, .k-lesen.leer { color: var(--warn); }
+@keyframes k-dreh { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .k-lesen.laeuft::before { animation: none; } }
 .k-form-blatt .k-formular { border: 0; padding: 0; background: none; }
 .k-sim-ergebnis { margin-top: 10px; }
 .k-sim-ergebnis .negativ b { color: var(--k-minus); }

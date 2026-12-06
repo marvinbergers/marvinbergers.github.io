@@ -11,11 +11,11 @@ import { ensureWand, wandTitel } from '../data/actions.js';
 const uuid = () => crypto.randomUUID();
 
 /** Öffnet die Systemkamera. Muss direkt im Klick-Handler aufgerufen werden (iOS). Ergebnis: File oder null. */
-export function pickFile({ kamera = true, mehrere = false } = {}) {
+export function pickFile({ kamera = true, mehrere = false, accept = 'image/*' } = {}) {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'image/*';
+    input.accept = accept;
     if (kamera) input.setAttribute('capture', 'environment');
     if (mehrere) input.multiple = true;
     input.style.display = 'none';

@@ -1,12 +1,14 @@
 // Pop-up zum Anlegen und Bearbeiten von Beleg, Angebot, Gewerk und Zuschuss.
-// Neuer Beleg (fotoZuerst): zuerst „📷 Foto aufnehmen“ oder „Ohne Foto“, dann das Formular.
+// Neuer Beleg (fotoZuerst): zuerst „📷 Foto aufnehmen“, „📄 Datei wählen“ oder „Ohne Foto“, dann das Formular.
+// Neuer Beleg/neues Angebot mit Datei: die Edge Function „beleg-lesen“ füllt das Formular vor (nichts wird ohne „Speichern“ gespeichert).
 import { html } from '../vendor/htm.js';
-import { useState } from '../vendor/preact.js';
+import { useState, useRef } from '../vendor/preact.js';
 import { Blatt } from './Blatt.js';
 import { Bestaetigung } from './Bestaetigung.js';
 import { pickFile } from './capture.js';
 import { Formular, angebotFelder, belegFelder, gewerkFelder, zuschussFelder, dateiHochladen, DokumentKnopf } from './KostenFormulare.js';
 import { nachtragIds } from './KostenGewerk.js';
+import { vorbereiten, anfrage } from '../lib/belegLesen.js';
 
 const ARTEN = {
   beleg: { tabelle: 'kosten_belege', neu: 'Neuer Beleg', felder: (c) => belegFelder(c.gewerke, c.angebote), datei: true,
@@ -17,6 +19,13 @@ const ARTEN = {
     start: () => ({ bereich: 'Ausbau', budget: 0, status: 'eingeplant' }), titel: (x) => x.name, vorSpeichern: (d) => ({ ...d, budget: d.budget ?? 0 }) },
   zuschuss: { tabelle: 'kosten_zuschuesse', neu: 'Neuer Zuschuss', felder: () => zuschussFelder(),
     start: (c) => ({ datum: c.heute }), titel: () => 'Zuschuss' },
+};
+
+const LESEN_TEXT = {
+  laeuft: 'Beleg wird gelesen …',
+  fertig: '✨ Erkannte Felder sind markiert – bitte prüfen.',
+  leer: 'Im Dokument war nichts zu erkennen – bitte selbst ausfüllen.',
+  fehler: 'Konnte den Beleg nicht lesen – bitte selbst ausfüllen.',
 };
 
 export function KostenFormBlatt({ ctx, art, eintrag = null, vorgabe = {}, fotoZuerst = false, onClose }) {
@@ -30,10 +39,31 @@ export function KostenFormBlatt({ ctx, art, eintrag = null, vorgabe = {}, fotoZu
   // Ein Gewerk mit Belegen oder Angeboten lässt sich nicht löschen (sie verweisen darauf).
   const loeschbar = !neu && darf && (art !== 'gewerk' || !ctx.belege.some((b) => b.gewerk_id === eintrag.id) && !ctx.angebote.some((x) => x.gewerk_id === eintrag.id));
 
-  async function foto() {
-    const f = await pickFile({ kamera: true });
+  // Erkennung: zustand '' | 'laeuft' | 'fertig' | 'leer' | 'fehler'. Nur das Ergebnis der zuletzt gewählten Datei zählt.
+  const lesbar = neu && darf && (art === 'beleg' || art === 'angebot') && !!ctx.api.belegLesen;
+  const [lesen, setLesen] = useState({ zustand: '', vorschlag: null });
+  const lauf = useRef(0);
+  async function erkenne(f) {
+    if (!lesbar || !f) return;
+    const nr = ++lauf.current;
+    setLesen((z) => ({ ...z, zustand: 'laeuft' }));
+    try {
+      if (globalThis.navigator?.onLine === false) throw new Error('offline');
+      const v = await vorbereiten(f);
+      if (!v) throw new Error('nicht lesbar');
+      const r = await ctx.api.belegLesen(anfrage(art, v, ctx.gewerke));
+      if (nr !== lauf.current) return;
+      const felder = Object.fromEntries(Object.entries(r?.felder ?? {}).filter(([k]) => vorgabe[k] == null));
+      setLesen({ zustand: Object.keys(felder).length ? 'fertig' : 'leer', vorschlag: felder });
+    } catch {
+      if (nr === lauf.current) setLesen((z) => ({ ...z, zustand: 'fehler' }));
+    }
+  }
+  const waehle = (f) => { setDatei(f); erkenne(f); };
+  async function foto(kamera) {
+    const f = await pickFile(kamera ? { kamera: true } : { kamera: false, accept: 'application/pdf,image/*' });
     if (!f) return;
-    setDatei(f); setSchritt('formular');
+    waehle(f); setSchritt('formular');
   }
   const speichern = (zu) => async (d) => {
     const daten = a.vorSpeichern ? a.vorSpeichern(d) : d;
@@ -53,7 +83,8 @@ export function KostenFormBlatt({ ctx, art, eintrag = null, vorgabe = {}, fotoZu
     ${a.datei && !neu && html`<${DokumentKnopf} api=${ctx.api} eintrag=${eintrag} />`}
     ${a.datei && datei && html`<p class="hinweis">📎 ${datei.name}</p>`}
     ${a.datei && darf && html`<label class="k-feld breit"><span>${eintrag?.dokument_key || datei ? 'Dokument ersetzen' : 'Dokument (PDF oder Foto)'}</span>
-      <input type="file" name="datei" accept="application/pdf,image/*" onChange=${(x) => setDatei(x.target.files?.[0] ?? null)} /></label>`}`;
+      <input type="file" name="datei" accept="application/pdf,image/*" onChange=${(x) => waehle(x.target.files?.[0] ?? null)} /></label>`}
+    ${lesen.zustand && html`<p class=${`k-lesen ${lesen.zustand}`} role="status">${LESEN_TEXT[lesen.zustand]}</p>`}`;
 
   return html`<${Blatt} titel=${neu ? a.neu : a.titel(eintrag)} onClose=${onClose}
     ueber=${(zu) => loeschFrage && html`<${Bestaetigung} titel="In den Papierkorb?" text="90 Tage wiederherstellbar."
@@ -65,12 +96,13 @@ export function KostenFormBlatt({ ctx, art, eintrag = null, vorgabe = {}, fotoZu
       }} />`}>
     ${(zu) => (schritt === 'frage'
       ? html`<div class="k-foto-frage">
-          <button class="primaer" onClick=${foto}>📷 Foto aufnehmen</button>
+          <button class="primaer" onClick=${() => foto(true)}>📷 Foto aufnehmen</button>
+          <button onClick=${() => foto(false)}>📄 Datei wählen</button>
           <button onClick=${() => setSchritt('formular')}>Ohne Foto</button>
         </div>`
       : html`<div class="k-form-blatt">
           <${Formular} felder=${a.felder(ctx, eintrag)} wert=${neu ? { ...a.start(ctx), ...vorgabe } : eintrag} nurLesen=${!darf}
-            extra=${extra} onSave=${speichern(zu)} onCancel=${zu} ohneRueckfrage=${true}
+            extra=${extra} vorschlag=${lesen.vorschlag} onSave=${speichern(zu)} onCancel=${zu} ohneRueckfrage=${true}
             onDelete=${loeschbar ? () => setLoeschFrage(true) : null} />
           ${darf && !neu && (art === 'beleg' || art === 'angebot') && !eintrag.geprueft && html`<button data-pruefen onClick=${pruefen(zu)}>Als geprüft markieren</button>`}
           ${fehler && html`<p class="fehler" role="alert">${fehler}</p>`}

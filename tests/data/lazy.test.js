@@ -25,7 +25,7 @@ describe('API vor fertigem Supabase-Client', () => {
   });
   it('alle Datenfunktionen werden durchgereicht', () => {
     const api = createLazyApi(new Promise(() => {}), { me: {}, queue: {} });
-    for (const f of ['list', 'listDeleted', 'insert', 'update', 'upsert', 'softDelete', 'restore', 'history', 'url', 'urls', 'put', 'spartipps', 'syncNow']) {
+    for (const f of ['list', 'listDeleted', 'insert', 'update', 'upsert', 'softDelete', 'restore', 'history', 'url', 'urls', 'put', 'spartipps', 'belegLesen', 'syncNow']) {
       expect(typeof api[f], f).toBe('function');
     }
   });

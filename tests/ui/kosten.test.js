@@ -411,3 +411,139 @@ describe('Gewerk-Status: optional / später und enthalten in …', () => {
     expect((await api.list('kosten_gewerke')).find((g) => g.id === 'k3').status ?? 'eingeplant').toBe('eingeplant');
   });
 });
+
+describe('Beleg-Erkennung beim Hochladen', () => {
+  let origClick;
+  beforeEach(() => { origClick = HTMLInputElement.prototype.click; });
+  afterEach(() => { HTMLInputElement.prototype.click = origClick; });
+  const kamera = (name = 'bon.jpg', type = 'image/jpeg') => {
+    HTMLInputElement.prototype.click = function () {
+      if (this.type !== 'file') return origClick.call(this);
+      Object.defineProperty(this, 'files', { value: [new File(['x'], name, { type })], configurable: true });
+      setTimeout(() => this.dispatchEvent(new Event('change')), 0);
+    };
+  };
+  const dateiFeld = async (name) => {
+    const input = blatt().querySelector('input[name="datei"]');
+    Object.defineProperty(input, 'files', { value: [new File(['y'], name, { type: 'application/pdf' })], configurable: true });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await warte();
+  };
+  const offen = () => { let fertig; const p = new Promise((r) => { fertig = r; }); return { p, fertig }; };
+  const neuerBeleg = async (api) => { const el = await zeige(api); await click(el.querySelector('button.neuer-beleg')); return el; };
+  const erkannt = (n) => feld(n).closest('label').classList.contains('erkannt');
+
+  it('Foto → Daten erkannt, Formular vorbefüllt und markiert; gesendet werden nur Gewerk-Namen', async () => {
+    kamera();
+    const api = createMemoryApi({ seed: demoSeed() });
+    api.belegLesen = vi.fn(async () => ({ felder: { firma: 'Holz Meier', betrag: 1190.5, datum: '2026-11-30', gewerk_id: 'k5', art: 'Abschlag' } }));
+    await neuerBeleg(api);
+    await click(byText(blatt(), 'button', '📷 Foto aufnehmen'));
+    await warte();
+    expect(feld('firma').value).toBe('Holz Meier');
+    expect(feld('betrag').value).toBe('1190,5');
+    expect(feld('datum').value).toBe('2026-11-30');
+    expect(feld('gewerk_id').value).toBe('k5');
+    expect(feld('art').value).toBe('Abschlag');
+    expect(erkannt('firma')).toBe(true);
+    expect(erkannt('notiz')).toBe(false);
+    expect(blatt().textContent).toContain('bitte prüfen');
+    const a = api.belegLesen.mock.calls[0][0];
+    expect(a).toMatchObject({ art: 'beleg', typ: 'image/jpeg' });
+    expect(a.daten).toBeTruthy();
+    expect(Object.keys(a.gewerke[0]).sort()).toEqual(['bereich', 'id', 'name']);
+  });
+
+  it('Getipptes bleibt stehen, nur leere Felder werden gefüllt', async () => {
+    kamera();
+    const o = offen();
+    const api = createMemoryApi({ seed: demoSeed() });
+    api.belegLesen = vi.fn(() => o.p);
+    await neuerBeleg(api);
+    await click(byText(blatt(), 'button', '📷 Foto aufnehmen'));
+    await warte();
+    expect(blatt().textContent).toContain('Beleg wird gelesen');
+    await type(feld('firma'), 'Eigene Firma');
+    o.fertig({ felder: { firma: 'Holz Meier', betrag: 50 } });
+    await warte();
+    expect(feld('firma').value).toBe('Eigene Firma');
+    expect(erkannt('firma')).toBe(false);
+    expect(feld('betrag').value).toBe('50');
+  });
+
+  it('Fehler → Hinweis, Formular bleibt bedienbar und speichert', async () => {
+    kamera();
+    const api = createMemoryApi({ seed: demoSeed() });
+    api.belegLesen = vi.fn(async () => { throw new Error('502'); });
+    await neuerBeleg(api);
+    await click(byText(blatt(), 'button', '📷 Foto aufnehmen'));
+    await warte();
+    expect(blatt().textContent).toContain('selbst ausfüllen');
+    await type(feld('firma'), 'Bon');
+    await type(feld('betrag'), '12');
+    blatt().querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await warte();
+    expect((await api.list('kosten_belege')).some((x) => x.firma === 'Bon')).toBe(true);
+  });
+
+  it('neue Datei während des Lesens: altes Ergebnis wird verworfen', async () => {
+    kamera();
+    const erst = offen(); const zweit = offen();
+    const api = createMemoryApi({ seed: demoSeed() });
+    api.belegLesen = vi.fn().mockReturnValueOnce(erst.p).mockReturnValueOnce(zweit.p);
+    await neuerBeleg(api);
+    await click(byText(blatt(), 'button', '📷 Foto aufnehmen'));
+    await warte();
+    await dateiFeld('rechnung.pdf');
+    expect(api.belegLesen.mock.calls[1][0].typ).toBe('application/pdf');
+    zweit.fertig({ felder: { firma: 'Zweite' } });
+    await warte();
+    erst.fertig({ felder: { firma: 'Erste', betrag: 9 } });
+    await warte();
+    expect(feld('firma').value).toBe('Zweite');
+    expect(feld('betrag').value).toBe('');
+  });
+
+  it('erster Schritt bietet „📄 Datei wählen“ mit PDF', async () => {
+    let accept;
+    HTMLInputElement.prototype.click = function () {
+      if (this.type !== 'file') return origClick.call(this);
+      accept = this.accept;
+      expect(this.hasAttribute('capture')).toBe(false);
+      Object.defineProperty(this, 'files', { value: [new File(['%PDF'], 'r.pdf', { type: 'application/pdf' })], configurable: true });
+      setTimeout(() => this.dispatchEvent(new Event('change')), 0);
+    };
+    const api = createMemoryApi({ seed: demoSeed() });
+    api.belegLesen = vi.fn(async () => ({ felder: { firma: 'PDF GmbH' } }));
+    await neuerBeleg(api);
+    await click(byText(blatt(), 'button', '📄 Datei wählen'));
+    await warte();
+    expect(accept).toContain('application/pdf');
+    expect(feld('firma').value).toBe('PDF GmbH');
+  });
+
+  it('Vorgabe aus dem Gewerk-Pop-up gewinnt gegen den Vorschlag', async () => {
+    const api = createMemoryApi({ seed: demoSeed() });
+    api.belegLesen = vi.fn(async () => ({ felder: { firma: 'X', gewerk_id: 'k5' } }));
+    const el = await zeige(api);
+    await click(el.querySelector('[data-gewerk="k12"]'));
+    await click(byText(blatt(), 'button', '＋ Angebot'));
+    const oben = () => [...document.querySelectorAll('.blatt')].at(-1);
+    const input = oben().querySelector('input[name="datei"]');
+    Object.defineProperty(input, 'files', { value: [new File(['y'], 'a.pdf', { type: 'application/pdf' })], configurable: true });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await warte();
+    expect(api.belegLesen.mock.calls[0][0].art).toBe('angebot');
+    expect(oben().querySelector('[name="firma"]').value).toBe('X');
+    expect(oben().querySelector('[name="gewerk_id"]').value).toBe('k12');
+  });
+
+  it('bestehender Beleg: neue Datei löst keine Erkennung aus', async () => {
+    const api = createMemoryApi({ seed: demoSeed() });
+    api.belegLesen = vi.fn(async () => ({ felder: { firma: 'X' } }));
+    await zeige(api, '#/kosten?seite=belege&beleg=kb6');
+    await dateiFeld('neu.pdf');
+    expect(api.belegLesen).not.toHaveBeenCalled();
+    expect(feld('firma').value).toBe('Trockenbau Beispiel');
+  });
+});

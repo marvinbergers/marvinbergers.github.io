@@ -32,7 +32,7 @@ async function sha256Hex(blob) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-const browserDeps = {
+export const browserDeps = {
   // imageOrientation dreht nach EXIF-Ausrichtung, damit Hochkantfotos nicht liegen.
   decode: (blob) => createImageBitmap(blob, { imageOrientation: 'from-image' }),
   async encode(bmp, w, h, q) {

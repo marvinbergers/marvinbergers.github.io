@@ -40,16 +40,19 @@ export function createRemoteApi({ client, queue, me, onQueueChange = () => {} })
     urls: (keys) => signedUrls(sign, keys),
     async put(key, blob, type) { const [u] = await sign([{ method: 'PUT', key, contentType: type }]); await upload(u, blob, type); },
     // Spartipps erstellt die Edge Function „spartipps“ (Claude API); das Ergebnis liegt danach in kosten_spartipps.
-    async spartipps(anfrage) {
-      const { data, error } = await client.functions.invoke('spartipps', { body: anfrage });
-      if (error) {
-        const text = await error.context?.json?.().catch(() => null);
-        throw new Error(text?.fehler ?? error.message);
-      }
-      return data;
-    },
+    spartipps: (anfrage) => funktion('spartipps', anfrage),
+    // Beleg-Erkennung: Edge Function „beleg-lesen“ liest Foto/PDF aus, speichert nichts. Ergebnis { felder }.
+    belegLesen: (anfrage) => funktion('beleg-lesen', anfrage),
     syncNow: null,
   };
+  async function funktion(name, body) {
+    const { data, error } = await client.functions.invoke(name, { body });
+    if (error) {
+      const text = await error.context?.json?.().catch(() => null);
+      throw new Error(text?.fehler ?? error.message);
+    }
+    return data;
+  }
   client.rpc('verknuepfe_mich').then(() => {}, () => {}); // eigene Person mit dem Login verknüpfen
   api.syncNow = startSync({ queue, sign, upload, insertFoto: (d) => api.insert('fotos', d), updateFoto: (id, p) => api.update('fotos', id, p),
         ensureWand: (w) => wandFuerSync(api, w) }, { onChange: onQueueChange });
