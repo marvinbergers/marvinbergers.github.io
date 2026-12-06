@@ -43,6 +43,8 @@ export function ampel(prognose, budget, e) {
 }
 
 /** Zahlen je Gewerk. abzuege[gid] = [{ betrag }] = probeweise Ersparnis aus dem Was-wäre-wenn-Modus. */
+export const GEWERK_STATUS = ['eingeplant', 'optional', 'enthalten'];
+
 export function gewerkZahlen(gewerke, angebote, belege, e, abzuege = {}) {
   const z = new Map(gewerke.map((g) => [g.id, { ist: 0, bezahlt: 0, vergeben: 0, angebote: 0, nachtragOffen: 0, nachtrag: 0, anzahlAngebote: 0 }]));
   for (const an of angebote) {
@@ -60,9 +62,21 @@ export function gewerkZahlen(gewerke, angebote, belege, e, abzuege = {}) {
     s.ist += v;
     if (b.bezahlt_am) s.bezahlt += v;
   }
+  const namen = new Map(gewerke.map((g) => [g.id, g.name]));
+  // „enthalten in X“: das Budget wandert zu X (das Angebot von X deckt die Leistung mit ab).
+  const enthaelt = new Map();
+  for (const g of gewerke) {
+    if (g.status !== 'enthalten' || !namen.has(g.enthalten_in) || g.enthalten_in === g.id) continue;
+    const liste = enthaelt.get(g.enthalten_in) ?? [];
+    liste.push({ id: g.id, name: g.name, budget: zahl(g.budget) });
+    enthaelt.set(g.enthalten_in, liste);
+  }
   return gewerke.map((g) => {
     const s = z.get(g.id);
-    const budget = zahl(g.budget);
+    // Status: „optional“ (vielleicht später) und „enthalten“ (steckt in einem anderen Gewerk) zählen nicht in die Summen.
+    const status = GEWERK_STATUS.includes(g.status) ? g.status : 'eingeplant';
+    const drin = enthaelt.get(g.id) ?? [];
+    const budget = zahl(g.budget) + drin.reduce((a, x) => a + x.budget, 0);
     const abzug = (abzuege[g.id] ?? []).reduce((a, x) => a + zahl(x.betrag), 0);
     // Ein probeweiser Spartipp senkt das Budget schon selbst; bei Auftrag/Angebot senkt er die Prognose zusätzlich.
     const basis = s.vergeben > 0 ? s.vergeben + s.nachtragOffen - abzug : s.angebote > 0 ? s.angebote + s.nachtragOffen - abzug : budget;
@@ -75,6 +89,8 @@ export function gewerkZahlen(gewerke, angebote, belege, e, abzuege = {}) {
     const davonNachtrag = Math.min(gesamt, s.nachtrag);
     return {
       id: g.id, name: g.name, bereich: g.bereich, eigenleistung: !!g.eigenleistung, gewerk: g,
+      status, aus: status !== 'eingeplant', enthaltenIn: status === 'enthalten' ? g.enthalten_in ?? null : null,
+      enthaltenInName: status === 'enthalten' ? namen.get(g.enthalten_in) ?? null : null, enthaelt: drin,
       budget, prognose, ist: s.ist, bezahlt: s.bezahlt, vergeben: s.vergeben, angebote: s.angebote, nachtrag: s.nachtrag,
       anzahlAngebote: s.anzahlAngebote, stufen,
       abweichung: prognose - budget, quote: budget > 0 ? prognose / budget : (prognose > 0 ? Infinity : 0), ampel: ampel(prognose, budget, e),
@@ -99,18 +115,20 @@ export function rechne({ gewerke = [], angebote = [], belege = [], einstellungen
   const gz = gewerkZahlen(gewerke, angebote, belege, e, abzuege);
 
   const bereiche = BEREICHE.map((b) => {
-    const s = summeStufen(gz, (g) => g.bereich === b);
+    const s = summeStufen(gz, (g) => !g.aus && g.bereich === b);
     s.stufen.frei = s.budget - s.prognose;
     return { name: b, ...s, quote: s.budget > 0 ? s.prognose / s.budget : 0, ampel: ampel(s.prognose, s.budget, e) };
   }).filter((b) => b.budget || b.prognose);
 
-  const alle = summeStufen(gz, () => true);
+  const alle = summeStufen(gz, (g) => !g.aus);
+  const opt = gz.filter((g) => g.status === 'optional');
   const budget = e.budget_gesamt;
   const offen = budget - alle.prognose;
   alle.stufen.frei = offen;
   const gesamt = { budget, gewerkeBudget: alle.budget, prognose: alle.prognose, ist: alle.ist, bezahlt: alle.bezahlt, stufen: alle.stufen,
     offen, reserve: budget - alle.budget, quote: budget > 0 ? alle.prognose / budget : 0, ampel: ampel(alle.prognose, budget, e),
-    ungeprueft: belege.filter((b) => !b.geprueft).length + angebote.filter((x) => !x.geprueft).length };
+    ungeprueft: belege.filter((b) => !b.geprueft).length + angebote.filter((x) => !x.geprueft).length,
+    optional: { anzahl: opt.length, betrag: opt.reduce((s, g) => s + g.prognose, 0) } };
 
   const erhalten = zuschuesse.reduce((s, x) => s + zahl(x.betrag), 0);
   const moeglich = e.zuschuss_moeglich;
@@ -179,6 +197,11 @@ export function hinweise(r, { angebote = [], belege = [] }, heute) {
   const pruefen = r.verpflichtung?.pruefen?.length ?? 0;
   if (pruefen) h.push({ art: 'verpflichtung', prio: 3, text: `${pruefen} ${pruefen === 1 ? 'Beleg' : 'Belege'} prüfen: zählen sie zur Ausbauverpflichtung?` });
   for (const g of r.gewerke) {
+    if (g.aus) {
+      if (g.ist) h.push({ art: 'aus-belege', prio: 3, gewerk_id: g.id, betrag: g.ist,
+        text: `${g.name} ist ${g.status === 'optional' ? 'optional' : `in ${g.enthaltenInName ?? 'einem anderen Gewerk'} enthalten`}, hat aber schon Belege (${eur(g.ist)}) – sie zählen nicht mit.` });
+      continue;
+    }
     if (g.ampel === 'rot' || g.ampel === 'gelb') {
       if (g.budget > 0) h.push({ art: 'ueber', prio: g.ampel === 'rot' ? 2 : 4, gewerk_id: g.id, betrag: g.abweichung, text: `${g.name} liegt ${eur(g.abweichung)} über Budget (${Math.round(g.quote * 100)} %).` });
       else h.push({ art: 'ueber', prio: 3, gewerk_id: g.id, betrag: g.prognose, text: `${g.name} hat kein Budget, aber ${eur(g.prognose)} Prognose.` });
@@ -247,7 +270,7 @@ export function budgetAenderungen(vorher, nachher) {
 export function spartippsAnfrage(r) {
   return {
     gesamt: { budget: r.gesamt.budget, prognose: r.gesamt.prognose, frei: r.gesamt.offen, bezahlt: r.gesamt.bezahlt },
-    gewerke: r.gewerke.map((g) => ({ id: g.id, name: g.name, bereich: g.bereich, eigenleistung: g.eigenleistung, budget: g.budget,
+    gewerke: r.gewerke.filter((g) => !g.aus).map((g) => ({ id: g.id, name: g.name, bereich: g.bereich, eigenleistung: g.eigenleistung, budget: g.budget,
       prognose: g.prognose, ist: g.ist, vergeben: g.vergeben, angebote: g.angebote, anzahlAngebote: g.anzahlAngebote })),
   };
 }

@@ -118,6 +118,8 @@ function GrosseZahl({ g }) {
       <div data-wert="prognose"><small>Prognose</small><b>${formatEuro(g.prognose)}</b></div>
       <div data-wert="offen" class=${g.offen < -0.5 ? 'negativ' : ''}><small>Offen</small><b>${euroMitVorzeichen(g.offen)}</b></div>
     </div>
+    ${g.optional?.anzahl > 0 && html`<p class="k-optional"><span>Optional / später</span>
+      <b>${formatEuro(g.optional.betrag)}</b><small class="hinweis">${g.optional.anzahl} ${g.optional.anzahl === 1 ? 'Gewerk' : 'Gewerke'}, nicht in der Prognose</small></p>`}
   </section>`;
 }
 

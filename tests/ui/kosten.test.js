@@ -343,3 +343,71 @@ describe('Zahlen', () => {
     expect(zahlLesen('abc')).toBeNaN();
   });
 });
+
+describe('Gewerk-Status: optional / später und enthalten in …', () => {
+  const oben = () => [...document.querySelectorAll('.blatt')].at(-1);
+  const fld = (n) => oben().querySelector(`[name="${n}"]`);
+  const senden = async () => { oben().querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await warte(); };
+  const mitStatus = () => {
+    const seed = demoSeed();
+    seed.kosten_gewerke = seed.kosten_gewerke.map((g) => (g.id === 'k10' ? { ...g, status: 'optional' } : g));
+    seed.kosten_gewerke.push({ id: 'k14', bereich: 'Rohbau', name: 'Fassade', budget: 18000, status: 'enthalten', enthalten_in: 'k2' });
+    return seed;
+  };
+  it('Übersicht: eigene Zeile „Optional / später“ mit Summe', async () => {
+    const el = await zeige(createMemoryApi({ seed: mitStatus() }));
+    const z = el.querySelector('.k-gross .k-optional');
+    expect(z.textContent).toContain('Optional / später');
+    expect(z.textContent).toContain('25.000 €');
+  });
+  it('Gewerk-Seite zeigt, welches Budget darin steckt', async () => {
+    const el = await zeige(createMemoryApi({ seed: mitStatus() }));
+    await click(el.querySelector('.k-gewerk[data-gewerk="k2"]'));
+    expect(oben().querySelector('.k-enthaelt').textContent).toBe('Budget enthält Fassade (18.000 €).');
+  });
+  it('ohne optionale Gewerke keine Zeile', async () => {
+    const el = await zeige(createMemoryApi({ seed: demoSeed() }));
+    expect(el.querySelector('.k-gross .k-optional')).toBeNull();
+  });
+  it('Liste: ausgeklammerte Gewerke stehen unten mit Abzeichen statt Ampel', async () => {
+    const el = await zeige(createMemoryApi({ seed: mitStatus() }));
+    const zeilen = [...el.querySelectorAll('.k-gewerke-karte .k-gewerk')];
+    const ids = zeilen.map((z) => z.dataset.gewerk);
+    expect(ids.slice(-2).sort()).toEqual(['k10', 'k14']);
+    const kueche = el.querySelector('.k-gewerk[data-gewerk="k10"]');
+    expect(kueche.classList.contains('aus')).toBe(true);
+    expect(kueche.textContent).toContain('optional');
+    expect(el.querySelector('.k-gewerk[data-gewerk="k14"]').textContent).toContain('in Holzbau enthalten');
+  });
+  it('Gewerk bearbeiten: Status wählen, „enthalten in“ nur bei „enthalten“; Wechsel zurück leert es', async () => {
+    const api = createMemoryApi({ seed: demoSeed() });
+    const el = await zeige(api);
+    await click(el.querySelector('.k-gewerk[data-gewerk="k3"]'));
+    await click(byText(blatt(), 'button', 'Gewerk bearbeiten'));
+    expect(fld('status').value).toBe('eingeplant');
+    expect(fld('enthalten_in')).toBeNull();
+    await waehle(fld('status'), 'enthalten');
+    const opt = [...fld('enthalten_in').options].map((o) => o.textContent);
+    expect(opt).toContain('Holzbau');
+    expect(opt).not.toContain('Dach');
+    await waehle(fld('enthalten_in'), 'k2');
+    await senden();
+    expect((await api.list('kosten_gewerke')).find((g) => g.id === 'k3')).toMatchObject({ status: 'enthalten', enthalten_in: 'k2' });
+    await click(el.querySelector('.k-gewerk[data-gewerk="k3"]'));
+    await click(byText(blatt(), 'button', 'Gewerk bearbeiten'));
+    await waehle(fld('status'), 'optional');
+    expect(fld('enthalten_in')).toBeNull();
+    await senden();
+    expect((await api.list('kosten_gewerke')).find((g) => g.id === 'k3')).toMatchObject({ status: 'optional', enthalten_in: null });
+  });
+  it('„enthalten“ ohne Auswahl wird nicht gespeichert', async () => {
+    const api = createMemoryApi({ seed: demoSeed() });
+    const el = await zeige(api);
+    await click(el.querySelector('.k-gewerk[data-gewerk="k3"]'));
+    await click(byText(blatt(), 'button', 'Gewerk bearbeiten'));
+    await waehle(fld('status'), 'enthalten');
+    await senden();
+    expect(oben().querySelector('.fehler').textContent).toContain('enthalten in');
+    expect((await api.list('kosten_gewerke')).find((g) => g.id === 'k3').status ?? 'eingeplant').toBe('eingeplant');
+  });
+});

@@ -28,11 +28,12 @@ export const neuSortiert = (rows) => [...rows].sort((a, b) => `${b.datum ?? ''}`
 const zahlZeigen = (v) => (v == null || v === '' ? '' : `${Number(v)}`.replace('.', ','));
 
 /**
- * Allgemeines Formular. felder: [{ name, label, typ: text|zahl|datum|auswahl|check|lang|dreifach, optionen: [[wert, text]] }]
+ * Allgemeines Formular. felder: [{ name, label, typ: text|zahl|datum|auswahl|check|lang|dreifach, optionen: [[wert, text]], zeigen?: (werte) => bool, standard? }]
+ * zeigen: Feld nur unter dieser Bedingung (sonst gespeichert als null, Pflicht entfällt).
  * dreifach: Auswahl „wie vorgegeben / ja / nein“ → null / true / false.
  * ohneRueckfrage: „Löschen“ ruft onDelete sofort; die Rückfrage zeigt dann der Aufrufer (z. B. außerhalb eines Pop-ups).
  */
-const anfang = (f, v) => (f.typ === 'zahl' ? zahlZeigen(v) : f.typ === 'dreifach' ? (v == null ? '' : `${!!v}`) : v ?? (f.typ === 'check' ? false : ''));
+const anfang = (f, v) => (f.typ === 'zahl' ? zahlZeigen(v) : f.typ === 'dreifach' ? (v == null ? '' : `${!!v}`) : v ?? f.standard ?? (f.typ === 'check' ? false : ''));
 export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete, extra = null, nurLesen = false, ohneRueckfrage = false }) {
   const [w, setW] = useState(() => Object.fromEntries(felder.map((f) => [f.name, anfang(f, wert[f.name])])));
   const [fehler, setFehler] = useState('');
@@ -43,6 +44,7 @@ export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete,
     e?.preventDefault?.();
     const daten = {};
     for (const f of felder) {
+      if (f.zeigen && !f.zeigen(w)) { daten[f.name] = null; continue; }
       let v = w[f.name];
       if (f.typ === 'zahl') { v = zahlLesen(v); if (Number.isNaN(v)) { setFehler(`${f.label}: keine gültige Zahl`); return; } }
       else if (f.typ === 'datum' || f.typ === 'auswahl') v = v || null;
@@ -57,13 +59,13 @@ export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete,
   return html`<form class="karte k-formular" onSubmit=${speichern}>
     ${titel && html`<h3>${titel}</h3>`}
     <div class="k-felder">
-      ${felder.map((f) => html`<label class=${`k-feld${f.typ === 'lang' ? ' breit' : ''}${f.typ === 'check' ? ' check' : ''}`}>
+      ${felder.filter((f) => !f.zeigen || f.zeigen(w)).map((f) => html`<label class=${`k-feld${f.typ === 'lang' ? ' breit' : ''}${f.typ === 'check' ? ' check' : ''}`}>
         ${f.typ === 'check'
           ? html`<input type="checkbox" name=${f.name} checked=${!!w[f.name]} disabled=${nurLesen} onChange=${(e) => set(f.name, e.target.checked)} /> ${f.label}`
           : html`<span>${f.label}</span>
             ${f.typ === 'auswahl' || f.typ === 'dreifach'
               ? html`<select name=${f.name} value=${w[f.name] ?? ''} disabled=${nurLesen} onChange=${(e) => set(f.name, e.target.value)}>
-                  ${f.typ === 'auswahl' && !f.pflicht && html`<option value="">–</option>`}
+                  ${f.typ === 'auswahl' && (!f.pflicht ? html`<option value="">–</option>` : !w[f.name] && html`<option value="" disabled>bitte wählen</option>`)}
                   ${(f.typ === 'dreifach' ? [['', f.leer ?? 'wie vorgegeben'], ['true', 'ja'], ['false', 'nein']] : f.optionen).map(([v, t]) => html`<option value=${v}>${t}</option>`)}</select>`
               : f.typ === 'lang'
                 ? html`<textarea name=${f.name} value=${w[f.name]} disabled=${nurLesen} onInput=${(e) => set(f.name, e.target.value)}></textarea>`
@@ -121,12 +123,19 @@ export function belegFelder(gewerke, angebote = []) {
   ];
 }
 
-export function gewerkFelder() {
+export const STATUS_TEXT = { eingeplant: 'eingeplant', optional: 'optional / später', enthalten: 'enthalten in …' };
+
+/** gewerke/eigeneId: für „enthalten in …“ (alle anderen Gewerke). */
+export function gewerkFelder(gewerke = [], eigeneId = null) {
+  const andere = gewerke.filter((g) => g.id !== eigeneId).sort((a, b) => `${a.name}`.localeCompare(`${b.name}`, 'de'));
   return [
     { name: 'bereich', label: 'Bereich', typ: 'auswahl', pflicht: true, optionen: BEREICHE.map((b) => [b, b]) },
     { name: 'name', label: 'Name', typ: 'text', pflicht: true },
     { name: 'din276', label: 'DIN 276', typ: 'text' },
     { name: 'budget', label: 'Budget (€)', typ: 'zahl' },
+    { name: 'status', label: 'Status', typ: 'auswahl', pflicht: true, standard: 'eingeplant', optionen: Object.entries(STATUS_TEXT) },
+    { name: 'enthalten_in', label: 'enthalten in', typ: 'auswahl', pflicht: true, zeigen: (w) => w.status === 'enthalten',
+      optionen: andere.map((g) => [g.id, g.name]) },
     { name: 'eigenleistung', label: 'Eigenleistung (Budget nur Material)', typ: 'check' },
     { name: 'zur_verpflichtung', label: 'zählt zur Ausbauverpflichtung', typ: 'check' },
     { name: 'notiz', label: 'Quelle / Notiz', typ: 'lang' },

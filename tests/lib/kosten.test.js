@@ -198,3 +198,60 @@ describe('Stufen ergeben die Prognose', () => {
     expect(summe(h.stufen)).toBeCloseTo(h.prognose);
   });
 });
+
+describe('Status: optional / später und enthalten in …', () => {
+  const gewerke = [
+    G('holz', 'Rohbau', 50000),
+    G('fassade', 'Rohbau', 20000, { status: 'enthalten', enthalten_in: 'holz' }),
+    G('carport', 'Ausstattung', 12000, { status: 'optional' }),
+    G('bad', 'Ausbau', 30000),
+  ];
+  const angebote = [{ gewerk_id: 'carport', status: 'Angebot', betrag: 14000 }];
+  it('optional zählt nicht; enthalten gibt sein Budget an das Gewerk, in dem es steckt', () => {
+    const r = rechne({ gewerke, angebote, belege: [], einstellungen: E });
+    const holz = r.gewerke.find((g) => g.id === 'holz');
+    expect(holz.budget).toBe(70000);
+    expect(holz.prognose).toBe(70000);
+    expect(holz.enthaelt).toEqual([{ id: 'fassade', name: 'fassade', budget: 20000 }]);
+    expect(r.gesamt.prognose).toBe(100000);
+    expect(r.gesamt.gewerkeBudget).toBe(100000);
+    expect(r.gesamt.reserve).toBe(0);
+    expect(r.bereiche.find((b) => b.name === 'Rohbau').prognose).toBe(70000);
+    expect(r.bereiche.find((b) => b.name === 'Ausstattung')).toBeUndefined();
+  });
+  it('Angebot enthält die Fassade: Holzbau liegt im (gemeinsamen) Budget', () => {
+    const an = [{ gewerk_id: 'holz', status: 'beauftragt', betrag: 68000 }];
+    const r = rechne({ gewerke, angebote: an, belege: [], einstellungen: E });
+    const holz = r.gewerke.find((g) => g.id === 'holz');
+    expect(holz.prognose).toBe(68000);
+    expect(holz.ampel).toBe('gruen');
+  });
+  it('eigene Zeile: Summe und Anzahl der optionalen Gewerke (nach Prognose)', () => {
+    const r = rechne({ gewerke, angebote, belege: [], einstellungen: E });
+    expect(r.gesamt.optional).toEqual({ anzahl: 1, betrag: 14000 });
+  });
+  it('Gewerke tragen Status, aus-Flag und den Namen des enthaltenden Gewerks', () => {
+    const r = rechne({ gewerke, angebote, belege: [], einstellungen: E });
+    const by = Object.fromEntries(r.gewerke.map((g) => [g.id, g]));
+    expect(by.holz).toMatchObject({ status: 'eingeplant', aus: false });
+    expect(by.carport).toMatchObject({ status: 'optional', aus: true });
+    expect(by.fassade).toMatchObject({ status: 'enthalten', aus: true, enthaltenIn: 'holz', enthaltenInName: 'holz' });
+  });
+  it('ohne Status gilt eingeplant', () => {
+    const r = rechne({ gewerke: [G('a', 'Ausbau', 100)], angebote: [], belege: [], einstellungen: E });
+    expect(r.gewerke[0]).toMatchObject({ status: 'eingeplant', aus: false });
+    expect(r.gesamt.optional).toEqual({ anzahl: 0, betrag: 0 });
+  });
+  it('Hinweise: keine Budget-Hinweise für ausgeklammerte Gewerke, aber Warnung bei Belegen', () => {
+    const belege = [{ id: 'b1', gewerk_id: 'carport', betrag: 500, bezahlt_am: '2026-12-01', geprueft: true }];
+    const r = rechne({ gewerke, angebote, belege, einstellungen: E });
+    const h = hinweise(r, { angebote, belege }, '2026-12-06');
+    expect(h.filter((x) => x.gewerk_id === 'fassade')).toEqual([]);
+    expect(h.filter((x) => x.gewerk_id === 'carport').map((x) => x.art)).toEqual(['aus-belege']);
+    expect(h.find((x) => x.art === 'aus-belege').text).toMatch(/Carport|carport/);
+  });
+  it('Spartipps bekommen nur eingeplante Gewerke', () => {
+    const r = rechne({ gewerke, angebote, belege: [], einstellungen: E });
+    expect(spartippsAnfrage(r).gewerke.map((g) => g.id)).toEqual(['holz', 'bad']);
+  });
+});

@@ -51,11 +51,11 @@ export async function kostenArbeitsmappe({ gewerke = [], angebote = [], belege =
 
   const gz = new Map(r.gewerke.map((x) => [x.id, x]));
   blatt(wb, 'Budget', [['Bereich', 'bereich', 'text'], ['Gewerk', 'name', 'text'], ['DIN 276', 'din276'], ['Eigenleistung', 'eigen'],
-    ['zur Verpflichtung', 'verpfl'], ['Budget', 'budget', 'eur'],
+    ['Status', 'status', 'text'], ['zur Verpflichtung', 'verpfl'], ['Budget', 'budget', 'eur'],
     ['beauftragt', 'vergeben', 'eur'], ['Prognose', 'prognose', 'eur'], ['abgerechnet', 'ist', 'eur'], ['bezahlt', 'bezahlt', 'eur'],
     ['Abweichung', 'abw', 'eur'], ['davon Nachtrag', 'nachtrag', 'eur'], ['Ampel', 'ampel'], ['Quelle / Notiz', 'notiz', 'text']],
   g.map((x) => { const v = gz.get(x.id); return { bereich: x.bereich, name: x.name, din276: x.din276, eigen: x.eigenleistung ? 'ja' : '',
-    verpfl: x.zur_verpflichtung ? 'ja' : '', budget: v.budget, vergeben: v.vergeben, prognose: v.prognose,
+    status: v.status === 'enthalten' ? `enthalten in ${v.enthaltenInName ?? '?'}` : v.status, verpfl: x.zur_verpflichtung ? 'ja' : '', budget: v.budget, vergeben: v.vergeben, prognose: v.prognose,
     ist: v.ist, bezahlt: v.bezahlt, abw: v.abweichung, nachtrag: v.ueber.davonNachtrag, ampel: v.ampel, notiz: x.notiz }; }));
 
   blatt(wb, 'Angebote', [['Datum', 'datum', 'datum'], ['Firma', 'firma', 'text'], ['Gegenstand', 'gegenstand', 'text'], ['Gewerk', 'gewerk', 'text'],

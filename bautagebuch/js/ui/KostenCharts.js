@@ -98,16 +98,20 @@ export const gewerkRechts = (g) => (g.budget > 0 && g.abweichung <= 0.5 ? `${Mat
 
 /** Gewerke sortiert nach größter Überschreitung, mit Ampel-Balken und Nachtrag-Anteil. */
 export function GewerkeListe({ gewerke, onWahl }) {
+  // Ausgeklammerte (optional / enthalten) stehen unten, ohne Ampel.
   const sortiert = [...gewerke].filter((g) => g.budget || g.prognose || g.ist)
-    .sort((a, b) => b.abweichung - a.abweichung || b.prognose - a.prognose);
+    .sort((a, b) => a.aus - b.aus || b.abweichung - a.abweichung || b.prognose - a.prognose);
   if (!sortiert.length) return html`<p class="hinweis">Noch keine Gewerke.</p>`;
   return html`<div class="k-gewerke">
-    ${sortiert.map((g) => html`<button class="k-gewerk" data-gewerk=${g.id} onClick=${() => onWahl?.(g)}>
+    ${sortiert.map((g) => (g.aus ? html`<button class="k-gewerk aus" data-gewerk=${g.id} onClick=${() => onWahl?.(g)}>
+      <div class="k-zeilenkopf"><b>${g.name}</b><span class="k-chip">${g.status === 'optional' ? 'optional' : `in ${g.enthaltenInName ?? '…'} enthalten`}</span></div>
+      <div class="k-zahlen">${g.status === 'optional' ? `${formatEuro(g.prognose)} · zählt nicht mit` : 'zählt nicht mit'}</div>
+    </button>` : html`<button class="k-gewerk" data-gewerk=${g.id} onClick=${() => onWahl?.(g)}>
       <div class="k-zeilenkopf"><b>${g.name}</b><span class=${g.abweichung > 0.5 || g.ampel === 'rot' ? 'k-minus' : 'k-zahlen'}>${gewerkRechts(g)}</span></div>
       <${AmpelBalken} g=${g} />
       <div class="k-zahlen">${g.budget > 0 ? `${formatEuro(g.prognose)} von ${formatEuro(g.budget)}` : `${formatEuro(g.prognose)} ohne Budget`}
         ${g.ueber.davonNachtrag > 0.5 && html` · <span class="k-nachtrag">davon Nachtrag ${formatEuro(g.ueber.davonNachtrag)}</span>`}</div>
-    </button>`)}
+    </button>`))}
   </div>`;
 }
 

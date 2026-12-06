@@ -47,6 +47,8 @@ export const HILFE = [
     text: 'Jedes Gewerk hat einen Balken in Ampelfarbe: grün im Budget, gelb leicht darüber (bis 10 %), rot deutlich darüber. Die Grenzen stellst du unter Kosten-Einstellungen ein. Tippe auf ein Gewerk für Belege, Angebote und die Aufteilung; dort legst du auch neue an.' },
   { bereich: 'kosten', titel: 'Nachträge', stichworte: ['Nachtrag', 'Mehrkosten', 'Angebot'],
     text: 'Ein Angebot mit dem Status „Nachtrag offen“ oder „Nachtrag beauftragt“ ist eine Mehrleistung zum Auftrag. Belege dazu tragen das Abzeichen „Nachtrag“. Im Gewerk siehst du, welcher Teil einer Überschreitung aus Nachträgen kommt.' },
+  { bereich: 'kosten', titel: 'Optional oder in anderem Gewerk enthalten', stichworte: ['optional', 'später', 'enthalten', 'Status', 'doppelt'],
+    text: 'Unter „Gewerk bearbeiten“ → Status stellst du ein Gewerk auf „optional / später“ oder „in anderem Gewerk enthalten“, zum Beispiel die Fassade im Holzbau-Angebot. Optionale zählen dann nicht in Prognose und Gesamtsumme; bei „enthalten in …“ wandert das Budget in das gewählte Gewerk, damit nichts doppelt zählt. Beide stehen in der Liste unten. Optionale Gewerke siehst du oben in der eigenen Zeile „Optional / später“.' },
   { bereich: 'kosten', titel: 'Ausbauverpflichtung', stichworte: ['Verpflichtung', 'Ziel', 'Haken', 'prüfen'],
     text: 'Gewerke und Belege können zur Ausbauverpflichtung zählen. Der Haken am Gewerk gilt für alle seine Belege, ein Beleg kann ihn überschreiben. Unter „Ausbauverpflichtung“ siehst du den Stand und ordnest die Belege unter „Bitte prüfen“ mit Ja oder Nein zu.' },
   { bereich: 'kosten', titel: 'Zuschuss und Finanzierung', stichworte: ['Förderung', 'Zuschuss', 'Eigenmittel'],

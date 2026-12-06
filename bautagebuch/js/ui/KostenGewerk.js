@@ -18,14 +18,17 @@ export function GewerkBlatt({ g, ctx, onClose, onEintrag, onNeu, onBearbeiten })
   const be = neuSortiert(ctx.belege.filter((b) => b.gewerk_id === g.id));
   const an = neuSortiert(ctx.angebote.filter((a) => a.gewerk_id === g.id));
   const nt = nachtragIds(ctx.angebote);
-  const untertitel = [roh.bereich, roh.din276 && `DIN 276: ${roh.din276}`, roh.eigenleistung && 'Eigenleistung'].filter(Boolean).join(' · ');
+  const statusText = g.status === 'optional' ? 'optional / später' : g.status === 'enthalten' ? `in ${g.enthaltenInName ?? 'anderem Gewerk'} enthalten` : '';
+  const untertitel = [roh.bereich, roh.din276 && `DIN 276: ${roh.din276}`, roh.eigenleistung && 'Eigenleistung', statusText].filter(Boolean).join(' · ');
   const mehr = g.budget > 0 ? g.prognose - g.budget : g.prognose;
   return html`<${Blatt} titel=${roh.name} untertitel=${untertitel} onClose=${onClose}>
     <div class="k-gewerk-blatt">
+      ${g.aus && html`<p class="karte k-aus-hinweis">${statusText[0].toUpperCase() + statusText.slice(1)}: zählt nicht in Prognose und Gesamtsumme. Ändern unter „Gewerk bearbeiten“ → Status.</p>`}
       <p class=${`k-mehr ${mehr > 0.5 ? 'k-minus' : 'k-plus'}`}>
         ${mehr > 0.5 ? `+${formatEuro(mehr)}` : `${formatEuro(-mehr)} frei`}
         <small class="hinweis">${g.budget > 0 ? `Prognose ${formatEuro(g.prognose)} von ${formatEuro(g.budget)}` : 'ohne Budget'}</small></p>
       <${AmpelBalken} g=${g} />
+      ${g.enthaelt?.length > 0 && html`<p class="hinweis klein k-enthaelt">Budget enthält ${g.enthaelt.map((x) => `${x.name} (${formatEuro(x.budget)})`).join(', ')}.</p>`}
       ${g.ueber.gesamt > 0.5 && html`<p class="hinweis klein">Überschreitung: davon Nachtrag ${formatEuro(g.ueber.davonNachtrag)}, echte Überschreitung ${formatEuro(g.ueber.echt)}</p>`}
       <div class="k-drei k-gewerk-zahlen">
         <div data-zahl="angebot"><small>${g.vergeben > 0 ? 'Auftrag' : 'Angebot'}</small><b>${formatEuro(g.vergeben > 0 ? g.vergeben : g.angebote)}</b></div>

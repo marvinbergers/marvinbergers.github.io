@@ -13,8 +13,8 @@ const ARTEN = {
     start: (c) => ({ art: 'Rechnung', datum: c.heute, geprueft: true, zur_verpflichtung: null }), titel: (x) => x.firma || 'Beleg' },
   angebot: { tabelle: 'kosten_angebote', neu: 'Neues Angebot', felder: (c) => angebotFelder(c.gewerke), datei: true,
     start: (c) => ({ status: 'Angebot', datum: c.heute, geprueft: true }), titel: (x) => x.firma || 'Angebot' },
-  gewerk: { tabelle: 'kosten_gewerke', neu: 'Neues Gewerk', felder: () => gewerkFelder(),
-    start: () => ({ bereich: 'Ausbau', budget: 0 }), titel: (x) => x.name, vorSpeichern: (d) => ({ ...d, budget: d.budget ?? 0 }) },
+  gewerk: { tabelle: 'kosten_gewerke', neu: 'Neues Gewerk', felder: (c, x) => gewerkFelder(c.gewerke, x?.id),
+    start: () => ({ bereich: 'Ausbau', budget: 0, status: 'eingeplant' }), titel: (x) => x.name, vorSpeichern: (d) => ({ ...d, budget: d.budget ?? 0 }) },
   zuschuss: { tabelle: 'kosten_zuschuesse', neu: 'Neuer Zuschuss', felder: () => zuschussFelder(),
     start: (c) => ({ datum: c.heute }), titel: () => 'Zuschuss' },
 };
@@ -69,7 +69,7 @@ export function KostenFormBlatt({ ctx, art, eintrag = null, vorgabe = {}, fotoZu
           <button onClick=${() => setSchritt('formular')}>Ohne Foto</button>
         </div>`
       : html`<div class="k-form-blatt">
-          <${Formular} felder=${a.felder(ctx)} wert=${neu ? { ...a.start(ctx), ...vorgabe } : eintrag} nurLesen=${!darf}
+          <${Formular} felder=${a.felder(ctx, eintrag)} wert=${neu ? { ...a.start(ctx), ...vorgabe } : eintrag} nurLesen=${!darf}
             extra=${extra} onSave=${speichern(zu)} onCancel=${zu} ohneRueckfrage=${true}
             onDelete=${loeschbar ? () => setLoeschFrage(true) : null} />
           ${darf && !neu && (art === 'beleg' || art === 'angebot') && !eintrag.geprueft && html`<button data-pruefen onClick=${pruefen(zu)}>Als geprüft markieren</button>`}

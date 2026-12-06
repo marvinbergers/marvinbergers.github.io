@@ -461,3 +461,11 @@ a.pille.zurueck { color: var(--fg); }
 .h-eintrag[open] summary::after { transform: rotate(90deg); }
 .h-eintrag p { margin: 8px 0 0; line-height: 1.45; }
 .eingang-kopf .pille.importieren { width: 44px; padding: 0; justify-content: center; }
+
+/* Gewerk-Status: optional / enthalten */
+.k-optional { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.k-optional span { color: var(--muted); }
+.k-optional small { flex-basis: 100%; }
+.k-gewerk.aus { opacity: .72; }
+.k-gewerk.aus .k-zahlen { color: var(--muted); }
+.k-aus-hinweis { margin: 0 0 10px; font-size: 14px; }
