@@ -10,6 +10,7 @@ import { CategoryPicker } from './CategoryPicker.js';
 import { pickEtage } from '../lib/filter.js';
 import { ensureWand, wandTitel } from '../data/actions.js';
 import { sortByFrequency, countUsage } from '../lib/frequency.js';
+import { Bestaetigung } from './Bestaetigung.js';
 
 export function Inbox() {
   const api = useApi();
@@ -17,6 +18,9 @@ export function Inbox() {
   const [schritt, setSchritt] = useState(null); // null | 'stelle' | {stelle}
   const [meldung, setMeldung] = useState('');
   const [etageId, setEtageId] = useState(null);
+  const [auswahl, setAuswahl] = useState(false); // Auswahlmodus: Tipp setzt Haken statt das Foto zu öffnen
+  const [offen, setOffen] = useState(null); // Foto im Vollbild (Task 2)
+  const [loeschFrage, setLoeschFrage] = useState(false);
 
   const d = useLoad(async (quelle) => {
     const [fotos, etagen, gewerke, phasen, wartend] = await Promise.all([
@@ -70,19 +74,34 @@ export function Inbox() {
       <button onClick=${() => setSchritt(null)}>Abbrechen</button></div>`;
   }
 
+  const n = markiert.size;
+  const tipp = (id) => (auswahl ? toggle(id) : setOffen(id));
+  const auswahlUmschalten = () => { if (auswahl) setMarkiert(new Set()); setAuswahl(!auswahl); };
+  const loeschen = async () => {
+    setLoeschFrage(false);
+    for (const id of markiert) await api.softDelete('fotos', id);
+    setMarkiert(new Set()); d.reload();
+  };
+
   return html`<div>
-    <div class="zeile"><h2>Eingang</h2>
-      <button onClick=${async () => importieren(await pickFile({ kamera: false, mehrere: true }))}>Fotos importieren</button></div>
+    <div class="eingang-kopf"><h2>Eingang${fotos.length ? ` · ${fotos.length}` : ''}</h2><span class="flex1"></span>
+      <button class="pille importieren" onClick=${async () => importieren(await pickFile({ kamera: false, mehrere: true }))}>Importieren</button>
+      ${fotos.length > 0 && html`<button class="pille auswaehlen" aria-pressed=${auswahl} onClick=${auswahlUmschalten}>${auswahl ? 'Fertig' : 'Auswählen'}</button>`}</div>
     ${meldung && html`<p class="hinweis" role="status">${meldung}</p>`}
     ${d.data?.wartend > 0 && html`<p class="hinweis">${d.data.wartend} Foto(s) warten noch auf den Upload.</p>`}
     ${!d.loading && fotos.length === 0 && html`<p class="leer">Alles einsortiert.</p>`}
-    <div class="thumbs auswahl">
-      ${fotos.map((f) => html`<button class="thumb" data-foto=${f.id} aria-pressed=${markiert.has(f.id) ? 'true' : 'false'} onClick=${() => toggle(f.id)}>
+    <div class=${`eingang-raster${auswahl ? ' waehlend' : ''}`}>
+      ${fotos.map((f) => html`<button class="kachel" data-foto=${f.id} aria-pressed=${markiert.has(f.id) ? 'true' : 'false'} onClick=${() => tipp(f.id)}>
         <img src=${urls[f.key_vorschau] ?? ''} alt="" loading="lazy" />
         ${f.stelle_id && html`<span class="marke">Stelle ✓</span>`}${f.datum_geschaetzt && html`<span class="marke">Datum geschätzt</span>`}
       </button>`)}
     </div>
-    ${markiert.size > 0 && html`<button class="primaer gross schwebend" onClick=${() => setSchritt('stelle')}>Einsortieren (${markiert.size})</button>`}
+    ${auswahl && n > 0 && html`<div class="eingang-aktionen">
+      <button class="primaer einsortieren" onClick=${() => setSchritt('stelle')}>Einsortieren (${n})</button>
+      <button class="papierkorb" aria-label="In den Papierkorb" onClick=${() => setLoeschFrage(true)}>🗑</button>
+    </div>`}
+    ${loeschFrage && html`<${Bestaetigung} titel=${`${n} ${n === 1 ? 'Foto' : 'Fotos'} in den Papierkorb?`} text="90 Tage wiederherstellbar."
+      onAbbrechen=${() => setLoeschFrage(false)} onJa=${loeschen} />`}
   </div>`;
 }
 

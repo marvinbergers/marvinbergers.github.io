@@ -172,6 +172,7 @@ describe('Eingang: Wand wählen offline (Review Räume I3)', () => {
     } });
     const el = mount(html`<${ApiContext.Provider} value=${api}><${Inbox} /><//>`);
     await settle();
+    await click(el.querySelector('button.auswaehlen'));
     await click(el.querySelector('[data-foto="f1"]'));
     await click(byText(el, 'button', 'Einsortieren (1)')); await settle();
     const f = el.querySelector('.plan-inhalt');

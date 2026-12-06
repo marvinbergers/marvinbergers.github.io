@@ -52,6 +52,47 @@ describe('assignFotos', () => {
 });
 
 describe('Inbox', () => {
+  const oeffne = async (fotos) => {
+    const api = await apiMit(fotos);
+    const el = mount(html`<${ApiContext.Provider} value=${api}><${Inbox} /><//>`);
+    for (let i = 0; i < 4; i++) await flush();
+    return { api, el };
+  };
+  const drei = () => [{ id: 'f1', sha256: '1', tag: '2027-03-17' }, { id: 'f2', sha256: '2', tag: '2027-03-17' }, { id: 'f3', sha256: '3', tag: '2027-03-17' }];
+  it('Kopf zeigt die Zahl', async () => {
+    const { el } = await oeffne(drei().slice(0, 2));
+    expect(el.querySelector('h2').textContent.trim()).toBe('Eingang · 2');
+  });
+  it('ohne Auswahlmodus markiert ein Tipp nicht', async () => {
+    const { el } = await oeffne(drei());
+    await click(el.querySelector('[data-foto="f1"]'));
+    expect(el.querySelector('[data-foto="f1"]').getAttribute('aria-pressed')).toBe('false');
+    expect(el.querySelector('.eingang-aktionen')).toBeNull();
+  });
+  it('Fertig beendet den Auswahlmodus und leert die Auswahl', async () => {
+    const { el } = await oeffne(drei());
+    await click(el.querySelector('button.auswaehlen'));
+    await click(el.querySelector('[data-foto="f1"]'));
+    expect(el.querySelector('[data-foto="f1"]').getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('button.auswaehlen').textContent.trim()).toBe('Fertig');
+    await click(el.querySelector('button.auswaehlen'));
+    expect(el.querySelector('button.auswaehlen').textContent.trim()).toBe('Auswählen');
+    expect(el.querySelector('[data-foto="f1"]').getAttribute('aria-pressed')).toBe('false');
+    expect(el.querySelector('.eingang-aktionen')).toBeNull();
+  });
+  it('mehrere in den Papierkorb', async () => {
+    const { api, el } = await oeffne(drei());
+    await click(el.querySelector('button.auswaehlen'));
+    await click(el.querySelector('[data-foto="f1"]'));
+    await click(el.querySelector('[data-foto="f2"]'));
+    await click(el.querySelector('.eingang-aktionen .papierkorb'));
+    expect(el.querySelector('[role="alertdialog"]').getAttribute('aria-label')).toBe('2 Fotos in den Papierkorb?');
+    await click(el.querySelector('.bestaetigung button.gefahr'));
+    for (let i = 0; i < 4; i++) await flush();
+    expect((await api.list('fotos')).map((x) => x.id)).toEqual(['f3']);
+    expect(await api.listDeleted('fotos')).toHaveLength(2);
+    expect(el.querySelectorAll('[data-foto]')).toHaveLength(1);
+  });
   it('zeigt nur nicht einsortierte Fotos und sortiert mehrere auf einmal ein', async () => {
     const api = await apiMit([
       { id: 'f1', sha256: '1', tag: '2027-03-17' },
@@ -61,6 +102,7 @@ describe('Inbox', () => {
     const el = mount(html`<${ApiContext.Provider} value=${api}><${Inbox} /><//>`);
     for (let i = 0; i < 4; i++) await flush();
     expect(el.querySelectorAll('[data-foto]')).toHaveLength(2);
+    await click(el.querySelector('button.auswaehlen'));
     await click(el.querySelector('[data-foto="f1"]'));
     await click(el.querySelector('[data-foto="f2"]'));
     await click(byText(el, 'button', 'Einsortieren (2)'));
