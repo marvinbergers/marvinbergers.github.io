@@ -56,7 +56,8 @@ describe('Excel-Übernahme', () => {
     expect(d.namen).toEqual({ wir: 'Alpha', eltern: 'Beta' });
     expect(d.gewerke.map((g) => g.name)).toEqual(['Holzbau', 'Maler', 'Architekt']);
     expect(d.gewerke[1].eigenleistung).toBe(true);
-    expect(d.gewerke[0]).toMatchObject({ budget_wir: 20000, budget_eltern: 15000 });
+    expect(d.gewerke[0]).toMatchObject({ budget_wir: 20000, budget_eltern: 15000, budget: 35000 });
+    expect(d.gewerke[2].budget).toBe(7000);
     expect(d.einstellungen).toMatchObject({ budget_gesamt: 300000, topf_wir: 120000, topf_eltern: 150000, flaeche_eltern: 46, verpflichtung_eltern: 150000 });
     expect(d.angebote).toHaveLength(1);
     expect(d.belege).toHaveLength(2);
@@ -99,18 +100,32 @@ describe('Eintragen durch die Ablage', () => {
 });
 
 describe('Archiv-Excel', () => {
-  it('schreibt Übersicht, Budget, Angebote, Belege, Einstellungen', async () => {
+  it('schreibt Übersicht, Budget, Angebote, Belege, Einstellungen – ein Budget, ohne Parteien', async () => {
     const buf = await kostenArbeitsmappe({
-      gewerke: [{ id: 'g1', bereich: 'Rohbau', name: 'Holzbau', budget_wir: 1000, budget_eltern: 0, budget_gemeinsam: 0 }],
+      gewerke: [{ id: 'g1', bereich: 'Rohbau', name: 'Holzbau', budget: 1000, budget_wir: 7, zur_verpflichtung: true }],
       belege: [{ id: 'b1', gewerk_id: 'g1', partei: 'wir', betrag: 500, bezahlt_am: '2026-10-01', datum: '2026-09-30', firma: 'X' }],
-      einstellungen: [{ schluessel: 'budget_gesamt', wert: 2000 }, { schluessel: 'name_wir', wert: 'Alpha' }],
+      angebote: [{ id: 'a1', gewerk_id: 'g1', partei: 'wir', betrag: 900, status: 'beauftragt', firma: 'X' }],
+      einstellungen: [{ schluessel: 'budget_gesamt', wert: 2000 }, { schluessel: 'verpflichtung_eltern', wert: 1000 }],
+      zuschuesse: [{ id: 'z1', datum: '2026-11-01', betrag: 300, notiz: 'Rate' }],
       stand: new Date('2026-12-01T00:00:00Z'),
     });
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
-    expect(wb.worksheets.map((w) => w.name)).toEqual(['Übersicht', 'Budget', 'Angebote', 'Belege', 'Einstellungen']);
-    expect(wb.getWorksheet('Budget').getRow(1).getCell(5).value).toBe('Budget Alpha');
-    expect(wb.getWorksheet('Budget').getRow(2).getCell(12).value).toBe(500);
+    expect(wb.worksheets.map((w) => w.name)).toEqual(['Übersicht', 'Budget', 'Angebote', 'Belege', 'Zuschüsse', 'Einstellungen']);
+    const kopf = (n) => wb.getWorksheet(n).getRow(1).values.slice(1);
+    expect(kopf('Budget')).toContain('Budget');
+    expect(kopf('Budget')).toContain('zur Verpflichtung');
+    expect(kopf('Budget').join('|')).not.toMatch(/gemeinsam|Partei/);
+    expect(kopf('Belege').join('|')).not.toMatch(/Partei|bezahlt von/);
+    expect(kopf('Angebote').join('|')).not.toMatch(/Partei/);
+    const budget = wb.getWorksheet('Budget').getRow(2);
+    expect(budget.getCell(kopf('Budget').indexOf('Budget') + 1).value).toBe(1000);
+    expect(budget.getCell(kopf('Budget').indexOf('bezahlt') + 1).value).toBe(500);
     expect(wb.getWorksheet('Belege').getRow(2).getCell(2).value).toBe('X');
+    expect(wb.getWorksheet('Zuschüsse').getRow(2).getCell(2).value).toBe(300);
+    const texte = [];
+    wb.getWorksheet('Übersicht').eachRow((r) => texte.push(r.getCell(1).value));
+    expect(texte).not.toContain('Nach Topf');
+    expect(texte).toContain('Finanzierung');
   });
 });
 

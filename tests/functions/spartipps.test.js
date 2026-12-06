@@ -4,9 +4,7 @@ import { bereinige, nachricht, uebersetze } from '../../supabase/functions/spart
 describe('Spartipps-Logik', () => {
   const body = {
     gesamt: { budget: 300000, prognose: 320000.4, frei: -20000, bezahlt: 14000 },
-    toepfe: [{ key: 'wir', budget: 120000, prognose: 130000, name: 'Familie Geheim' }],
-    anteil_wir: 0.566,
-    gewerke: [{ id: 'uuid-1', name: 'Holzbau', bereich: 'Rohbau', budget_wir: 20000, prognose: 58000, firma: 'Geheim GmbH', notiz: 'Adresse X' }],
+    gewerke: [{ id: 'uuid-1', name: 'Holzbau', bereich: 'Rohbau', budget: 20000, prognose: 58000, firma: 'Geheim GmbH', notiz: 'Adresse X', partei: 'Familie Geheim' }],
   };
   it('lässt nur erlaubte Felder durch und ersetzt IDs', () => {
     const r = bereinige(body);
@@ -17,6 +15,10 @@ describe('Spartipps-Logik', () => {
     expect(n).not.toContain('uuid-1');
     expect(n).toContain('"kurz":"G1"');
     expect(r.z.gesamt.prognose).toBe(320000);
+    expect(r.z.gewerke[0].budget).toBe(20000);
+    expect(r.z.toepfe).toBeUndefined();
+    expect(n).not.toContain('budget_wir');
+    expect(n).not.toContain('partei');
   });
   it('lehnt leere oder zu große Anfragen ab', () => {
     expect(bereinige({}).ok).toBe(false);
@@ -26,7 +28,8 @@ describe('Spartipps-Logik', () => {
     const t = uebersetze({ tipps: [
       { titel: 'Vergleichsangebot', begruendung: 'x', gewerk: 'G1', partei: 'gemeinsam', ersparnis: 8000 },
       { titel: 'Unbekannt', begruendung: 'y', gewerk: 'G9', partei: 'nachbar', ersparnis: -5 }] }, { G1: 'uuid-1' });
-    expect(t[0]).toMatchObject({ gewerk_id: 'uuid-1', ersparnis: 8000 });
-    expect(t[1]).toMatchObject({ gewerk_id: null, partei: 'gemeinsam', ersparnis: 0 });
+    expect(t[0]).toEqual({ titel: 'Vergleichsangebot', begruendung: 'x', gewerk_id: 'uuid-1', ersparnis: 8000 });
+    expect(t[1]).toMatchObject({ gewerk_id: null, ersparnis: 0 });
+    expect(t[1].partei).toBeUndefined();
   });
 });

@@ -48,38 +48,41 @@ function demoTagebuch(heute) {
 
 /** Erfundene Kostenzahlen für die Vorschau. */
 function demoKosten() {
-  const g = (id, bereich, name, w, e, gem, extra = {}) => ({ id, bereich, name, budget_wir: w, budget_eltern: e, budget_gemeinsam: gem, ...extra });
-  const E = { name_wir: 'Wir', name_eltern: 'Eltern', budget_gesamt: 300000, topf_wir: 120000, topf_eltern: 150000, topf_erwerb: 6000,
-    flaeche_wir: 60, flaeche_eltern: 46, ampel_gelb: 1, ampel_rot: 1.1, verpflichtung_eltern: 150000 };
+  const g = (id, bereich, name, budget, extra = {}) => ({ id, bereich, name, budget, zur_verpflichtung: false, ...extra });
+  const E = { name_eltern: 'Eltern', budget_gesamt: 300000, ampel_gelb: 1, ampel_rot: 1.1, verpflichtung_eltern: 150000,
+    zuschuss_moeglich: 30000, verpflichtung_pruefen: ['kb4'] };
   return {
     erlaubte_nutzer: [{ email: 'demo@example.org', kosten: 'bearbeiten' }],
     kosten_einstellungen: Object.entries(E).map(([schluessel, wert]) => ({ schluessel, wert })),
     kosten_gewerke: [
-      g('k1', 'Rohbau', 'Erdarbeiten', 6000, 6000, 0, { din276: '310' }),
-      g('k2', 'Rohbau', 'Holzbau', 20000, 15000, 0, { din276: '330' }),
-      g('k3', 'Rohbau', 'Dach', 6000, 4000, 0, { din276: '360' }),
-      g('k4', 'Ausbau', 'Fenster', 20000, 14000, 0, { din276: '330' }),
-      g('k5', 'Ausbau', 'Trockenbau', 10000, 12000, 0, { din276: '340' }),
-      g('k6', 'Ausbau', 'Maler', 0, 0, 0, { din276: '340', eigenleistung: true }),
-      g('k7', 'Ausbau', 'Bad', 0, 25000, 0, { din276: '410' }),
-      g('k8', 'Technik', 'Wärmepumpe', 0, 0, 35000, { din276: '420' }),
-      g('k9', 'Technik', 'Elektro', 3000, 3000, 0, { din276: '440', eigenleistung: true }),
-      g('k10', 'Ausstattung', 'Küche', 25000, 0, 0, { din276: '610' }),
-      g('k11', 'Nebenkosten', 'Architekt', 0, 0, 7000, { din276: '730' }),
-      g('k12', 'Nebenkosten', 'Statik', 0, 0, 6000, { din276: '740' }),
-      g('k13', 'Erwerb', 'Notar und Grundbuch', 0, 0, 5500, { din276: '120' }),
+      g('k1', 'Rohbau', 'Erdarbeiten', 12000, { din276: '310' }),
+      g('k2', 'Rohbau', 'Holzbau', 35000, { din276: '330' }),
+      g('k3', 'Rohbau', 'Dach', 10000, { din276: '360' }),
+      g('k4', 'Ausbau', 'Fenster', 34000, { din276: '330' }),
+      g('k5', 'Ausbau', 'Trockenbau', 22000, { zur_verpflichtung: true, din276: '340' }),
+      g('k6', 'Ausbau', 'Maler', 0, { din276: '340', eigenleistung: true }),
+      g('k7', 'Ausbau', 'Bad', 25000, { zur_verpflichtung: true, din276: '410' }),
+      g('k8', 'Technik', 'Wärmepumpe', 35000, { din276: '420' }),
+      g('k9', 'Technik', 'Elektro', 6000, { din276: '440', eigenleistung: true }),
+      g('k10', 'Ausstattung', 'Küche', 25000, { din276: '610' }),
+      g('k11', 'Nebenkosten', 'Architekt', 7000, { din276: '730' }),
+      g('k12', 'Nebenkosten', 'Statik', 6000, { din276: '740' }),
+      g('k13', 'Erwerb', 'Notar und Grundbuch', 5500, { din276: '120' }),
     ],
     kosten_angebote: [
-      { datum: '2026-07-31', firma: 'Holzbau Beispiel', gegenstand: 'Wände, Decken, Fassade', gewerk_id: 'k2', partei: 'gemeinsam', betrag: 58000, status: 'Angebot', geprueft: true },
-      { datum: '2026-06-28', firma: 'Statik Beispiel', gegenstand: 'Tragwerksplanung', gewerk_id: 'k12', partei: 'gemeinsam', betrag: 5900, status: 'beauftragt', geprueft: true },
-      { datum: '2026-11-20', firma: 'Fenster Beispiel', gegenstand: 'Fenster und Haustür', gewerk_id: 'k4', partei: 'gemeinsam', betrag: 36500, status: 'Angebot', geprueft: false },
+      { datum: '2026-07-31', firma: 'Holzbau Beispiel', gegenstand: 'Wände, Decken, Fassade', gewerk_id: 'k2', betrag: 58000, status: 'Angebot', geprueft: true },
+      { datum: '2026-06-28', firma: 'Statik Beispiel', gegenstand: 'Tragwerksplanung', gewerk_id: 'k12', betrag: 5900, status: 'beauftragt', geprueft: true },
+      { id: 'ka-nachtrag', datum: '2026-11-10', firma: 'Statik Beispiel', gegenstand: 'Zusatzstatik Gaube', gewerk_id: 'k12', betrag: 900, status: 'Nachtrag beauftragt', geprueft: true },
+      { datum: '2026-11-20', firma: 'Fenster Beispiel', gegenstand: 'Fenster und Haustür', gewerk_id: 'k4', betrag: 36500, status: 'Angebot', geprueft: false },
     ],
+    kosten_zuschuesse: [{ id: 'kz1', datum: '2026-11-30', betrag: 10000, notiz: 'Erste Rate' }],
     kosten_belege: [
-      { datum: '2026-08-11', firma: 'Architekt Beispiel', art: 'Abschlag', gegenstand: 'Entwurf', gewerk_id: 'k11', partei: 'gemeinsam', betrag: 5300, bezahlt_von: 'wir', bezahlt_am: '2026-08-20', geprueft: true },
-      { datum: '2026-10-03', firma: 'Architekt Beispiel', art: 'Schlussrechnung', gegenstand: 'Bauantrag', gewerk_id: 'k11', partei: 'gemeinsam', betrag: 2900, bezahlt_von: 'wir', bezahlt_am: '2026-10-10', geprueft: true },
-      { datum: '2026-10-15', firma: 'Statik Beispiel', art: 'Rechnung', gegenstand: 'Konzept Tragwerk', gewerk_id: 'k12', partei: 'gemeinsam', betrag: 1800, bezahlt_von: 'wir', bezahlt_am: '2026-10-25', geprueft: true, foerderfaehig: true },
-      { datum: '2026-11-15', firma: 'Notar Beispiel', art: 'Rechnung', gegenstand: 'Beurkundung', gewerk_id: 'k13', partei: 'gemeinsam', betrag: 4100, bezahlt_von: 'wir', bezahlt_am: '2026-11-22', geprueft: true },
-      { datum: '2026-11-28', firma: 'Statik Beispiel', art: 'Rechnung', gegenstand: 'Genehmigungsstatik', gewerk_id: 'k12', partei: 'gemeinsam', betrag: 2400, bezahlt_von: 'wir', faellig_am: '2026-12-12', skonto_bis: '2026-12-05', betrag_skonto: 2352, geprueft: false },
+      { id: 'kb1', datum: '2026-08-11', firma: 'Architekt Beispiel', art: 'Abschlag', gegenstand: 'Entwurf', gewerk_id: 'k11', betrag: 5300, bezahlt_am: '2026-08-20', geprueft: true },
+      { id: 'kb2', datum: '2026-10-03', firma: 'Architekt Beispiel', art: 'Schlussrechnung', gegenstand: 'Bauantrag', gewerk_id: 'k11', betrag: 2900, bezahlt_am: '2026-10-10', geprueft: true },
+      { id: 'kb3', datum: '2026-10-15', firma: 'Statik Beispiel', art: 'Rechnung', gegenstand: 'Konzept Tragwerk', gewerk_id: 'k12', betrag: 1800, bezahlt_am: '2026-10-25', geprueft: true, foerderfaehig: true },
+      { id: 'kb4', datum: '2026-11-15', firma: 'Notar Beispiel', art: 'Rechnung', gegenstand: 'Beurkundung', gewerk_id: 'k13', betrag: 4100, bezahlt_am: '2026-11-22', geprueft: true },
+      { id: 'kb6', datum: '2026-11-25', firma: 'Trockenbau Beispiel', art: 'Abschlag', gegenstand: 'Ständerwerk Anbau', gewerk_id: 'k5', betrag: 6000, bezahlt_am: '2026-11-30', geprueft: true },
+      { id: 'kb5', datum: '2026-11-28', firma: 'Statik Beispiel', art: 'Rechnung', gegenstand: 'Genehmigungsstatik', gewerk_id: 'k12', betrag: 2400, angebot_id: 'ka-nachtrag', faellig_am: '2026-12-12', skonto_bis: '2026-12-05', betrag_skonto: 2352, geprueft: false },
     ],
   };
 }

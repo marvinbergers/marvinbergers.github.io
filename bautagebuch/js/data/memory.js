@@ -48,13 +48,13 @@ export function createMemoryApi({ queue, me = { id: 'u1', email: 'demo@example.o
     // Vorschau: feste Beispieltipps statt Claude-Aufruf.
     async spartipps() {
       const g = t('kosten_gewerke').filter((x) => !x.geloescht_am);
-      const tipp = (name, titel, begruendung, ersparnis, partei = 'gemeinsam') => {
+      const tipp = (name, titel, begruendung, ersparnis) => {
         const x = g.find((y) => y.name === name);
-        return x ? { titel, begruendung, gewerk_id: x.id, partei, ersparnis } : null;
+        return x ? { titel, begruendung, gewerk_id: x.id, ersparnis } : null;
       };
       const tipps = [
         tipp('Maler', 'Malerarbeiten selbst machen', 'Vorschau-Beispiel: Eigenleistung spart den Lohnanteil.', 2000),
-        tipp('Küche', 'Küche später kaufen', 'Vorschau-Beispiel: zeitlich schieben entlastet den Topf jetzt.', 5000, 'wir'),
+        tipp('Küche', 'Küche später kaufen', 'Vorschau-Beispiel: zeitlich schieben entlastet das Budget jetzt.', 5000),
       ].filter(Boolean);
       return api.insert('kosten_spartipps', { tipps, modell: 'vorschau' });
     },

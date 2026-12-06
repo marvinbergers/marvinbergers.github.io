@@ -27,6 +27,9 @@ function tabelle(blatt, pflicht) {
 }
 
 /** Baukosten.xlsx → { namen, einstellungen, gewerke, angebote, belege } (noch ohne Datenbank). */
+// Die alte Datei hatte drei Budgetspalten je Partei; die App rechnet nur noch mit der Summe (budget).
+const budgets = (wir, eltern, gemeinsam) => ({ budget_wir: wir, budget_eltern: eltern, budget_gemeinsam: gemeinsam, budget: wir + eltern + gemeinsam });
+
 export async function leseBaukosten(bytes) {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(bytes);
@@ -40,7 +43,7 @@ export async function leseBaukosten(bytes) {
   const gewerke = budget.zeilen.filter((z) => BEREICHE.includes(`${z.Bereich}`.trim()) && `${z.Gewerk ?? ''}`.trim()).map((z, i) => ({
     bereich: `${z.Bereich}`.trim(), name: `${z.Gewerk}`.trim(), din276: z['DIN 276'] != null ? `${z['DIN 276']}` : null,
     eigenleistung: jaNein(z.Eigenleistung),
-    budget_wir: zahl(z[parteiSpalten[0]]) ?? 0, budget_eltern: zahl(z[parteiSpalten[1]]) ?? 0, budget_gemeinsam: zahl(z['Budget gemeinsam']) ?? 0,
+    ...budgets(zahl(z[parteiSpalten[0]]) ?? 0, zahl(z[parteiSpalten[1]]) ?? 0, zahl(z['Budget gemeinsam']) ?? 0),
     notiz: z['Quelle / Notiz'] ? `${z['Quelle / Notiz']}` : null, sortierung: i + 1,
     extern_id: `xlsx:gewerk:${`${z.Bereich}`.trim()}|${`${z.Gewerk}`.trim()}`.toLowerCase(),
   }));

@@ -92,7 +92,8 @@ describe('Archiv in der App (ein Monat als ZIP)', () => {
 describe('Export Kosten', () => {
   it('schreibt Kosten/Baukosten.xlsx und Belege, löscht alte Belege aus dem Papierkorb', async () => {
     const { tables, db, storage } = quelle();
-    tables.kosten_gewerke = [{ id: 'k1', bereich: 'Rohbau', name: 'Holzbau', budget_wir: 1000 }];
+    tables.kosten_gewerke = [{ id: 'k1', bereich: 'Rohbau', name: 'Holzbau', budget: 1000 }];
+    tables.kosten_zuschuesse = [{ id: 'z1', betrag: 300 }, { id: 'z2', betrag: 1, geloescht_am: new Date(jetzt - 100 * TAG).toISOString() }];
     tables.kosten_belege = [
       { id: 'b1', gewerk_id: 'k1', partei: 'wir', betrag: 100, datum: '2027-03-01', firma: 'Holz/GmbH', dokument_key: 'belege/2027/x-re.pdf', dokument_name: 're.pdf' },
       { id: 'b2', betrag: 5, dokument_key: 'belege/2027/alt.pdf', geloescht_am: new Date(jetzt - 100 * TAG).toISOString() },
@@ -103,5 +104,6 @@ describe('Export Kosten', () => {
     expect(r.belegeGeladen).toBe(1);
     expect(storage.delete).toHaveBeenCalledWith('belege/2027/alt.pdf');
     expect(tables.kosten_belege.map((b) => b.id)).toEqual(['b1']);
+    expect(tables.kosten_zuschuesse.map((b) => b.id)).toEqual(['z1']);
   });
 });

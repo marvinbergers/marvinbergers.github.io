@@ -1,18 +1,23 @@
 import { describe, it, expect } from 'vitest';
-import { rechne, umlage, anteilWir, belegBetrag, hinweise, abfluss, simuliere, budgetAenderungen, einstellungen } from '../../bautagebuch/js/lib/kosten.js';
+import * as K from '../../bautagebuch/js/lib/kosten.js';
+import { rechne, belegBetrag, hinweise, abfluss, simuliere, budgetAenderungen, einstellungen, spartippsAnfrage } from '../../bautagebuch/js/lib/kosten.js';
 
-const E = [
-  ['budget_gesamt', 100000], ['topf_wir', 50000], ['topf_eltern', 40000], ['topf_erwerb', 5000],
-  ['flaeche_wir', 60], ['flaeche_eltern', 40], ['name_wir', 'A'], ['name_eltern', 'B'],
-].map(([schluessel, wert]) => ({ schluessel, wert }));
-const G = (id, bereich, w = 0, e = 0, gem = 0, extra = {}) => ({ id, name: id, bereich, budget_wir: w, budget_eltern: e, budget_gemeinsam: gem, ...extra });
+const E = [['budget_gesamt', 100000], ['name_eltern', 'B']].map(([schluessel, wert]) => ({ schluessel, wert }));
+const G = (id, bereich, budget = 0, extra = {}) => ({ id, name: id, bereich, budget, ...extra });
 
 describe('Grundlagen', () => {
-  it('Umlage nach Fläche', () => {
-    const a = anteilWir(einstellungen(E));
-    expect(a).toBeCloseTo(0.6);
-    expect(umlage(1000, 'gemeinsam', a)).toEqual({ wir: 600, eltern: 400 });
-    expect(umlage(1000, 'wir', a)).toEqual({ wir: 1000, eltern: 0 });
+  it('keine Parteien mehr in der Rechnung', () => {
+    expect(K.SEITEN).toBeUndefined();
+    expect(K.anteilWir).toBeUndefined();
+    expect(K.umlage).toBeUndefined();
+  });
+  it('Standardwerte, Prüfliste bleibt Liste', () => {
+    const e = einstellungen([]);
+    expect(e).toMatchObject({ budget_gesamt: 0, ampel_gelb: 1, ampel_rot: 1.1, verpflichtung_eltern: 0, name_eltern: 'Eltern', zuschuss_moeglich: 0, verpflichtung_pruefen: [] });
+    expect(einstellungen([{ schluessel: 'verpflichtung_pruefen', wert: ['b1', 'b2'] }]).verpflichtung_pruefen).toEqual(['b1', 'b2']);
+    expect(einstellungen([{ schluessel: 'verpflichtung_pruefen', wert: '["b3"]' }]).verpflichtung_pruefen).toEqual(['b3']);
+    expect(einstellungen([{ schluessel: 'verpflichtung_pruefen', wert: 'kaputt' }]).verpflichtung_pruefen).toEqual([]);
+    expect(einstellungen([{ schluessel: 'zuschuss_moeglich', wert: '30000' }]).zuschuss_moeglich).toBe(30000);
   });
   it('Gutschrift negativ, Skonto nur bei rechtzeitiger Zahlung', () => {
     expect(belegBetrag({ betrag: 100, art: 'Gutschrift' })).toBe(-100);
@@ -24,74 +29,119 @@ describe('Grundlagen', () => {
 
 describe('Prognose je Gewerk', () => {
   it('Budget, sonst Angebot, sonst Auftrag; mindestens Ist; Vergleichsangebote zählen nicht', () => {
-    const g = [G('holz', 'Rohbau', 0, 0, 40000)];
+    const g = [G('holz', 'Rohbau', 40000)];
     let r = rechne({ gewerke: g, einstellungen: E });
-    expect(r.gewerke[0].prognose).toBeCloseTo(40000);
+    expect(r.gewerke[0].prognose).toBe(40000);
     r = rechne({ gewerke: g, einstellungen: E, angebote: [
-      { gewerk_id: 'holz', partei: 'gemeinsam', betrag: 75000, status: 'Angebot' },
-      { gewerk_id: 'holz', partei: 'gemeinsam', betrag: 60000, status: 'Vergleichsangebot' }] });
-    expect(r.gewerke[0].prognose).toBeCloseTo(75000);
+      { gewerk_id: 'holz', betrag: 75000, status: 'Angebot' },
+      { gewerk_id: 'holz', betrag: 60000, status: 'Vergleichsangebot' }] });
+    expect(r.gewerke[0].prognose).toBe(75000);
     expect(r.gewerke[0].ampel).toBe('rot');
     r = rechne({ gewerke: g, einstellungen: E, angebote: [
-      { gewerk_id: 'holz', partei: 'gemeinsam', betrag: 75000, status: 'Angebot' },
-      { gewerk_id: 'holz', partei: 'gemeinsam', betrag: 38000, status: 'beauftragt' },
-      { gewerk_id: 'holz', partei: 'gemeinsam', betrag: 1000, status: 'Nachtrag offen' }],
-      belege: [{ gewerk_id: 'holz', partei: 'gemeinsam', betrag: 10000, bezahlt_am: '2026-11-01', geprueft: true }] });
+      { gewerk_id: 'holz', betrag: 75000, status: 'Angebot' },
+      { gewerk_id: 'holz', betrag: 38000, status: 'beauftragt' },
+      { gewerk_id: 'holz', betrag: 1000, status: 'Nachtrag offen' }],
+      belege: [{ gewerk_id: 'holz', betrag: 10000, bezahlt_am: '2026-11-01', geprueft: true }] });
     const h = r.gewerke[0];
-    expect(h.prognose).toBeCloseTo(39000);
-    expect(h.stufen.bezahlt).toBeCloseTo(10000);
-    expect(h.stufen.beauftragt).toBeCloseTo(28000);
-    expect(h.stufen.geplant).toBeCloseTo(1000);
-    expect(h.stufen.frei).toBeCloseTo(1000);
+    expect(h.prognose).toBe(39000);
+    expect(h.stufen).toEqual({ bezahlt: 10000, beauftragt: 28000, geplant: 1000, frei: 1000 });
     expect(h.ampel).toBe('gruen');
-    r = rechne({ gewerke: g, einstellungen: E, belege: [{ gewerk_id: 'holz', partei: 'wir', betrag: 50000 }] });
-    expect(r.gewerke[0].prognose).toBeCloseTo(50000 + 40000 * 0.4); // Ist wir übersteigt Budgetanteil wir
+    r = rechne({ gewerke: g, einstellungen: E, belege: [{ gewerk_id: 'holz', betrag: 50000 }] });
+    expect(r.gewerke[0].prognose).toBe(50000);
+  });
+  it('Ampel ohne Budget: rot bei Prognose, sonst neutral', () => {
+    const r = rechne({ gewerke: [G('a', 'Ausbau'), G('b', 'Ausbau')], einstellungen: E, belege: [{ gewerk_id: 'a', betrag: 10 }] });
+    expect(r.gewerke.map((g) => g.ampel)).toEqual(['rot', 'neutral']);
+  });
+  it('Nachträge getrennt: Überschreitung = davon Nachtrag + echt', () => {
+    const g = [G('x', 'Ausbau', 10000)];
+    const r = rechne({ gewerke: g, einstellungen: E, angebote: [
+      { gewerk_id: 'x', betrag: 11000, status: 'beauftragt' },
+      { gewerk_id: 'x', betrag: 1500, status: 'Nachtrag beauftragt' },
+      { gewerk_id: 'x', betrag: 500, status: 'Nachtrag offen' }] });
+    const x = r.gewerke[0];
+    expect(x.prognose).toBe(13000);
+    expect(x.nachtrag).toBe(2000);
+    expect(x.ueber).toEqual({ gesamt: 3000, davonNachtrag: 2000, echt: 1000 });
+  });
+  it('Nachtrag größer als Überschreitung: alles davon Nachtrag, nichts echt', () => {
+    const r = rechne({ gewerke: [G('x', 'Ausbau', 10000)], einstellungen: E, angebote: [
+      { gewerk_id: 'x', betrag: 8000, status: 'beauftragt' },
+      { gewerk_id: 'x', betrag: 3000, status: 'Nachtrag offen' }] });
+    expect(r.gewerke[0].ueber).toEqual({ gesamt: 1000, davonNachtrag: 1000, echt: 0 });
+    const s = rechne({ gewerke: [G('y', 'Ausbau', 10000)], einstellungen: E, angebote: [{ gewerk_id: 'y', betrag: 2000, status: 'Nachtrag offen' }] });
+    expect(s.gewerke[0].ueber).toEqual({ gesamt: 0, davonNachtrag: 0, echt: 0 });
   });
 });
 
-describe('Töpfe, Bereiche, Gesamt', () => {
-  const gewerke = [G('kueche', 'Ausstattung', 30000), G('bad', 'Ausbau', 0, 28000), G('wp', 'Technik', 0, 0, 40000), G('notar', 'Erwerb', 0, 0, 5700)];
-  it('Topf je Seite inkl. Anteil gemeinsam, Erwerb getrennt, Reserve als Rest', () => {
+describe('Bereiche, Gesamt, Finanzierung', () => {
+  const gewerke = [G('kueche', 'Ausstattung', 30000), G('bad', 'Ausbau', 28000), G('wp', 'Technik', 40000), G('notar', 'Erwerb', 5700)];
+  it('Gesamt mit Offen und Reserve, keine Töpfe', () => {
     const r = rechne({ gewerke, einstellungen: E });
-    const t = Object.fromEntries(r.toepfe.map((x) => [x.key, x]));
-    expect(t.wir.prognose).toBeCloseTo(30000 + 24000);
-    expect(t.wir.stufen.frei).toBeCloseTo(50000 - 54000);
-    expect(t.wir.name).toBe('A');
-    expect(t.eltern.prognose).toBeCloseTo(28000 + 16000);
-    expect(t.erwerb.prognose).toBeCloseTo(5700);
-    expect(t.reserve.budget).toBe(5000);
-    expect(r.gesamt.prognose).toBeCloseTo(103700);
-    expect(r.gesamt.frei).toBeCloseTo(-3700);
+    expect(r.toepfe).toBeUndefined();
+    expect(r.gesamt).toMatchObject({ budget: 100000, gewerkeBudget: 103700, prognose: 103700, offen: -3700, reserve: -3700, ampel: 'gelb' });
     expect(r.bereiche.map((b) => b.name)).toEqual(['Ausbau', 'Technik', 'Ausstattung', 'Erwerb']);
   });
-  it('Verpflichtung und Steuer', () => {
+  it('Finanzierung: Zuschuss deckt das Fehlende, höchstens den noch möglichen Rest', () => {
+    const e = [...E, { schluessel: 'zuschuss_moeglich', wert: 5000 }];
+    let r = rechne({ gewerke, einstellungen: e, zuschuesse: [{ betrag: 2000 }] });
+    expect(r.finanzierung).toEqual({ eigen: 100000, moeglich: 5000, erhalten: 2000, deckt: 3000 });
+    r = rechne({ gewerke, einstellungen: e, zuschuesse: [{ betrag: 4000 }] });
+    expect(r.finanzierung.deckt).toBe(1000);
+    r = rechne({ gewerke: [G('a', 'Ausbau', 1000)], einstellungen: e });
+    expect(r.finanzierung.deckt).toBe(0);
+  });
+  it('Steuer', () => {
     const belege = [
-      { gewerk_id: 'bad', partei: 'eltern', betrag: 1000, bezahlt_am: '2026-11-01', bezahlt_von: 'wir', lohnanteil: 300 },
-      { gewerk_id: 'wp', partei: 'gemeinsam', betrag: 2500, bezahlt_am: '2026-11-01', bezahlt_von: 'eltern', foerderfaehig: true },
-      { gewerk_id: 'notar', partei: 'eltern', betrag: 900, bezahlt_am: '2026-11-01', bezahlt_von: 'wir' }, // Erwerb zählt nicht zur Ausbauverpflichtung
-    ];
-    const r = rechne({ gewerke, belege, einstellungen: [...E, { schluessel: 'verpflichtung_eltern', wert: 10000 }] });
-    expect(r.verpflichtung.vonUns).toBe(1000);
-    expect(r.verpflichtung.selbst).toBe(2500);
-    expect(r.verpflichtung.erfuellt).toBeCloseTo(0.1);
-    expect(r.steuer).toEqual({ lohn: 300, lohnBestand: 0, foerder: 2500 });
+      { gewerk_id: 'bad', betrag: 1000, bezahlt_am: '2026-11-01', lohnanteil: 300 },
+      { gewerk_id: 'wp', betrag: 2500, bezahlt_am: '2026-11-01', foerderfaehig: true }];
+    expect(rechne({ gewerke, belege, einstellungen: E }).steuer).toEqual({ lohn: 300, lohnBestand: 0, foerder: 2500 });
+  });
+});
+
+describe('Ausbauverpflichtung', () => {
+  const gewerke = [G('bad', 'Ausbau', 0, { zur_verpflichtung: true }), G('kueche', 'Ausstattung', 0)];
+  const e = [...E, { schluessel: 'verpflichtung_eltern', wert: 10000 }, { schluessel: 'verpflichtung_pruefen', wert: ['b4'] }];
+  it('Beleg-Haken überschreibt das Gewerk, null folgt ihm, nur bezahlte zählen', () => {
+    const belege = [
+      { id: 'b1', gewerk_id: 'bad', betrag: 1000, bezahlt_am: '2026-11-01', zur_verpflichtung: null },
+      { id: 'b2', gewerk_id: 'bad', betrag: 400, bezahlt_am: '2026-11-01', zur_verpflichtung: false },
+      { id: 'b3', gewerk_id: 'kueche', betrag: 2000, bezahlt_am: '2026-11-01', zur_verpflichtung: true },
+      { id: 'b4', gewerk_id: 'kueche', betrag: 700, bezahlt_am: '2026-11-01', zur_verpflichtung: null },
+      { id: 'b5', gewerk_id: 'bad', betrag: 900, zur_verpflichtung: true }];
+    const v = rechne({ gewerke, belege, einstellungen: e }).verpflichtung;
+    expect(v.ziel).toBe(10000);
+    expect(v.erfuellt).toBe(3000);
+    expect(v.anteil).toBeCloseTo(0.3);
+    expect(v.pruefen.map((b) => b.id)).toEqual(['b4']);
+  });
+  it('entschiedene Belege fallen aus der Prüfliste', () => {
+    const belege = [{ id: 'b4', gewerk_id: 'kueche', betrag: 700, bezahlt_am: '2026-11-01', zur_verpflichtung: true }];
+    expect(rechne({ gewerke, belege, einstellungen: e }).verpflichtung.pruefen).toEqual([]);
   });
 });
 
 describe('Hinweise', () => {
   it('über Budget, Vergleichsangebot, Skonto, fällig, beweglich, Material, ungeprüft', () => {
-    const gewerke = [G('holz', 'Rohbau', 10000), G('kueche', 'Ausstattung', 30000), G('maler', 'Ausbau', 0, 0, 0, { eigenleistung: true })];
-    const angebote = [{ gewerk_id: 'holz', partei: 'wir', betrag: 20000, status: 'Angebot', geprueft: true }];
+    const gewerke = [G('holz', 'Rohbau', 10000), G('kueche', 'Ausstattung', 30000), G('maler', 'Ausbau', 0, { eigenleistung: true })];
+    const angebote = [{ gewerk_id: 'holz', betrag: 20000, status: 'Angebot', geprueft: true }];
     const belege = [
-      { id: 'b1', firma: 'X', betrag: 1000, betrag_skonto: 970, skonto_bis: '2026-12-05', faellig_am: '2026-12-20', gewerk_id: 'holz', partei: 'wir' },
-      { id: 'b2', firma: 'Y', betrag: 500, faellig_am: '2026-11-20', gewerk_id: 'holz', partei: 'wir', geprueft: true },
-    ];
+      { id: 'b1', firma: 'X', betrag: 1000, betrag_skonto: 970, skonto_bis: '2026-12-05', faellig_am: '2026-12-20', gewerk_id: 'holz' },
+      { id: 'b2', firma: 'Y', betrag: 500, faellig_am: '2026-11-20', gewerk_id: 'holz', geprueft: true }];
     const r = rechne({ gewerke, angebote, belege, einstellungen: E });
     const h = hinweise(r, { angebote, belege }, '2026-12-01');
-    const arten = h.map((x) => x.art);
-    expect(arten).toEqual(expect.arrayContaining(['ueber', 'vergleich', 'skonto', 'faellig', 'beweglich', 'material', 'ungeprueft']));
-    expect(h[0].art).toBe('faellig'); // überfällig zuerst
+    expect(h.map((x) => x.art)).toEqual(expect.arrayContaining(['ueber', 'vergleich', 'skonto', 'faellig', 'beweglich', 'material', 'ungeprueft']));
+    expect(h.map((x) => x.art)).not.toContain('topf');
+    expect(h[0].art).toBe('faellig');
     expect(h.find((x) => x.art === 'skonto').text).toContain('30 €');
+  });
+  it('Gesamt über Budget nennt den möglichen Zuschuss; Prüfliste wird Hinweis', () => {
+    const e = [...E, { schluessel: 'zuschuss_moeglich', wert: 5000 }, { schluessel: 'verpflichtung_pruefen', wert: ['b1', 'b2'] }];
+    const belege = [{ id: 'b1', gewerk_id: 'a', betrag: 1, geprueft: true }, { id: 'b2', gewerk_id: 'a', betrag: 1, geprueft: true }];
+    const r = rechne({ gewerke: [G('a', 'Ausbau', 102000)], belege, einstellungen: e });
+    const h = hinweise(r, { belege }, '2026-12-01');
+    expect(h.find((x) => x.art === 'gesamt').text).toContain('Zuschuss könnte bis 2.000 € decken');
+    expect(h.find((x) => x.art === 'verpflichtung').text).toBe('2 Belege prüfen: zählen sie zur Ausbauverpflichtung?');
   });
 });
 
@@ -108,33 +158,39 @@ describe('Abfluss', () => {
 describe('Was-wäre-wenn', () => {
   const gewerke = [G('kueche', 'Ausstattung', 30000), G('holz', 'Rohbau', 10000)];
   it('verschiebt Budget und ändert die Originale nicht', () => {
-    const s = simuliere(gewerke, { verschiebungen: [{ von: { gewerk_id: 'kueche', partei: 'wir' }, nach: { gewerk_id: 'holz', partei: 'wir' }, betrag: 5000 }] });
-    expect(s.gewerke.find((g) => g.id === 'kueche').budget_wir).toBe(25000);
-    expect(s.gewerke.find((g) => g.id === 'holz').budget_wir).toBe(15000);
-    expect(gewerke[0].budget_wir).toBe(30000);
-    expect(budgetAenderungen(gewerke, s.gewerke)).toEqual([
-      { id: 'kueche', patch: { budget_wir: 25000 } }, { id: 'holz', patch: { budget_wir: 15000 } }]);
+    const s = simuliere(gewerke, { verschiebungen: [{ von: 'kueche', nach: 'holz', betrag: 5000 }] });
+    expect(s.gewerke.find((g) => g.id === 'kueche').budget).toBe(25000);
+    expect(s.gewerke.find((g) => g.id === 'holz').budget).toBe(15000);
+    expect(gewerke[0].budget).toBe(30000);
+    expect(budgetAenderungen(gewerke, s.gewerke)).toEqual([{ id: 'kueche', patch: { budget: 25000 } }, { id: 'holz', patch: { budget: 15000 } }]);
   });
   it('Tipp senkt Budget; bei Angebot auch die Prognose – ohne Doppelabzug', () => {
-    const angebote = [{ gewerk_id: 'holz', partei: 'wir', betrag: 20000, status: 'Angebot' }];
-    const s = simuliere(gewerke, { tipps: [{ gewerk_id: 'holz', partei: 'wir', betrag: 3000 }, { gewerk_id: 'kueche', partei: 'wir', betrag: 4000 }] });
+    const angebote = [{ gewerk_id: 'holz', betrag: 20000, status: 'Angebot' }];
+    const s = simuliere(gewerke, { tipps: [{ gewerk_id: 'holz', betrag: 3000 }, { gewerk_id: 'kueche', betrag: 4000 }] });
     const r = rechne({ gewerke: s.gewerke, angebote, einstellungen: E, abzuege: s.abzuege });
     expect(r.gewerke.find((g) => g.id === 'holz').prognose).toBe(17000);
     expect(r.gewerke.find((g) => g.id === 'kueche').prognose).toBe(26000);
+  });
+  it('Spartipps-Anfrage ohne Parteien', () => {
+    const q = spartippsAnfrage(rechne({ gewerke, einstellungen: E }));
+    expect(q.toepfe).toBeUndefined();
+    expect(q.anteil_wir).toBeUndefined();
+    expect(q.gewerke[0]).toMatchObject({ id: 'kueche', budget: 30000 });
+    expect(q.gewerke[0].budget_wir).toBeUndefined();
   });
 });
 
 describe('Stufen ergeben die Prognose', () => {
   it('auch mit Spartipp auf einen Auftrag und mit offener Gutschrift', () => {
     const gewerke = [G('x', 'Ausbau', 10000)];
-    const angebote = [{ gewerk_id: 'x', partei: 'wir', betrag: 10000, status: 'beauftragt' }];
-    const s = simuliere(gewerke, { tipps: [{ gewerk_id: 'x', partei: 'wir', betrag: 2000 }] });
+    const angebote = [{ gewerk_id: 'x', betrag: 10000, status: 'beauftragt' }];
+    const s = simuliere(gewerke, { tipps: [{ gewerk_id: 'x', betrag: 2000 }] });
     const g = rechne({ gewerke: s.gewerke, angebote, einstellungen: E, abzuege: s.abzuege }).gewerke[0];
     const summe = (st) => st.bezahlt + st.beauftragt + st.geplant;
     expect(g.prognose).toBe(8000);
     expect(summe(g.stufen)).toBe(8000);
     const h = rechne({ gewerke, angebote, einstellungen: E, belege: [
-      { gewerk_id: 'x', partei: 'wir', betrag: 5000, bezahlt_am: '2026-11-01' }, { gewerk_id: 'x', partei: 'wir', betrag: 1000, art: 'Gutschrift' }] }).gewerke[0];
+      { gewerk_id: 'x', betrag: 5000, bezahlt_am: '2026-11-01' }, { gewerk_id: 'x', betrag: 1000, art: 'Gutschrift' }] }).gewerke[0];
     expect(summe(h.stufen)).toBeCloseTo(h.prognose);
   });
 });
