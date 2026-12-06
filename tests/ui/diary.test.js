@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mount, html, flush, click, byText, type } from './helpers.js';
 import { DayEntry } from '../../bautagebuch/js/ui/DayEntry.js';
-import { Diary } from '../../bautagebuch/js/ui/Diary.js';
+import { Diary, TagebuchView } from '../../bautagebuch/js/ui/Diary.js';
 import { ApiContext } from '../../bautagebuch/js/data/api.js';
 import { createMemoryApi } from '../../bautagebuch/js/data/memory.js';
 
@@ -87,5 +87,60 @@ describe('Diary', () => {
     const el = mount(html`<${ApiContext.Provider} value=${api}><${Diary} /><//>`); await settle();
     const tage = [...el.querySelectorAll('[data-tag]')].map((x) => x.dataset.tag);
     expect(tage).toEqual(['2027-03-20', '2027-03-17']);
+  });
+});
+
+describe('Diary Übersicht', () => {
+  const seed = () => ({
+    gewerke: [{ id: 'g1', name: 'Elektro' }],
+    tage: [{ id: 't1', datum: '2027-03-17', wetter: { text: 'Regen' } }],
+    tag_abschnitte: [{ tag_id: 't1', typ: 'probleme', text: 'Rohr undicht', gewerk_id: 'g1' }],
+    anwesenheit: [{ tag_id: 't1', person_id: 'pa', stunden: 8 }, { tag_id: 't1', firma_id: 'f1', stunden: null }],
+    fotos: [{ sha256: '1', tag: '2027-03-15' }],
+  });
+  const zeige = async (api) => { const el = mount(html`<${ApiContext.Provider} value=${api}><${Diary} heute="2027-03-17" /><//>`); await settle(); return el; };
+  it('Wochenleiste zeigt Punkt an Tagen mit Eintrag', async () => {
+    const el = await zeige(apiMit(seed()));
+    const tage = [...el.querySelectorAll('.wochentag')];
+    expect(tage.map((t) => t.dataset.datum)).toEqual(['2027-03-15', '2027-03-16', '2027-03-17', '2027-03-18', '2027-03-19', '2027-03-20', '2027-03-21']);
+    expect(el.querySelector('[data-datum="2027-03-17"]').classList.contains('heute')).toBe(true);
+    expect(el.querySelector('[data-datum="2027-03-17"]').classList.contains('hat')).toBe(true);
+    expect(el.querySelector('[data-datum="2027-03-15"]').classList.contains('hat')).toBe(true);
+    expect(el.querySelector('[data-datum="2027-03-16"]').classList.contains('hat')).toBe(false);
+  });
+  it('Wischen und Pfeile wechseln die Woche', async () => {
+    const el = await zeige(apiMit(seed()));
+    const leiste = el.querySelector('.wochenleiste');
+    leiste.dispatchEvent(new MouseEvent('pointerdown', { clientX: 300, clientY: 10, bubbles: true }));
+    leiste.dispatchEvent(new MouseEvent('pointerup', { clientX: 200, clientY: 12, bubbles: true }));
+    await flush();
+    expect(el.querySelector('.wochentag').dataset.datum).toBe('2027-03-22');
+    await click(el.querySelector('button[aria-label="Vorige Woche"]'));
+    await click(el.querySelector('button[aria-label="Vorige Woche"]'));
+    expect(el.querySelector('.wochentag').dataset.datum).toBe('2027-03-08');
+  });
+  it('Karte zeigt Leute, Stunden, Gewerk und Problem; Monatspille', async () => {
+    const el = await zeige(apiMit(seed()));
+    const k = el.querySelector('.tag-karte[data-tag="2027-03-17"]');
+    expect(k.textContent).toContain('2 · 8 h');
+    expect(k.textContent).toContain('Elektro');
+    expect(k.querySelector('.abz.problem')).toBeTruthy();
+    expect(k.textContent).toContain('Rohr undicht');
+    expect(el.querySelector('h1').textContent).toBe('Tagebuch');
+    expect([...el.querySelectorAll('select.monat option')].map((o) => o.textContent)).toContain('März 2027');
+    expect(el.querySelector('[data-monat="2027-03"] h3').textContent).toBe('März 2027');
+  });
+  it('Stunden-Zeile führt zur Unterseite', async () => {
+    const el = await zeige(apiMit(seed()));
+    const z = el.querySelector('a.listenzeile[href="#/tagebuch?stunden"]');
+    expect(z.textContent).toContain('Stunden (Eigenleistung)');
+    location.hash = '#/tagebuch?stunden';
+    document.body.innerHTML = '';
+    const s = mount(html`<${ApiContext.Provider} value=${apiMit(seed())}><${TagebuchView} /><//>`); await settle();
+    expect(s.textContent).toContain('Nach Person');
+    expect(s.textContent).toContain('Person A');
+    expect(s.textContent).toContain('8 h');
+    expect(s.querySelector('a.zurueck[href="#/tagebuch"]')).toBeTruthy();
+    location.hash = '';
   });
 });

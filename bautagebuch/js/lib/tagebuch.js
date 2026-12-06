@@ -59,3 +59,6 @@ export function nachMonat(karten) {
   }
   return gruppen;
 }
+
+const KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+export const wochentagKurz = (datum) => KURZ[(alsDatum(datum).getUTCDay() + 6) % 7];

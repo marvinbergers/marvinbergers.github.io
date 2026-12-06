@@ -1,4 +1,6 @@
 // Beispieldaten für die Vorschau ohne Server. Rein erfunden, keine echten Hausdaten.
+import { berlinDate } from '../lib/days.js';
+import { plusTage } from '../lib/tagebuch.js';
 export function demoSeed() {
   return {
     gewerke: [
@@ -16,9 +18,31 @@ export function demoSeed() {
       { id: 'r-flu', etage_id: 'e1', name: 'Flur', ecken: [{ id: 'a', x: 2, y: 46 }, { id: 'b', x: 38, y: 46 }, { id: 'c', x: 38, y: 97 }, { id: 'd', x: 2, y: 97 }] },
       { id: 'r-woh', etage_id: 'e1', name: 'Wohnen', ecken: [{ id: 'a', x: 38, y: 46 }, { id: 'b', x: 98, y: 46 }, { id: 'c', x: 98, y: 97 }, { id: 'd', x: 38, y: 97 }] },
     ],
-    personen: [{ name: 'Person A', ist_nutzer: true, nutzer_id: 'u1' }, { name: 'Person B', ist_nutzer: true }],
-    firmen: [{ name: 'Elektro Muster GmbH', gewerk_id: 'g1' }],
+    personen: [{ id: 'pa', name: 'Person A', ist_nutzer: true, nutzer_id: 'u1' }, { id: 'pb', name: 'Person B', ist_nutzer: true }],
+    firmen: [{ id: 'fm', name: 'Elektro Muster GmbH', gewerk_id: 'g1' }],
+    ...demoTagebuch(berlinDate(new Date())),
     ...demoKosten(),
+  };
+}
+
+/** Ein paar erfundene Tagebuch-Tage rund um heute. */
+function demoTagebuch(heute) {
+  const t = (id, n, wetter) => ({ id, datum: plusTage(heute, n), wetter: { text: wetter }, wetter_manuell: false });
+  return {
+    tage: [t('t1', 0, 'Bedeckt, 4–9 °C'), t('t2', -2, 'Regen, 3–7 °C'), t('t3', -6, 'Sonnig, 1–8 °C'), t('t4', -30, 'Nebel, 0–5 °C')],
+    tag_abschnitte: [
+      { tag_id: 't1', typ: 'arbeiten', text: 'Leitungen im Bad gezogen, Dosen gesetzt.', gewerk_id: 'g1', erstellt_von: 'u1' },
+      { tag_id: 't1', typ: 'lieferungen', text: 'Gipskarton für das OG geliefert.', gewerk_id: 'g3', erstellt_von: 'u1' },
+      { tag_id: 't2', typ: 'probleme', text: 'Abfluss in der Küche sitzt 10 cm zu weit links – mit Installateur abgesprochen, wird versetzt.', gewerk_id: 'g2', erstellt_von: 'u1' },
+      { tag_id: 't2', typ: 'arbeiten', text: 'Vorwand im Bad gestellt.', gewerk_id: 'g2', erstellt_von: 'u1' },
+      { tag_id: 't3', typ: 'arbeiten', text: 'Wände im Flur gespachtelt.', gewerk_id: 'g5', erstellt_von: 'u1' },
+      { tag_id: 't4', typ: 'arbeiten', text: 'Bodenplatte betoniert.', gewerk_id: 'g4', erstellt_von: 'u1' },
+    ],
+    anwesenheit: [
+      { tag_id: 't1', person_id: 'pa', stunden: 8, gewerk_id: 'g1' }, { tag_id: 't1', firma_id: 'fm', stunden: 6, gewerk_id: 'g1' },
+      { tag_id: 't2', person_id: 'pa', stunden: 4, gewerk_id: 'g2' }, { tag_id: 't2', person_id: 'pb', stunden: 4 },
+      { tag_id: 't3', person_id: 'pb', stunden: 8, gewerk_id: 'g5' },
+    ],
   };
 }
 

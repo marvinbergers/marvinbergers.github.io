@@ -1,49 +1,105 @@
-// Tagebuch-Übersicht: Tage mit Inhalt oder Fotos, neueste zuerst. Dazu die freiwillige Stunden-Auswertung.
+// Tagebuch-Übersicht: Wochenleiste, eine Karte je Tag (nach Monat), Stunden-Auswertung als Unterseite.
 import { html } from '../vendor/htm.js';
+import { useState, useRef } from '../vendor/preact.js';
 import { useApi } from '../data/api.js';
-import { useLoad } from './hooks.js';
-import { berlinDate, formatTag } from '../lib/days.js';
+import { useLoad, useUrls } from './hooks.js';
+import { berlinDate } from '../lib/days.js';
 import { weatherText } from '../lib/weather.js';
 import { summarizeHours, hoursLabel } from '../lib/hours.js';
+import { tagesKarten, nachMonat, wocheVon, verschiebeWoche, wochentagKurz, monatTitel } from '../lib/tagebuch.js';
+import { Seitenkopf } from './Seitenkopf.js';
 import { DayEntry } from './DayEntry.js';
 
-export function Diary() {
+const ladeAlles = (quelle) => Promise.all(['tage', 'tag_abschnitte', 'anwesenheit', 'fotos', 'personen', 'gewerke'].map((t) => quelle.list(t)))
+  .then(([tage, abschnitte, anwesenheit, fotos, personen, gewerke]) => ({ tage, abschnitte, anwesenheit, fotos, personen, gewerke }));
+
+export function Diary({ heute = berlinDate(new Date()) }) {
   const api = useApi();
+  const [montag, setMontag] = useState(() => wocheVon(heute)[0]);
+  const wisch = useRef(null);
   const d = useLoad(async (quelle) => {
-    const [tage, abschnitte, anwesenheit, fotos, personen, gewerke] = await Promise.all([
-      quelle.list('tage'), quelle.list('tag_abschnitte'), quelle.list('anwesenheit'), quelle.list('fotos'), quelle.list('personen'), quelle.list('gewerke'),
-    ]);
-    const tagVon = new Map(tage.map((t) => [t.id, t]));
-    const zeilen = new Map();
-    const zeile = (datum) => { if (!zeilen.has(datum)) zeilen.set(datum, { datum, texte: [], fotos: 0, tag: null }); return zeilen.get(datum); };
-    for (const a of abschnitte) { const t = tagVon.get(a.tag_id); if (t) { const z = zeile(t.datum); z.texte.push(a.text); z.tag = t; } }
-    for (const a of anwesenheit) { const t = tagVon.get(a.tag_id); if (t) zeile(t.datum).tag = t; }
-    for (const f of fotos) zeile(f.tag).fotos++;
-    for (const z of zeilen.values()) z.tag ??= tage.find((t) => t.datum === z.datum) ?? null;
-    return { zeilen: [...zeilen.values()].sort((a, b) => b.datum.localeCompare(a.datum)), stunden: summarizeHours(anwesenheit, tage, personen, gewerke) };
+    const x = await ladeAlles(quelle);
+    return { karten: tagesKarten(x), stunden: summarizeHours(x.anwesenheit, x.tage, x.personen, x.gewerke) };
   });
+  const karten = d.data?.karten ?? [];
+  const urls = useUrls(api, karten.flatMap((k) => k.fotos.slice(0, 3).map((f) => f.key_vorschau)));
+  const gruppen = nachMonat(karten);
+  const woche = wocheVon(montag);
+  const mitInhalt = new Set(karten.map((k) => k.datum));
+  const monat = woche[3].slice(0, 7);
+  const monate = [...new Set([monat, heute.slice(0, 7), ...gruppen.map((g) => g.monat)])].sort().reverse();
+  const springe = (m) => {
+    setMontag(wocheVon(`${m}-01`)[0]);
+    document.querySelector(`[data-monat="${m}"]`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  };
   const s = d.data?.stunden;
-  return html`<div>
-    <div class="zeile"><h2>Tagebuch</h2><a class="btn primaer" href=${`#/tagebuch?datum=${berlinDate(new Date())}`}>Heute</a></div>
-    ${d.data?.zeilen.length === 0 && html`<p class="leer">Noch keine Einträge.</p>`}
-    ${d.data?.zeilen.map((z) => html`<a class="karte tag-zeile" data-tag=${z.datum} href=${`#/tagebuch?datum=${z.datum}`}>
-      <b>${formatTag(z.datum)}</b> <span class="hinweis">${weatherText(z.tag?.wetter)}</span>
-      ${z.texte[0] && html`<div class="vorschau-text">${z.texte[0]}</div>`}
-      ${z.fotos > 0 && html`<div class="hinweis">📷 ${z.fotos}</div>`}
-    </a>`)}
-    ${s && s.erfassteTage > 0 && html`<section class="karte"><h3>Stunden (Eigenleistung)</h3>
-      <p class="hinweis">${hoursLabel(s.erfassteTage, s.tageGesamt)}</p>
-      <table class="tabelle"><tbody>${s.proPerson.map((p) => html`<tr><td>${p.name}</td><td>${p.stunden} h</td></tr>`)}</tbody></table>
-      <details><summary>Nach Monat und Gewerk</summary>
-        <table class="tabelle"><tbody>${s.proMonat.map((m) => html`<tr><td>${m.monat}</td><td>${m.stunden} h</td></tr>`)}</tbody></table>
-        <table class="tabelle"><tbody>${s.proGewerk.map((g) => html`<tr><td>${g.gewerk}</td><td>${g.stunden} h</td></tr>`)}</tbody></table>
-      </details></section>`}
+
+  return html`<div class="tagebuch">
+    <${Seitenkopf} titel="Tagebuch">
+      <select class="pille monat" aria-label="Monat" value=${monat} onChange=${(e) => springe(e.target.value)}>
+        ${monate.map((m) => html`<option value=${m}>${monatTitel(m)}</option>`)}
+      </select>
+    <//>
+    <div class="wochenleiste karte" onPointerDown=${(e) => { wisch.current = { x: e.clientX, y: e.clientY }; }}
+      onPointerUp=${(e) => {
+        const w = wisch.current; wisch.current = null; if (!w) return;
+        const dx = e.clientX - w.x;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - w.y)) setMontag(verschiebeWoche(montag, dx < 0 ? 1 : -1));
+      }} onPointerCancel=${() => { wisch.current = null; }}>
+      <button class="woche-pfeil" aria-label="Vorige Woche" onClick=${() => setMontag(verschiebeWoche(montag, -1))}>‹</button>
+      ${woche.map((t) => html`<a class=${`wochentag${t === heute ? ' heute' : ''}${mitInhalt.has(t) ? ' hat' : ''}`} data-datum=${t}
+        href=${`#/tagebuch?datum=${t}`} draggable=${false}><small>${wochentagKurz(t)}</small><b>${Number(t.slice(8))}</b></a>`)}
+      <button class="woche-pfeil" aria-label="Nächste Woche" onClick=${() => setMontag(verschiebeWoche(montag, 1))}>›</button>
+    </div>
+    ${d.data && karten.length === 0 && html`<p class="leer">Noch keine Einträge.</p>`}
+    ${gruppen.map((g) => html`<section class="monatsgruppe" data-monat=${g.monat}><h3>${g.titel}</h3>
+      ${g.karten.map((k) => html`<${TagKarte} k=${k} urls=${urls} />`)}
+    </section>`)}
+    ${s && s.erfassteTage > 0 && html`<a class="karte listenzeile" href="#/tagebuch?stunden">
+      <span class="flex1"><b>Stunden (Eigenleistung)</b><small class="hinweis">${hoursLabel(s.erfassteTage, s.tageGesamt)}</small></span><span aria-hidden="true">›</span></a>`}
   </div>`;
 }
 
-/** Route #/tagebuch bzw. #/tagebuch?datum=YYYY-MM-DD */
+function TagKarte({ k, urls }) {
+  const wetter = weatherText(k.tag?.wetter);
+  return html`<a class="karte tag-karte" data-tag=${k.datum} href=${`#/tagebuch?datum=${k.datum}`}>
+    <div class="tag-datum"><b>${Number(k.datum.slice(8))}</b><small>${wochentagKurz(k.datum)}</small></div>
+    <div class="tag-inhalt">
+      ${wetter && html`<div class="hinweis tag-wetter">${wetter}</div>`}
+      ${k.texte.length > 0 && html`<div class="vorschau-text">${k.texte.join(' · ')}</div>`}
+      ${k.fotos.length > 0 && html`<div class="tag-fotos">${k.fotos.slice(0, 3).map((f) => html`<img src=${urls[f.key_vorschau] ?? ''} alt="" loading="lazy" />`)}
+        ${k.fotos.length > 3 && html`<span class="mehr">+${k.fotos.length - 3}</span>`}</div>`}
+      <div class="abzeichen">
+        ${k.leute > 0 && html`<span class="abz">👷 ${k.leute}${k.stunden > 0 ? ` · ${k.stunden} h` : ''}</span>`}
+        ${k.gewerke.map((g) => html`<span class="abz">${g}</span>`)}
+        ${k.problem && html`<span class="abz problem">Problem</span>`}
+      </div>
+    </div>
+  </a>`;
+}
+
+function StundenSeite() {
+  const d = useLoad(async (quelle) => {
+    const x = await ladeAlles(quelle);
+    return summarizeHours(x.anwesenheit, x.tage, x.personen, x.gewerke);
+  });
+  const s = d.data;
+  const tabelle = (zeilen) => html`<table class="tabelle"><tbody>${zeilen.map(([n, h]) => html`<tr><td>${n}</td><td>${h} h</td></tr>`)}</tbody></table>`;
+  return html`<div>
+    <div class="seitenkopf"><a class="pille zurueck" href="#/tagebuch">‹ Tagebuch</a></div>
+    <h1>Stunden (Eigenleistung)</h1>
+    ${s && html`<p class="hinweis">${hoursLabel(s.erfassteTage, s.tageGesamt)}</p>
+      <section class="karte"><h3>Nach Person</h3>${tabelle(s.proPerson.map((p) => [p.name, p.stunden]))}</section>
+      <section class="karte"><h3>Nach Monat</h3>${tabelle(s.proMonat.map((m) => [m.monat ? monatTitel(m.monat) : '–', m.stunden]))}</section>
+      <section class="karte"><h3>Nach Gewerk</h3>${tabelle(s.proGewerk.map((g) => [g.gewerk, g.stunden]))}</section>`}
+  </div>`;
+}
+
+/** Route #/tagebuch, #/tagebuch?datum=YYYY-MM-DD bzw. #/tagebuch?stunden */
 export function TagebuchView() {
-  const datum = new URLSearchParams((location.hash.split('?')[1]) ?? '').get('datum');
+  const p = new URLSearchParams((location.hash.split('?')[1]) ?? '');
+  if (p.has('stunden')) return html`<${StundenSeite} />`;
+  const datum = p.get('datum');
   if (datum && /^\d{4}-\d{2}-\d{2}$/.test(datum)) {
     return html`<${DayEntry} key=${datum} datum=${datum} kopf=${html`<a href="#/tagebuch">‹ Alle Tage</a>`} />`;
   }
