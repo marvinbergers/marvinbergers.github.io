@@ -80,6 +80,15 @@ describe('Inbox', () => {
     expect(el.querySelector('[data-foto="f1"]').getAttribute('aria-pressed')).toBe('false');
     expect(el.querySelector('.eingang-aktionen')).toBeNull();
   });
+  it('Tipp öffnet das Foto groß, Einsortieren startet die Wandwahl', async () => {
+    const { el } = await oeffne(drei());
+    await click(el.querySelector('[data-foto="f1"]'));
+    expect(el.querySelector('.vollbild')).toBeTruthy();
+    await click(byText(el, '.vollbild button', 'Einsortieren'));
+    for (let i = 0; i < 3; i++) await flush();
+    expect(el.querySelector('.vollbild')).toBeNull();
+    expect(el.querySelector('.plan-inhalt')).toBeTruthy();
+  });
   it('mehrere in den Papierkorb', async () => {
     const { api, el } = await oeffne(drei());
     await click(el.querySelector('button.auswaehlen'));

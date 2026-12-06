@@ -11,6 +11,7 @@ import { pickEtage } from '../lib/filter.js';
 import { ensureWand, wandTitel } from '../data/actions.js';
 import { sortByFrequency, countUsage } from '../lib/frequency.js';
 import { Bestaetigung } from './Bestaetigung.js';
+import { EingangVollbild } from './EingangVollbild.js';
 
 export function Inbox() {
   const api = useApi();
@@ -102,6 +103,9 @@ export function Inbox() {
     </div>`}
     ${loeschFrage && html`<${Bestaetigung} titel=${`${n} ${n === 1 ? 'Foto' : 'Fotos'} in den Papierkorb?`} text="90 Tage wiederherstellbar."
       onAbbrechen=${() => setLoeschFrage(false)} onJa=${loeschen} />`}
+    ${offen && html`<${EingangVollbild} fotos=${fotos} startId=${offen} onClose=${() => setOffen(null)}
+      onEinsortieren=${(foto) => { setOffen(null); setMarkiert(new Set([foto.id])); setSchritt('stelle'); }}
+      onLoeschen=${async (foto) => { await api.softDelete('fotos', foto.id); d.reload(); }} />`}
   </div>`;
 }
 

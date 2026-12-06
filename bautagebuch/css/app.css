@@ -285,3 +285,13 @@ button.gefahr { background: var(--warn); color: #fff; border-color: var(--warn);
 .eingang-aktionen { position: fixed; left: 12px; right: 12px; bottom: calc(58px + 22px + env(safe-area-inset-bottom)); z-index: 12; display: flex; gap: 8px; }
 .eingang-aktionen .einsortieren { flex: 1; min-height: 48px; border-radius: 999px; box-shadow: 0 4px 14px #0003; }
 .eingang-aktionen .papierkorb { width: 52px; min-height: 48px; padding: 0; border-radius: 999px; background: var(--card); box-shadow: 0 4px 14px #0002; }
+.vollbild { position: fixed; inset: 0; z-index: 36; background: #111; color: #fff; display: flex; flex-direction: column; }
+.vollbild-kopf { display: flex; align-items: center; gap: 10px; padding: max(12px, env(safe-area-inset-top)) 14px 8px; }
+.vollbild-kopf .schliessen { background: #2a2a2a; color: #fff; border: 0; border-radius: 999px; width: 40px; padding: 0; }
+.vollbild-kopf .zaehler { flex: 1; text-align: center; font-weight: 600; }
+.vollbild-kopf .zeit { opacity: .75; font-size: 14px; min-width: 40px; text-align: right; }
+.vollbild-bild { flex: 1; min-height: 0; width: 100%; object-fit: contain; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.wischhinweis { margin: 6px 0 0; text-align: center; font-size: 13px; opacity: .6; }
+.vollbild-knoepfe { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); }
+.vollbild-knoepfe button { width: 100%; min-height: 48px; border-radius: 999px; }
+.vollbild-knoepfe .papierkorb { background: #2a2a2a; color: #fff; border: 0; }
