@@ -96,6 +96,9 @@ describe('Papierkorb: Kosten', () => {
     await click(el.querySelector('[data-restore="kosten_zuschuesse:kz"]'));
     await settle();
     expect((await api.list('kosten_zuschuesse')).map((x) => x.id)).toEqual(['kz']);
+  });
+});
+
 describe('Papierkorb-Kopf', () => {
   it('Zurück führt auf die Einstellungen', async () => {
     const api = createMemoryApi({ seed: {} });
