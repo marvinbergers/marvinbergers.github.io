@@ -42,10 +42,17 @@ export function EintragBlatt({ datum, eintrag = null, anwesend = null, art = nul
       const tag = await ensureTag(api, datum);
       if (anw) {
         const [art2, id] = wer.split(':');
-        const felder = { person_id: art2 === 'person' ? id : null, firma_id: art2 === 'firma' ? id : null, stunden, gewerk_id: gewerk || null };
-        const vorhanden = anwesend ?? (await api.list('anwesenheit', { tag_id: tag.id })).find((a) => werVon(a) === wer);
-        if (vorhanden) await api.update('anwesenheit', vorhanden.id, felder);
-        else await api.insert('anwesenheit', { tag_id: tag.id, [`${art2}_id`]: id, ...(stunden != null && { stunden }), ...(gewerk && { gewerk_id: gewerk }) });
+        const zeilen = await api.list('anwesenheit', { tag_id: tag.id });
+        const andere = zeilen.find((a) => werVon(a) === wer && a.id !== anwesend?.id);
+        if (anwesend) {
+          // Bearbeiten: nicht auf jemanden umstellen, der an diesem Tag schon eine Zeile hat (sonst doppelte Stunden).
+          if (andere) { setHinweis('Diese Person bzw. Firma ist an diesem Tag schon eingetragen – bitte dort ändern.'); return; }
+          await api.update('anwesenheit', anwesend.id, { person_id: art2 === 'person' ? id : null, firma_id: art2 === 'firma' ? id : null, stunden, gewerk_id: gewerk || null });
+        } else if (andere) {
+          // Schon anwesend: nur ändern, was jetzt angegeben wurde; Leeres überschreibt nichts.
+          const patch = { ...(stunden != null && { stunden }), ...(gewerk && { gewerk_id: gewerk }) };
+          if (Object.keys(patch).length) await api.update('anwesenheit', andere.id, patch);
+        } else await api.insert('anwesenheit', { tag_id: tag.id, [`${art2}_id`]: id, ...(stunden != null && { stunden }), ...(gewerk && { gewerk_id: gewerk }) });
       } else if (eintrag) {
         const geaendert = (eintrag.gewerk_id ?? '') !== gewerk;
         await api.update('tag_abschnitte', eintrag.id, { text: text.trim(), typ, ...(geaendert && { gewerk_id: gewerk || null }) });
@@ -72,7 +79,10 @@ export function EintragBlatt({ datum, eintrag = null, anwesend = null, art = nul
   const bereit = anw ? !!wer : !!text.trim();
   const g = d.data;
 
-  return html`<${Blatt} titel=${titel} untertitel=${formatTag(datum)} onClose=${onClose}>${(zu) => html`<div class="eintrag-blatt">
+  const ueber = (zu) => frage && html`<${Bestaetigung} titel=${anwesend ? 'Anwesenheit entfernen?' : 'Eintrag löschen?'} text="90 Tage wiederherstellbar."
+    ja=${anwesend ? 'Entfernen' : 'Löschen'} onAbbrechen=${() => setFrage(false)} onJa=${() => loeschen(zu)} />`;
+
+  return html`<${Blatt} titel=${titel} untertitel=${formatTag(datum)} onClose=${onClose} ueber=${ueber}>${(zu) => html`<div class="eintrag-blatt">
     ${neu && html`<div class="kacheln-art">${KACHELN.map(([k, name]) => html`<button type="button" class=${`kachel-art art-${k}`} data-art=${k}
       aria-pressed=${typ === k ? 'true' : 'false'} onClick=${() => setTyp(k)}>${name}</button>`)}</div>`}
     ${!neu && !anw && html`<div class="kacheln-art">${ARTEN.map(([k, name]) => html`<button type="button" class=${`kachel-art klein art-${k}`} data-art-wahl=${k}
@@ -100,7 +110,5 @@ export function EintragBlatt({ datum, eintrag = null, anwesend = null, art = nul
     <button type="button" class="primaer speichern" disabled=${!bereit || laeuft} onClick=${() => speichern(zu)}>Speichern</button>
     ${eintrag && html`<details><summary>Verlauf</summary><${History} id=${eintrag.id} feld="text" /></details>`}
     ${(eintrag || anwesend) && html`<button type="button" class="gefahr loeschen" onClick=${() => setFrage(true)}>${anwesend ? 'Entfernen' : 'Löschen'}</button>`}
-    ${frage && html`<${Bestaetigung} titel=${anwesend ? 'Anwesenheit entfernen?' : 'Eintrag löschen?'} text="90 Tage wiederherstellbar."
-      ja=${anwesend ? 'Entfernen' : 'Löschen'} onAbbrechen=${() => setFrage(false)} onJa=${() => loeschen(zu)} />`}
   </div>`}<//>`;
 }

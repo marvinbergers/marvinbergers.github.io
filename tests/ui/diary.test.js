@@ -200,6 +200,14 @@ describe('Diary Übersicht', () => {
     await settle();
     expect(el.querySelector('.tag-karte[data-tag="2027-03-17"]').textContent).toContain('Estrich verlegt');
   });
+  it('Monatswahl bleibt beim gewählten Monat, auch wenn der 1. ein Sonntag ist', async () => {
+    const el = await zeige(apiMit(seed()));
+    const sel = el.querySelector('select.monat');
+    const opt = document.createElement('option'); opt.value = '2026-03'; sel.appendChild(opt);
+    sel.value = '2026-03'; sel.dispatchEvent(new Event('change', { bubbles: true })); await settle();
+    expect(el.querySelector('select.monat').value).toBe('2026-03');
+    expect([...el.querySelectorAll('.wochentag')].map((t) => t.dataset.datum)).toContain('2026-03-01');
+  });
   it('Stunden-Zeile führt zur Unterseite', async () => {
     const el = await zeige(apiMit(seed()));
     const z = el.querySelector('a.listenzeile[href="#/tagebuch?stunden"]');

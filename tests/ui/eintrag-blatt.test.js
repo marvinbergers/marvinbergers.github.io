@@ -92,6 +92,37 @@ describe('EintragBlatt', () => {
     await click(document.querySelector('.bestaetigung button.gefahr')); await settle();
     expect(await api.list('anwesenheit')).toHaveLength(0);
   });
+  it('neue Anwesenheit für Anwesende ohne Stunden lässt Stunden und Gewerk stehen', async () => {
+    const api = apiMit({ tage: [{ id: 't1', datum: '2027-03-17' }], anwesenheit: [{ id: 'w1', tag_id: 't1', person_id: 'pa', stunden: 8, gewerk_id: 'g1' }] });
+    const { el } = await oeffne(api);
+    await click(el.querySelector('[data-art="anwesenheit"]'));
+    await waehle(el, 'select[name=wer]', 'person:pa');
+    await click(byText(el, 'button', 'Speichern')); await settle();
+    const z = await api.list('anwesenheit');
+    expect(z).toHaveLength(1);
+    expect(z[0]).toMatchObject({ stunden: 8, gewerk_id: 'g1' });
+  });
+  it('Bearbeiten auf eine schon anwesende Person legt keine zweite Zeile an', async () => {
+    const api = apiMit({ tage: [{ id: 't1', datum: '2027-03-17' }], anwesenheit: [
+      { id: 'w1', tag_id: 't1', person_id: 'pa', stunden: 8 }, { id: 'w2', tag_id: 't1', person_id: 'pb', stunden: 4 }] });
+    const anwesend = (await api.list('anwesenheit')).find((a) => a.person_id === 'pb');
+    const { el, p } = await oeffne(api, { anwesend });
+    await waehle(el, 'select[name=wer]', 'person:pa');
+    await click(byText(el, 'button', 'Speichern')); await settle();
+    expect(el.textContent).toContain('schon eingetragen');
+    expect((await api.list('anwesenheit')).filter((a) => a.person_id === 'pa')).toHaveLength(1);
+    expect(p.onClose).not.toHaveBeenCalled();
+  });
+  it('Lösch-Rückfrage liegt außerhalb des Blatts (sonst falsch platziert auf dem Tablet)', async () => {
+    const api = apiMit({ tage: [{ id: 't1', datum: '2027-03-17' }], tag_abschnitte: [{ id: 'a1', tag_id: 't1', typ: 'arbeiten', text: 'x' }] });
+    const [eintrag] = await api.list('tag_abschnitte');
+    const { el } = await oeffne(api, { eintrag });
+    await click(byText(el, 'button', 'Löschen'));
+    expect(document.querySelector('.bestaetigung')).toBeTruthy();
+    expect(document.querySelector('.blatt .bestaetigung')).toBeNull();
+    await click(document.querySelector('.bestaetigung button.gefahr')); await settle();
+    expect(await api.list('tag_abschnitte')).toHaveLength(0);
+  });
   it('Zurück-Taste schließt nur das Pop-up', async () => {
     const { p } = await oeffne(apiMit());
     history.back();

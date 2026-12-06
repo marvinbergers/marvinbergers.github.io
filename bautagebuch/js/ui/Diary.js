@@ -19,6 +19,8 @@ export function Diary({ heute = berlinDate(new Date()) }) {
   const [montag, setMontag] = useState(() => wocheVon(heute)[0]);
   const wisch = useRef(null);
   const [neu, setNeu] = useState(false);
+  const [gewaehlt, setGewaehlt] = useState(null); // gewählter Monat; sonst der Monat der gezeigten Woche
+  const zeigeWoche = (m) => { setGewaehlt(null); setMontag(m); };
   const d = useLoad(async (quelle) => {
     const x = await ladeAlles(quelle);
     return { karten: tagesKarten(x), stunden: summarizeHours(x.anwesenheit, x.tage, x.personen, x.gewerke) };
@@ -28,10 +30,10 @@ export function Diary({ heute = berlinDate(new Date()) }) {
   const gruppen = nachMonat(karten);
   const woche = wocheVon(montag);
   const mitInhalt = new Set(karten.map((k) => k.datum));
-  const monat = woche[3].slice(0, 7);
+  const monat = gewaehlt ?? woche[3].slice(0, 7);
   const monate = [...new Set([monat, heute.slice(0, 7), ...gruppen.map((g) => g.monat)])].sort().reverse();
   const springe = (m) => {
-    setMontag(wocheVon(`${m}-01`)[0]);
+    setMontag(wocheVon(`${m}-01`)[0]); setGewaehlt(m);
     document.querySelector(`[data-monat="${m}"]`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
   const s = d.data?.stunden;
@@ -46,12 +48,12 @@ export function Diary({ heute = berlinDate(new Date()) }) {
       onPointerUp=${(e) => {
         const w = wisch.current; wisch.current = null; if (!w) return;
         const dx = e.clientX - w.x;
-        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - w.y)) setMontag(verschiebeWoche(montag, dx < 0 ? 1 : -1));
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - w.y)) zeigeWoche(verschiebeWoche(montag, dx < 0 ? 1 : -1));
       }} onPointerCancel=${() => { wisch.current = null; }}>
-      <button class="woche-pfeil" aria-label="Vorige Woche" onClick=${() => setMontag(verschiebeWoche(montag, -1))}>‹</button>
+      <button class="woche-pfeil" aria-label="Vorige Woche" onClick=${() => zeigeWoche(verschiebeWoche(montag, -1))}>‹</button>
       ${woche.map((t) => html`<a class=${`wochentag${t === heute ? ' heute' : ''}${mitInhalt.has(t) ? ' hat' : ''}`} data-datum=${t}
         href=${`#/tagebuch?datum=${t}`} draggable=${false}><small>${wochentagKurz(t)}</small><b>${Number(t.slice(8))}</b></a>`)}
-      <button class="woche-pfeil" aria-label="Nächste Woche" onClick=${() => setMontag(verschiebeWoche(montag, 1))}>›</button>
+      <button class="woche-pfeil" aria-label="Nächste Woche" onClick=${() => zeigeWoche(verschiebeWoche(montag, 1))}>›</button>
     </div>
     ${d.data && karten.length === 0 && html`<p class="leer">Noch keine Einträge.</p>`}
     ${gruppen.map((g) => html`<section class="monatsgruppe" data-monat=${g.monat}><h3>${g.titel}</h3>
