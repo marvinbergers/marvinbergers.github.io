@@ -14,17 +14,27 @@ export function zahlLesen(s) {
   const n = Number(norm);
   return Number.isFinite(n) ? n : NaN;
 }
+/** Betrag mit echtem Minuszeichen. */
+export const euroMitVorzeichen = (v) => `${v < -0.5 ? '−' : ''}${formatEuro(Math.abs(v))}`;
+
+// Was-wäre-wenn bleibt über Seitenwechsel erhalten (die Kosten-Seite wird bei jedem Wechsel neu aufgebaut).
+const SIM = 'bautagebuch-kosten-sim';
+const SIM_LEER = { verschiebungen: [], tipps: [] };
+export const simLesen = () => { try { return { ...SIM_LEER, ...JSON.parse(sessionStorage.getItem(SIM) ?? '{}') }; } catch { return { ...SIM_LEER }; } };
+export const simSchreiben = (s) => { try { if (s) sessionStorage.setItem(SIM, JSON.stringify(s)); else sessionStorage.removeItem(SIM); } catch {} };
+
 /** Neueste zuerst (Datum, dann Anlage). */
 export const neuSortiert = (rows) => [...rows].sort((a, b) => `${b.datum ?? ''}`.localeCompare(`${a.datum ?? ''}`) || `${b.erstellt_am ?? ''}`.localeCompare(`${a.erstellt_am ?? ''}`));
 const zahlZeigen = (v) => (v == null || v === '' ? '' : `${Number(v)}`.replace('.', ','));
 
-export const parteiNamen = (e) => ({ wir: e.name_wir, eltern: e.name_eltern, gemeinsam: 'gemeinsam' });
-
 /**
- * Allgemeines Formular. felder: [{ name, label, typ: text|zahl|datum|auswahl|check|lang, optionen: [[wert, text]] }]
+ * Allgemeines Formular. felder: [{ name, label, typ: text|zahl|datum|auswahl|check|lang|dreifach, optionen: [[wert, text]] }]
+ * dreifach: Auswahl „wie vorgegeben / ja / nein“ → null / true / false.
+ * ohneRueckfrage: „Löschen“ ruft onDelete sofort; die Rückfrage zeigt dann der Aufrufer (z. B. außerhalb eines Pop-ups).
  */
-export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete, extra = null, nurLesen = false }) {
-  const [w, setW] = useState(() => Object.fromEntries(felder.map((f) => [f.name, f.typ === 'zahl' ? zahlZeigen(wert[f.name]) : wert[f.name] ?? (f.typ === 'check' ? false : '')])));
+const anfang = (f, v) => (f.typ === 'zahl' ? zahlZeigen(v) : f.typ === 'dreifach' ? (v == null ? '' : `${!!v}`) : v ?? (f.typ === 'check' ? false : ''));
+export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete, extra = null, nurLesen = false, ohneRueckfrage = false }) {
+  const [w, setW] = useState(() => Object.fromEntries(felder.map((f) => [f.name, anfang(f, wert[f.name])])));
   const [fehler, setFehler] = useState('');
   const [laeuft, setLaeuft] = useState(false);
   const [frage, setFrage] = useState(false);
@@ -36,6 +46,7 @@ export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete,
       let v = w[f.name];
       if (f.typ === 'zahl') { v = zahlLesen(v); if (Number.isNaN(v)) { setFehler(`${f.label}: keine gültige Zahl`); return; } }
       else if (f.typ === 'datum' || f.typ === 'auswahl') v = v || null;
+      else if (f.typ === 'dreifach') v = v === '' || v == null ? null : v === 'true';
       else if (f.typ === 'text' || f.typ === 'lang') v = `${v ?? ''}`.trim();
       if (f.pflicht && (v == null || v === '')) { setFehler(`${f.label} fehlt`); return; }
       daten[f.name] = v;
@@ -50,10 +61,10 @@ export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete,
         ${f.typ === 'check'
           ? html`<input type="checkbox" name=${f.name} checked=${!!w[f.name]} disabled=${nurLesen} onChange=${(e) => set(f.name, e.target.checked)} /> ${f.label}`
           : html`<span>${f.label}</span>
-            ${f.typ === 'auswahl'
+            ${f.typ === 'auswahl' || f.typ === 'dreifach'
               ? html`<select name=${f.name} value=${w[f.name] ?? ''} disabled=${nurLesen} onChange=${(e) => set(f.name, e.target.value)}>
-                  ${!f.pflicht && html`<option value="">–</option>`}
-                  ${f.optionen.map(([v, t]) => html`<option value=${v}>${t}</option>`)}</select>`
+                  ${f.typ === 'auswahl' && !f.pflicht && html`<option value="">–</option>`}
+                  ${(f.typ === 'dreifach' ? [['', f.leer ?? 'wie vorgegeben'], ['true', 'ja'], ['false', 'nein']] : f.optionen).map(([v, t]) => html`<option value=${v}>${t}</option>`)}</select>`
               : f.typ === 'lang'
                 ? html`<textarea name=${f.name} value=${w[f.name]} disabled=${nurLesen} onInput=${(e) => set(f.name, e.target.value)}></textarea>`
                 : html`<input name=${f.name} type=${f.typ === 'datum' ? 'date' : 'text'} inputmode=${f.typ === 'zahl' ? 'decimal' : undefined}
@@ -65,7 +76,7 @@ export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete,
     <div class="knopfgitter klein">
       ${!nurLesen && html`<button class="primaer" type="submit" disabled=${laeuft}>Speichern</button>`}
       ${onCancel && html`<button type="button" onClick=${onCancel}>${nurLesen ? 'Schließen' : 'Abbrechen'}</button>`}
-      ${onDelete && !nurLesen && html`<button type="button" class="k-loeschen" onClick=${() => setFrage(true)}>Löschen</button>`}
+      ${onDelete && !nurLesen && html`<button type="button" class="k-loeschen" onClick=${() => (ohneRueckfrage ? onDelete() : setFrage(true))}>Löschen</button>`}
     </div>
     ${frage && html`<${Bestaetigung} titel="In den Papierkorb?" text="90 Tage wiederherstellbar."
       onAbbrechen=${() => setFrage(false)} onJa=${() => { setFrage(false); onDelete(); }} />`}
@@ -74,15 +85,13 @@ export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete,
 
 const gewerkOptionen = (gewerke) => [...gewerke].sort((a, b) => BEREICHE.indexOf(a.bereich) - BEREICHE.indexOf(b.bereich) || (a.sortierung ?? 0) - (b.sortierung ?? 0) || a.name.localeCompare(b.name))
   .map((g) => [g.id, `${g.bereich} · ${g.name}`]);
-const parteiOptionen = (e) => Object.entries(parteiNamen(e));
 
-export function angebotFelder(gewerke, e) {
+export function angebotFelder(gewerke) {
   return [
     { name: 'datum', label: 'Datum', typ: 'datum' },
     { name: 'firma', label: 'Firma', typ: 'text', pflicht: true },
     { name: 'gegenstand', label: 'Gegenstand', typ: 'text' },
     { name: 'gewerk_id', label: 'Gewerk', typ: 'auswahl', optionen: gewerkOptionen(gewerke) },
-    { name: 'partei', label: 'Partei', typ: 'auswahl', pflicht: true, optionen: parteiOptionen(e) },
     { name: 'betrag', label: 'Betrag brutto (€)', typ: 'zahl', pflicht: true },
     { name: 'lohnanteil', label: 'Lohnanteil (€)', typ: 'zahl' },
     { name: 'status', label: 'Status', typ: 'auswahl', pflicht: true, optionen: STATUS.map((s) => [s, s]) },
@@ -91,53 +100,52 @@ export function angebotFelder(gewerke, e) {
   ];
 }
 
-export function belegFelder(gewerke, e, angebote = []) {
+export function belegFelder(gewerke, angebote = []) {
   return [
     { name: 'datum', label: 'Datum', typ: 'datum' },
     { name: 'firma', label: 'Firma', typ: 'text', pflicht: true },
     { name: 'art', label: 'Art', typ: 'auswahl', pflicht: true, optionen: ARTEN.map((a) => [a, a]) },
     { name: 'gegenstand', label: 'Gegenstand', typ: 'text' },
     { name: 'gewerk_id', label: 'Gewerk', typ: 'auswahl', optionen: gewerkOptionen(gewerke) },
-    { name: 'partei', label: 'Partei', typ: 'auswahl', pflicht: true, optionen: parteiOptionen(e) },
     { name: 'betrag', label: 'Betrag brutto (€)', typ: 'zahl', pflicht: true },
     { name: 'lohnanteil', label: 'Lohnanteil (€)', typ: 'zahl' },
-    { name: 'bezahlt_von', label: 'bezahlt von', typ: 'auswahl', pflicht: true, optionen: [['wir', e.name_wir], ['eltern', e.name_eltern]] },
     { name: 'faellig_am', label: 'fällig am', typ: 'datum' },
     { name: 'skonto_bis', label: 'Skonto bis', typ: 'datum' },
     { name: 'betrag_skonto', label: 'Betrag mit Skonto (€)', typ: 'zahl' },
     { name: 'bezahlt_am', label: 'bezahlt am', typ: 'datum' },
-    { name: 'angebot_id', label: 'zu Angebot', typ: 'auswahl', optionen: angebote.map((a) => [a.id, `${a.firma} · ${formatEuro(Number(a.betrag))}`]) },
+    { name: 'angebot_id', label: 'zu Angebot', typ: 'auswahl', optionen: angebote.map((a) => [a.id, `${a.firma} · ${a.status} · ${formatEuro(Number(a.betrag))}`]) },
+    { name: 'zur_verpflichtung', label: 'zählt zur Ausbauverpflichtung', typ: 'dreifach', leer: 'wie beim Gewerk' },
     { name: 'foerderfaehig', label: 'förderfähig', typ: 'check' },
     { name: 'geprueft', label: 'geprüft', typ: 'check' },
     { name: 'notiz', label: 'Notiz', typ: 'lang' },
   ];
 }
 
-export function gewerkFelder(e) {
+export function gewerkFelder() {
   return [
     { name: 'bereich', label: 'Bereich', typ: 'auswahl', pflicht: true, optionen: BEREICHE.map((b) => [b, b]) },
     { name: 'name', label: 'Name', typ: 'text', pflicht: true },
     { name: 'din276', label: 'DIN 276', typ: 'text' },
-    { name: 'budget_wir', label: `Budget ${e.name_wir} (€)`, typ: 'zahl' },
-    { name: 'budget_eltern', label: `Budget ${e.name_eltern} (€)`, typ: 'zahl' },
-    { name: 'budget_gemeinsam', label: 'Budget gemeinsam (€)', typ: 'zahl' },
+    { name: 'budget', label: 'Budget (€)', typ: 'zahl' },
     { name: 'eigenleistung', label: 'Eigenleistung (Budget nur Material)', typ: 'check' },
+    { name: 'zur_verpflichtung', label: 'zählt zur Ausbauverpflichtung', typ: 'check' },
     { name: 'notiz', label: 'Quelle / Notiz', typ: 'lang' },
   ];
 }
 
+export const zuschussFelder = () => [
+  { name: 'datum', label: 'Datum', typ: 'datum' },
+  { name: 'betrag', label: 'Betrag (€)', typ: 'zahl', pflicht: true },
+  { name: 'notiz', label: 'Notiz', typ: 'text' },
+];
+
 export const EINSTELLUNG_FELDER = [
-  { name: 'name_wir', label: 'Name Partei 1 (ihr)', typ: 'text', pflicht: true },
-  { name: 'name_eltern', label: 'Name Partei 2', typ: 'text', pflicht: true },
   { name: 'budget_gesamt', label: 'Budget gesamt (€)', typ: 'zahl', pflicht: true },
-  { name: 'topf_wir', label: 'Topf Partei 1 (€)', typ: 'zahl', pflicht: true },
-  { name: 'topf_eltern', label: 'Topf Partei 2 (€)', typ: 'zahl', pflicht: true },
-  { name: 'topf_erwerb', label: 'Topf Erwerb (€)', typ: 'zahl', pflicht: true },
-  { name: 'flaeche_wir', label: 'Wohnfläche Partei 1 (m²)', typ: 'zahl', pflicht: true },
-  { name: 'flaeche_eltern', label: 'Wohnfläche Partei 2 (m²)', typ: 'zahl', pflicht: true },
+  { name: 'zuschuss_moeglich', label: 'Möglicher Zuschuss (€)', typ: 'zahl' },
   { name: 'ampel_gelb', label: 'Ampel gelb ab (1 = 100 %)', typ: 'zahl', pflicht: true },
   { name: 'ampel_rot', label: 'Ampel rot ab (1,1 = 110 %)', typ: 'zahl', pflicht: true },
-  { name: 'verpflichtung_eltern', label: 'Ausbauverpflichtung Partei 2 (€)', typ: 'zahl' },
+  { name: 'verpflichtung_eltern', label: 'Ausbauverpflichtung (€)', typ: 'zahl' },
+  { name: 'name_eltern', label: 'Ausbauverpflichtung gegenüber', typ: 'text', pflicht: true },
 ];
 
 /** Datei an einen Beleg/ein Angebot hängen: lädt nach belege/JJJJ/…, gibt Schlüssel und Namen zurück. */

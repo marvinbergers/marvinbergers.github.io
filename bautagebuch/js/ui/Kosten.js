@@ -9,24 +9,19 @@ import { Seitenkopf } from './Seitenkopf.js';
 import { rechne, hinweise, formatEuro, datumDe, belegBetrag, einstellungen as leseEinst } from '../lib/kosten.js';
 import { GewerkeListe } from './KostenCharts.js';
 import { GewerkBlatt } from './KostenGewerk.js';
-import { neuSortiert } from './KostenFormulare.js';
+import { neuSortiert, euroMitVorzeichen } from './KostenFormulare.js';
+import { KostenSeite, istKostenSeite } from './KostenSeiten.js';
+import { KostenFormBlatt } from './KostenEintrag.js';
 
 const heuteIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-/** Betrag mit echtem Minuszeichen. */
-export const euroMitVorzeichen = (v) => `${v < -0.5 ? '−' : ''}${formatEuro(Math.abs(v))}`;
-
-// Was-wäre-wenn bleibt über Seitenwechsel erhalten (die Seite wird bei jedem Wechsel neu aufgebaut).
-const SIM = 'bautagebuch-kosten-sim';
-const LEER = { verschiebungen: [], tipps: [] };
-export const simLesen = () => { try { return { ...LEER, ...JSON.parse(sessionStorage.getItem(SIM) ?? '{}') }; } catch { return { ...LEER }; } };
-export const simSchreiben = (s) => { try { if (s) sessionStorage.setItem(SIM, JSON.stringify(s)); else sessionStorage.removeItem(SIM); } catch {} };
-
-const seiteAusHash = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('seite');
+const param = (n) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(n);
 
 export function KostenView({ heute = heuteIso() }) {
   const api = useApi();
   const [gewaehlt, setGewaehlt] = useState(null);
-  const seite = seiteAusHash();
+  // Offenes Formular-Pop-up: { art, eintrag | id, vorgabe, fotoZuerst }. Aus „Zuletzt“ kommt ?beleg=<id>.
+  const [formular, setFormular] = useState(() => (param('beleg') ? { art: 'beleg', id: param('beleg') } : null));
+  const seite = param('seite');
 
   const daten = useLoad(async (quelle) => {
     const [gewerke, angebote, belege, einst, zuschuesse, tipps, nutzer] = await Promise.all([
@@ -45,12 +40,21 @@ export function KostenView({ heute = heuteIso() }) {
   const e = leseEinst(einst);
   const r = rechne({ gewerke, angebote, belege, einstellungen: e, zuschuesse });
   const ctx = { api, e, r, gewerke, angebote, belege, zuschuesse, tipps, darf, heute, seite, neu: daten.reload,
-    gewerkName: new Map(gewerke.map((g) => [g.id, g.name])), onGewerk: (g) => setGewaehlt(g.id) };
+    gewerkName: new Map(gewerke.map((g) => [g.id, g.name])), onGewerk: (g) => setGewaehlt(g.id),
+    oeffne: (art, eintrag = null, vorgabe = {}, fotoZuerst = false) => setFormular({ art, eintrag, vorgabe, fotoZuerst }) };
+  ctx.onNeuerBeleg = () => ctx.oeffne('beleg', null, {}, true);
 
   const g = gewaehlt && r.gewerke.find((x) => x.id === gewaehlt);
+  const quelle = { beleg: belege, angebot: angebote, gewerk: gewerke, zuschuss: zuschuesse };
+  const fEintrag = formular?.id ? quelle[formular.art]?.find((x) => x.id === formular.id) : formular?.eintrag;
+  const fOffen = formular && (!formular.id || fEintrag);
   return html`<div class="kosten">
-    <${Uebersicht} ctx=${ctx} />
-    ${g && html`<${GewerkBlatt} key=${g.id} g=${g} ctx=${ctx} onClose=${() => setGewaehlt(null)} />`}
+    ${istKostenSeite(seite) ? html`<${KostenSeite} ctx=${ctx} />` : html`<${Uebersicht} ctx=${ctx} />`}
+    ${g && html`<${GewerkBlatt} key=${g.id} g=${g} ctx=${ctx} onClose=${() => setGewaehlt(null)}
+      onEintrag=${(art, x) => ctx.oeffne(art, x)} onNeu=${(art, gid) => ctx.oeffne(art, null, { gewerk_id: gid }, art === 'beleg')}
+      onBearbeiten=${(roh) => ctx.oeffne('gewerk', roh)} />`}
+    ${fOffen && html`<${KostenFormBlatt} key=${`${formular.art}-${fEintrag?.id ?? 'neu'}`} ctx=${ctx} art=${formular.art} eintrag=${fEintrag ?? null}
+      vorgabe=${formular.vorgabe ?? {}} fotoZuerst=${!!formular.fotoZuerst} onClose=${() => setFormular(null)} />`}
   </div>`;
 }
 
@@ -88,7 +92,7 @@ function Uebersicht({ ctx }) {
       <${Zeile} seite="spartipps" titel="Spartipps" />
     </div>
     <${Zuletzt} ctx=${ctx} />
-    ${darf && html`<button class="fab breit primaer neuer-beleg" onClick=${() => ctx.onNeuerBeleg?.()}>＋ Beleg</button>`}
+    ${darf && html`<button class="fab breit primaer neuer-beleg" onClick=${ctx.onNeuerBeleg}>＋ Beleg</button>`}
   </div>`;
 }
 

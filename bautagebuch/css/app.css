@@ -241,6 +241,16 @@ a.btn.primaer { background: var(--accent); color: var(--accent-fg); border-color
 .k-aufteilung .k-balken { margin: 12px 0 4px; }
 .k-aufteilung td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .k-blatt-knoepfe { margin-top: 6px; }
+.k-blatt-knoepfe button { white-space: nowrap; font-size: 14px; padding: 0 8px; }
+.k-seitentitel { font-size: 26px; margin: 4px 2px 12px; }
+.k-zeilen button.listenzeile { width: 100%; text-align: left; border: 0; border-radius: 0; background: none; font: inherit; color: inherit; }
+.k-zeilen .listenzeile button.klein { flex: 0 0 auto; width: auto; min-height: 38px; padding: 0 14px; }
+.k-zeilen > .k-leer { margin: 0; padding: 14px; }
+.k-foto-frage { display: grid; gap: 10px; padding: 8px 0 12px; }
+.k-foto-frage button { min-height: 56px; font-size: 17px; }
+.k-form-blatt .k-formular { border: 0; padding: 0; background: none; }
+.k-sim-ergebnis { margin-top: 10px; }
+.k-sim-ergebnis .negativ b { color: var(--k-minus); }
 .k-chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
 .k-liste { display: grid; gap: 8px; margin-top: 10px; }
 @media (min-width: 900px) { .k-liste { grid-template-columns: 1fr 1fr; } }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, html, flush, click, type, byText } from './helpers.js';
 import { ApiContext } from '../../bautagebuch/js/data/api.js';
 import { createMemoryApi } from '../../bautagebuch/js/data/memory.js';
@@ -150,6 +150,185 @@ describe('Gewerk-Pop-up', () => {
     history.back();
     await vi.waitFor(() => expect(document.querySelector('.blatt')).toBeNull());
     expect(location.hash).toBe('#/kosten');
+  });
+});
+
+const blatt = () => document.querySelector('.blatt');
+const feld = (n) => blatt().querySelector(`[name="${n}"]`);
+async function waehle(sel, wert) { sel.value = wert; sel.dispatchEvent(new Event('change', { bubbles: true })); await flush(); }
+async function absenden() { blatt().querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await warte(); }
+
+describe('Kosten-Unterseiten', () => {
+  let origClick;
+  beforeEach(() => { origClick = HTMLInputElement.prototype.click; });
+  afterEach(() => { HTMLInputElement.prototype.click = origClick; });
+
+  it('Alle Belege: Zurück-Link, Filter, Tipp öffnet Formular im Pop-up, als geprüft markieren', async () => {
+    const api = createMemoryApi({ seed: demoSeed() });
+    const el = await zeige(api, '#/kosten?seite=belege');
+    expect(el.querySelector('a.pille.zurueck').getAttribute('href')).toBe('#/kosten');
+    expect(el.querySelector('h1').textContent).toBe('Alle Belege');
+    expect(el.querySelectorAll('.k-eintrag').length).toBe(6);
+    await click(el.querySelector('[data-filter="ungeprueft"]'));
+    expect(el.querySelectorAll('.k-eintrag').length).toBe(1);
+    await click(el.querySelector('[data-eintrag="kb5"]'));
+    expect(blatt().querySelector('form.k-formular')).toBeTruthy();
+    expect(feld('partei')).toBeNull();
+    expect(feld('bezahlt_von')).toBeNull();
+    expect(byText(blatt(), '.k-chip', 'Nachtrag')).toBeTruthy();
+    await click(blatt().querySelector('[data-pruefen]'));
+    await warte();
+    expect((await api.list('kosten_belege')).find((b) => b.id === 'kb5').geprueft).toBe(true);
+    expect(blatt()).toBeNull();
+  });
+
+  it('Link aus „Zuletzt“ öffnet den Beleg direkt', async () => {
+    await zeige(createMemoryApi({ seed: demoSeed() }), '#/kosten?seite=belege&beleg=kb6');
+    expect(feld('firma').value).toBe('Trockenbau Beispiel');
+  });
+
+  it('＋ Beleg: zuerst Foto oder ohne Foto; ohne Foto → Formular → gespeichert ohne Partei', async () => {
+    const api = createMemoryApi({ seed: demoSeed() });
+    const el = await zeige(api);
+    await click(el.querySelector('button.neuer-beleg'));
+    expect(blatt().getAttribute('aria-label')).toBe('Neuer Beleg');
+    expect(byText(blatt(), 'button', '📷 Foto aufnehmen')).toBeTruthy();
+    await click(byText(blatt(), 'button', 'Ohne Foto'));
+    await type(feld('firma'), 'Baumarkt');
+    await type(feld('betrag'), '49,90');
+    await waehle(feld('gewerk_id'), 'k5');
+    await absenden();
+    const b = (await api.list('kosten_belege')).find((x) => x.firma === 'Baumarkt');
+    expect(b).toMatchObject({ betrag: 49.9, gewerk_id: 'k5', zur_verpflichtung: null, geprueft: true });
+    expect(b.partei).toBeUndefined();
+    expect(b.bezahlt_von).toBeUndefined();
+    expect(blatt()).toBeNull();
+  });
+
+  it('＋ Beleg mit Foto: Kamera liefert Bild, es hängt am neuen Beleg', async () => {
+    HTMLInputElement.prototype.click = function () {
+      if (this.type !== 'file') return origClick.call(this);
+      expect(this.getAttribute('capture')).toBe('environment');
+      Object.defineProperty(this, 'files', { value: [new File(['x'], 'bon.jpg', { type: 'image/jpeg' })], configurable: true });
+      setTimeout(() => this.dispatchEvent(new Event('change')), 0);
+    };
+    const api = createMemoryApi({ seed: demoSeed() });
+    const el = await zeige(api);
+    await click(el.querySelector('button.neuer-beleg'));
+    await click(byText(blatt(), 'button', '📷 Foto aufnehmen'));
+    await warte();
+    expect(blatt().textContent).toContain('bon.jpg');
+    await type(feld('firma'), 'Bon');
+    await type(feld('betrag'), '12');
+    await absenden();
+    const b = (await api.list('kosten_belege')).find((x) => x.firma === 'Bon');
+    expect(b.dokument_name).toBe('bon.jpg');
+    expect(b.dokument_key).toMatch(/^belege\/\d{4}\/.+-bon\.jpg$/);
+  });
+
+  it('Gewerk-Pop-up: ＋ Angebot ist mit dem Gewerk vorbelegt', async () => {
+    const api = createMemoryApi({ seed: demoSeed() });
+    const el = await zeige(api);
+    await click(el.querySelector('[data-gewerk="k12"]'));
+    await click(byText(blatt(), 'button', '＋ Angebot'));
+    const formBlatt = [...document.querySelectorAll('.blatt')].at(-1);
+    expect(formBlatt.getAttribute('aria-label')).toBe('Neues Angebot');
+    expect(formBlatt.querySelector('[name="gewerk_id"]').value).toBe('k12');
+    expect(formBlatt.querySelector('[name="partei"]')).toBeNull();
+    await type(formBlatt.querySelector('[name="firma"]'), 'Zweitstatik');
+    await type(formBlatt.querySelector('[name="betrag"]'), '1.000');
+    formBlatt.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await warte();
+    expect((await api.list('kosten_angebote')).find((a) => a.firma === 'Zweitstatik')).toMatchObject({ gewerk_id: 'k12', betrag: 1000, status: 'Angebot' });
+  });
+
+  it('Kosten-Einstellungen: Felder ohne Parteien, Zuschuss anlegen, Gewerk anlegen', async () => {
+    const api = createMemoryApi({ seed: demoSeed() });
+    const el = await zeige(api, '#/kosten?seite=einstellungen');
+    const form = el.querySelector('form.k-formular');
+    expect(form.querySelector('[name="zuschuss_moeglich"]').value).toBe('30000');
+    for (const n of ['topf_wir', 'flaeche_wir', 'name_wir']) expect(form.querySelector(`[name="${n}"]`)).toBeNull();
+    expect(el.querySelector('.k-zuschuesse').textContent).toContain('10.000 €');
+    await click(byText(el, 'button', '＋ Zuschuss'));
+    await type(feld('betrag'), '2.500');
+    await type(feld('notiz'), 'Zweite Rate');
+    await absenden();
+    expect((await api.list('kosten_zuschuesse')).map((z) => z.betrag).sort()).toEqual([10000, 2500].sort());
+    await click(byText(el, 'button', '＋ Gewerk'));
+    await type(feld('name'), 'Garten');
+    await type(feld('budget'), '4.000');
+    await absenden();
+    expect((await api.list('kosten_gewerke')).find((g) => g.name === 'Garten')).toMatchObject({ budget: 4000, bereich: 'Ausbau' });
+  });
+
+  it('Ausbauverpflichtung: Prüfliste mit Ja setzt den Haken', async () => {
+    const api = createMemoryApi({ seed: demoSeed() });
+    const el = await zeige(api, '#/kosten?seite=verpflichtung');
+    expect(el.querySelector('h1').textContent).toBe('Ausbauverpflichtung');
+    expect(el.textContent).toContain('150.000 €');
+    expect(el.textContent).toContain('6.000 €'); // Trockenbau-Abschlag zählt über das Gewerk
+    const zeile = el.querySelector('[data-pruefen-beleg="kb4"]');
+    await click(byText(zeile, 'button', 'Ja'));
+    await warte();
+    expect((await api.list('kosten_belege')).find((b) => b.id === 'kb4').zur_verpflichtung).toBe(true);
+    expect(el.querySelector('[data-pruefen-beleg="kb4"]')).toBeNull();
+  });
+
+  it('Was wäre, wenn: Verschieben ohne Partei, Übernehmen erst nach Bestätigung', async () => {
+    const api = createMemoryApi({ seed: demoSeed() });
+    const el = await zeige(api, '#/kosten?seite=simulation');
+    await waehle(el.querySelector('select[name="von"]'), 'k10');
+    await waehle(el.querySelector('select[name="nach"]'), 'k2');
+    expect(el.querySelector('select[name="vonP"]')).toBeNull();
+    await type(el.querySelector('input[name="betrag"]'), '5.000');
+    await click(byText(el, 'button', 'Verschieben'));
+    expect(el.querySelector('.k-schritte').textContent).toContain('5.000 €');
+    expect((await api.list('kosten_gewerke')).find((g) => g.id === 'k10').budget).toBe(25000);
+    await click(el.querySelector('[data-uebernehmen]'));
+    expect(document.querySelector('.bestaetigung')).toBeTruthy();
+    await click(document.querySelector('.bestaetigung button.primaer'));
+    await warte();
+    const g = await api.list('kosten_gewerke');
+    expect(g.find((x) => x.id === 'k10').budget).toBe(20000);
+    expect(g.find((x) => x.id === 'k2').budget).toBe(40000);
+    expect(sessionStorage.getItem('bautagebuch-kosten-sim')).toBeNull();
+  });
+
+  it('Spartipps: erstellen und probeweise einsetzen führt zur Simulation', async () => {
+    const el = await zeige(createMemoryApi({ seed: demoSeed() }), '#/kosten?seite=spartipps');
+    await click(el.querySelector('[data-spartipps]'));
+    await warte();
+    expect(el.querySelector('.k-tipps ol').textContent).toContain('Küche');
+    await click(byText(el.querySelector('.k-tipps'), 'button', 'probeweise'));
+    expect(location.hash).toBe('#/kosten?seite=simulation');
+    expect(JSON.parse(sessionStorage.getItem('bautagebuch-kosten-sim')).tipps).toHaveLength(1);
+  });
+
+  it('Hinweise, Diagramm und Steuer haben eigene Seiten', async () => {
+    let el = await zeige(createMemoryApi({ seed: demoSeed() }), '#/kosten?seite=hinweise');
+    expect(el.querySelector('.k-hinweise').textContent).toContain('Skonto');
+    document.body.innerHTML = '';
+    el = await zeige(createMemoryApi({ seed: demoSeed() }), '#/kosten?seite=diagramm');
+    expect(el.querySelector('[data-bereich]')).toBeTruthy();
+    expect(el.querySelector('.k-linie svg path')).toBeTruthy();
+    document.body.innerHTML = '';
+    el = await zeige(createMemoryApi({ seed: demoSeed() }), '#/kosten?seite=steuer');
+    expect(el.textContent).toContain('förderfähige Kosten');
+  });
+
+  it('Leser: keine Eingaben auf den Unterseiten', async () => {
+    let el = await zeige(createMemoryApi({ seed: leser() }), '#/kosten?seite=belege');
+    expect(byText(el, 'button', '＋ Beleg')).toBeUndefined();
+    await click(el.querySelector('[data-eintrag="kb5"]'));
+    expect(feld('firma').disabled).toBe(true);
+    expect(blatt().querySelector('[data-pruefen]')).toBeNull();
+    document.body.innerHTML = '';
+    el = await zeige(createMemoryApi({ seed: leser() }), '#/kosten?seite=verpflichtung');
+    expect(byText(el, 'button', 'Ja')).toBeUndefined();
+    document.body.innerHTML = '';
+    el = await zeige(createMemoryApi({ seed: leser() }), '#/kosten?seite=einstellungen');
+    expect(byText(el, 'button', '＋ Zuschuss')).toBeUndefined();
+    expect(el.querySelector('[name="budget_gesamt"]').disabled).toBe(true);
   });
 });
 
