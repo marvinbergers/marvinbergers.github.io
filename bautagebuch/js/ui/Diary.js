@@ -105,7 +105,7 @@ export function TagebuchView() {
   if (p.has('stunden')) return html`<${StundenSeite} />`;
   const datum = p.get('datum');
   if (datum && /^\d{4}-\d{2}-\d{2}$/.test(datum)) {
-    return html`<${DayEntry} key=${datum} datum=${datum} kopf=${html`<a href="#/tagebuch">‹ Alle Tage</a>`} />`;
+    return html`<${DayEntry} key=${datum} datum=${datum} />`;
   }
   return html`<${Diary} />`;
 }

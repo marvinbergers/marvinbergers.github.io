@@ -22,50 +22,67 @@ const mountDay = (api, datum = '2027-03-17') => mount(html`<${ApiContext.Provide
 beforeEach(() => { document.body.innerHTML = ''; });
 
 describe('DayEntry', () => {
-  it('Abschnitt schreiben legt den Tag an, holt einmal das Wetter, zeigt den Verfasser', async () => {
+  const neuerEintrag = async (el) => { await click(el.querySelector('button.neuer-eintrag')); await settle(); return el.querySelector('.blatt'); };
+  const waehle = async (el, sel, wert) => { const x = el.querySelector(sel); x.value = wert; x.dispatchEvent(new Event('change', { bubbles: true })); await settle(); };
+  it('Eintrag über das Pop-up legt den Tag an, holt einmal das Wetter, zeigt den Verfasser', async () => {
     const api = apiMit();
     const el = mountDay(api); await settle();
-    await type(el.querySelector('textarea[name=arbeiten]'), 'Schlitze im Bad gestemmt');
-    await click(byText(el, 'button', 'Speichern'));
-    await settle();
+    expect(el.textContent).toContain('Noch nichts eingetragen.');
+    expect(el.querySelector('h1').textContent).toBe('Mittwoch, 17. März 2027');
+    const b = await neuerEintrag(el);
+    await type(b.querySelector('textarea[name=text]'), 'Schlitze im Bad gestemmt');
+    await click(byText(b, 'button', 'Speichern'));
+    await vi.waitFor(() => expect(el.querySelector('.blatt')).toBeNull()); await settle();
     const tage = await api.list('tage');
     expect(tage).toHaveLength(1);
     expect(tage[0].wetter.text).toBe('Bedeckt');
     expect(api.fetchWeather).toHaveBeenCalledTimes(1);
     expect(el.textContent).toContain('Schlitze im Bad gestemmt');
     expect(el.textContent).toContain('Person A');
+    expect(el.querySelector('.wetter').textContent).toContain('automatisch');
   });
 
-  it('keine Warnung, wenn Stunden fehlen; Anwesenheit nur abhaken genügt', async () => {
+  it('Anwesenheit über das Pop-up, keine Warnung ohne Stunden', async () => {
     const api = apiMit();
     const el = mountDay(api); await settle();
-    await click(el.querySelector('[data-anwesend="person:pb"]'));
-    await settle();
+    expect(el.textContent).toContain('Niemand eingetragen.');
+    const b = await neuerEintrag(el);
+    await click(b.querySelector('[data-art="anwesenheit"]'));
+    await waehle(b, 'select[name=wer]', 'person:pb');
+    await click(byText(b, 'button', 'Speichern'));
+    await vi.waitFor(() => expect(el.querySelector('.blatt')).toBeNull()); await settle();
     const [a] = await api.list('anwesenheit');
     expect(a.person_id).toBe('pb');
     expect(a.stunden ?? null).toBeNull();
+    expect(el.querySelector('.anwesend-zeile').textContent).toContain('Person B');
     expect(el.textContent).not.toMatch(/fehlt|unvollständig|bitte/i);
   });
 
-  it('Stunden optional setzen: „ganzer Tag“ = 8 h', async () => {
+  it('Stunden „ganzer Tag“ = 8 h, Summe in der Karte', async () => {
     const api = apiMit();
     const el = mountDay(api); await settle();
-    await click(el.querySelector('[data-anwesend="person:pa"]')); await settle();
-    const sel = el.querySelector('select[name="stunden-pa"]');
-    sel.value = '8'; sel.dispatchEvent(new Event('change', { bubbles: true })); await settle();
+    const b = await neuerEintrag(el);
+    await click(b.querySelector('[data-art="anwesenheit"]'));
+    await waehle(b, 'select[name=wer]', 'person:pa');
+    await waehle(b, 'select[name=stunden]', '8');
+    await click(byText(b, 'button', 'Speichern'));
+    await vi.waitFor(() => expect(el.querySelector('.blatt')).toBeNull()); await settle();
     expect((await api.list('anwesenheit'))[0].stunden).toBe(8);
+    expect(el.querySelector('.anwesend-zeile').textContent).toContain('8 h');
+    expect(el.querySelector('.anwesend-summe').textContent).toContain('8 h');
   });
 
   it('manuelles Wetter wird nicht mehr überschrieben', async () => {
     const api = apiMit({ tage: [{ id: 't', datum: '2027-03-17', wetter: { text: 'Sonnig' }, wetter_manuell: false }] });
     const el = mountDay(api); await settle();
-    await click(byText(el, 'button', 'Wetter ändern'));
+    await click(byText(el, 'button', 'ändern'));
     await type(el.querySelector('input[name=wetter]'), 'Nebel, kalt');
     await click(byText(el, 'button', 'Übernehmen')); await settle();
     const [t] = await api.list('tage');
     expect(t).toMatchObject({ wetter_manuell: true });
     expect(t.wetter.text).toBe('Nebel, kalt');
     expect(api.fetchWeather).not.toHaveBeenCalled();
+    expect(el.querySelector('.wetter').textContent).toContain('geändert');
   });
 
   it('zeigt die Fotos des Tages nach Stelle', async () => {
@@ -74,6 +91,47 @@ describe('DayEntry', () => {
     expect(el.textContent).toContain('2 Fotos');
     expect(el.textContent).toContain('Bad – Ostwand');
     expect(el.textContent).toContain('Eingang');
+    expect(byText(el, 'button', 'Teilen')).toBeTruthy();
+  });
+
+  const mitEintraegen = () => apiMit({
+    gewerke: [{ id: 'g1', name: 'Elektro' }],
+    tage: [{ id: 't', datum: '2027-03-17', wetter: { text: 'Regen' } }],
+    tag_abschnitte: [{ tag_id: 't', typ: 'lieferungen', text: 'Kabel geliefert' }, { tag_id: 't', typ: 'arbeiten', text: 'Dosen gesetzt', gewerk_id: 'g1' }],
+    anwesenheit: [{ tag_id: 't', person_id: 'pa', stunden: 4 }],
+    fotos: [{ sha256: '1', tag: '2027-03-17' }],
+  });
+  it('Eintrag zeigt Art und Gewerk, ohne Gewerk nur die Art; Tipp öffnet Bearbeiten', async () => {
+    const el = mountDay(mitEintraegen()); await settle();
+    expect([...el.querySelectorAll('.eintrag-art')].map((x) => x.textContent)).toEqual(['Arbeiten · Elektro', 'Lieferung']);
+    expect(el.querySelector('.eintrag-zeile[data-typ="arbeiten"]')).toBeTruthy();
+    await click(el.querySelector('.eintrag-zeile')); await settle();
+    expect(el.querySelector('.blatt[aria-label="Eintrag bearbeiten"]')).toBeTruthy();
+  });
+  it('Tag löschen fragt erst und löscht Einträge und Anwesenheit, Fotos bleiben', async () => {
+    const api = mitEintraegen();
+    const el = mountDay(api); await settle();
+    await click(el.querySelector('button.mehr'));
+    await click(byText(el, '.menue button', 'Tag löschen'));
+    expect(document.querySelector('[role=alertdialog][aria-label="Alle Einträge dieses Tages löschen?"]')).toBeTruthy();
+    expect(await api.list('tag_abschnitte')).toHaveLength(2);
+    await click(document.querySelector('.bestaetigung button.gefahr')); await settle();
+    expect(await api.list('tag_abschnitte')).toHaveLength(0);
+    expect(await api.list('anwesenheit')).toHaveLength(0);
+    expect(await api.list('fotos')).toHaveLength(1);
+  });
+  it('Text kopieren', async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const el = mountDay(mitEintraegen()); await settle();
+    await click(el.querySelector('button.mehr'));
+    await click(byText(el, '.menue button', 'Text kopieren'));
+    const text = writeText.mock.calls[0][0];
+    expect(text).toContain('Mittwoch, 17. März 2027');
+    expect(text).toContain('Arbeiten · Elektro: Dosen gesetzt');
+    expect(text).toContain('Lieferung: Kabel geliefert');
+    expect(text).toContain('Person A 4 h');
+    expect(el.textContent).toContain('Kopiert');
   });
 });
 
