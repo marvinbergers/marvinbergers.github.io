@@ -16,7 +16,7 @@ const ARTEN = {
   angebot: { tabelle: 'kosten_angebote', neu: 'Neues Angebot', felder: (c) => angebotFelder(c.gewerke), datei: true,
     start: (c) => ({ status: 'Angebot', datum: c.heute, geprueft: true }), titel: (x) => x.firma || 'Angebot' },
   gewerk: { tabelle: 'kosten_gewerke', neu: 'Neues Gewerk', felder: (c, x) => gewerkFelder(c.gewerke, x?.id),
-    start: () => ({ bereich: 'Ausbau', budget: 0, status: 'eingeplant' }), titel: (x) => x.name, vorSpeichern: (d) => ({ ...d, budget: d.budget ?? 0 }) },
+    start: () => ({ bereich: 'Ausbau', budget: 0, status: 'eingeplant' }), titel: (x) => `${x.name} bearbeiten`, vorSpeichern: (d) => ({ ...d, budget: d.budget ?? 0 }) },
   zuschuss: { tabelle: 'kosten_zuschuesse', neu: 'Neuer Zuschuss', felder: () => zuschussFelder(),
     start: (c) => ({ datum: c.heute }), titel: () => 'Zuschuss' },
 };

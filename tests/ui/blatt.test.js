@@ -85,3 +85,57 @@ describe('Blatt: nach unten wischen', () => {
     expect(el.querySelector('.blatt').style.getPropertyValue('--zug')).toBe('');
   });
 });
+
+describe('Blatt über Blatt: immer nur eines sichtbar', () => {
+  const zwei = (onOben = () => {}, onUnten = () => {}, oben = true) => html`<div>
+    <${Blatt} titel="Holzbau" onClose=${onUnten}><p class="unten">U</p><//>
+    ${oben && html`<${Blatt} titel="Gewerk bearbeiten" onClose=${onOben}><p class="oben">O</p><//>`}
+  </div>`;
+  it('das untere wird ausgeblendet, das obere zeigt „‹ Holzbau“ als Rückweg', async () => {
+    const onOben = vi.fn();
+    const el = mount(zwei(onOben));
+    await flush();
+    const [unten, oben] = el.querySelectorAll('.blatt');
+    expect(unten.classList.contains('verdeckt')).toBe(true);
+    expect(oben.classList.contains('verdeckt')).toBe(false);
+    expect(unten.querySelector('.blatt-zurueck')).toBeNull();
+    expect(oben.querySelector('.blatt-zurueck').textContent).toBe('‹ Holzbau');
+    await click(oben.querySelector('.blatt-zurueck'));
+    await vi.waitFor(() => expect(onOben).toHaveBeenCalledTimes(1));
+  });
+  it('schließt das obere, ist das untere wieder sichtbar', async () => {
+    const el = document.createElement('div'); document.body.appendChild(el);
+    const { render } = await import('../../bautagebuch/js/vendor/preact.js');
+    render(zwei(), el); await flush();
+    render(zwei(undefined, undefined, false), el); await flush();
+    const bl = el.querySelectorAll('.blatt');
+    expect(bl.length).toBe(1);
+    expect(bl[0].classList.contains('verdeckt')).toBe(false);
+  });
+  it('Escape schließt nur das oberste', async () => {
+    const onOben = vi.fn(); const onUnten = vi.fn();
+    mount(zwei(onOben, onUnten));
+    await flush();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await vi.waitFor(() => expect(onOben).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(onUnten).not.toHaveBeenCalled();
+  });
+});
+
+describe('Blatt: Hauptseite scrollt nicht mit', () => {
+  it('sperrt die Seite, solange ein Blatt offen ist, und stellt die Position wieder her', async () => {
+    const { render } = await import('../../bautagebuch/js/vendor/preact.js');
+    window.scrollTo = vi.fn();
+    Object.defineProperty(window, 'scrollY', { value: 420, configurable: true });
+    const el = document.createElement('div'); document.body.appendChild(el);
+    render(html`<${Blatt} titel="X" onClose=${() => {}}><p>Y</p><//>`, el); await flush();
+    expect(document.documentElement.classList.contains('blatt-offen')).toBe(true);
+    expect(document.body.style.position).toBe('fixed');
+    expect(document.body.style.top).toBe('-420px');
+    render(null, el); await flush();
+    expect(document.documentElement.classList.contains('blatt-offen')).toBe(false);
+    expect(document.body.style.position).toBe('');
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 420);
+  });
+});

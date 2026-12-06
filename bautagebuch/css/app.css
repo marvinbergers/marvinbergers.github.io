@@ -318,6 +318,11 @@ button.gefahr { background: var(--warn); color: #fff; border-color: var(--warn);
   border-radius: 26px 26px 0 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 30px #0003;
   transform: translateY(var(--zug, 0px)); transition: transform .25s cubic-bezier(.22, 1, .36, 1); }
 .blatt.zieht { transition: none; }
+/* Blatt über Blatt: nur das oberste ist sichtbar (Rückweg „‹ …“ im Kopf); Wischen im Blatt bewegt nie die Seite dahinter */
+.blatt.verdeckt, .blatt-hintergrund.verdeckt { display: none; }
+.blatt { overscroll-behavior: contain; }
+.blatt-hintergrund { touch-action: none; }
+.blatt-zurueck { display: block; min-height: 28px; padding: 0; margin: 0 0 2px; font-size: 15px; color: var(--accent); background: none; border: 0; }
 /* Griff und Kopf sind die Zugfläche: dort nach unten wischen schließt das Blatt */
 .blatt-zug { touch-action: none; margin: -10px -16px 0; padding: 10px 16px 0; cursor: grab; }
 .griff { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
