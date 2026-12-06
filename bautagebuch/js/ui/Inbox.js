@@ -59,10 +59,13 @@ export function Inbox() {
   const urls = useUrls(api, fotos.map((f) => f.key_vorschau));
   const toggle = (id) => { const n = new Set(markiert); n.has(id) ? n.delete(id) : n.add(id); setMarkiert(n); };
 
+  // Einsortieren aus dem Vollbild markiert nur dieses eine Foto; beim Abbrechen darf es nicht markiert bleiben.
+  const abbrechen = () => { setSchritt(null); if (!auswahl) setMarkiert(new Set()); };
+
   if (schritt === 'stelle') {
     const etage = pickEtage(d.data.etagen, etageId);
     return html`<${WandWaehlen} api=${api} etage=${etage} etagen=${d.data.etagen} onEtage=${setEtageId}
-      onWahl=${(stelle) => setSchritt({ stelle })} onAbbruch=${() => setSchritt(null)} />`;
+      onWahl=${(stelle) => setSchritt({ stelle })} onAbbruch=${abbrechen} />`;
   }
   if (schritt?.stelle) {
     return html`<div class="karte"><${CategoryPicker} titel=${`${markiert.size} Fotos → ${schritt.stelle.name}`}
@@ -72,7 +75,7 @@ export function Inbox() {
         await assignFotos(api, [...markiert], { stelle_id: schritt.stelle.id, ...(gewerk_id && { gewerk_id }), ...(phase_id && { phase_id }) });
         setMarkiert(new Set()); setSchritt(null); d.reload();
       }} />
-      <button onClick=${() => setSchritt(null)}>Abbrechen</button></div>`;
+      <button onClick=${abbrechen}>Abbrechen</button></div>`;
   }
 
   const n = markiert.size;
@@ -80,15 +83,22 @@ export function Inbox() {
   const auswahlUmschalten = () => { if (auswahl) setMarkiert(new Set()); setAuswahl(!auswahl); };
   const loeschen = async () => {
     setLoeschFrage(false);
-    for (const id of markiert) await api.softDelete('fotos', id);
-    setMarkiert(new Set()); d.reload();
+    const rest = new Set(markiert);
+    try {
+      for (const id of markiert) { await api.softDelete('fotos', id); rest.delete(id); }
+      setMeldung('');
+    } catch {
+      setMeldung(`Keine Verbindung – ${rest.size} ${rest.size === 1 ? 'Foto wurde' : 'Fotos wurden'} nicht gelöscht. Bitte später nochmal versuchen.`);
+    } finally {
+      setMarkiert(rest); d.reload();
+    }
   };
 
   return html`<div>
     <div class="eingang-kopf"><h2>Eingang${fotos.length ? ` · ${fotos.length}` : ''}</h2><span class="flex1"></span>
       <button class="pille importieren" onClick=${async () => importieren(await pickFile({ kamera: false, mehrere: true }))}>Importieren</button>
       ${fotos.length > 0 && html`<button class="pille auswaehlen" aria-pressed=${auswahl} onClick=${auswahlUmschalten}>${auswahl ? 'Fertig' : 'Auswählen'}</button>`}</div>
-    ${meldung && html`<p class="hinweis" role="status">${meldung}</p>`}
+    ${meldung && html`<p class=${meldung.startsWith('Keine Verbindung') ? 'fehler' : 'hinweis'} role=${meldung.startsWith('Keine Verbindung') ? 'alert' : 'status'}>${meldung}</p>`}
     ${d.data?.wartend > 0 && html`<p class="hinweis">${d.data.wartend} Foto(s) warten noch auf den Upload.</p>`}
     ${!d.loading && fotos.length === 0 && html`<p class="leer">Alles einsortiert.</p>`}
     <div class=${`eingang-raster${auswahl ? ' waehlend' : ''}`}>
@@ -105,7 +115,7 @@ export function Inbox() {
       onAbbrechen=${() => setLoeschFrage(false)} onJa=${loeschen} />`}
     ${offen && html`<${EingangVollbild} fotos=${fotos} startId=${offen} onClose=${() => setOffen(null)}
       onEinsortieren=${(foto) => { setOffen(null); setMarkiert(new Set([foto.id])); setSchritt('stelle'); }}
-      onLoeschen=${async (foto) => { await api.softDelete('fotos', foto.id); d.reload(); }} />`}
+      onLoeschen=${async (foto) => { try { await api.softDelete('fotos', foto.id); } finally { d.reload(); } }} />`}
   </div>`;
 }
 

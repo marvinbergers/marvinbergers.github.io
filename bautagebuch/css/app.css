@@ -272,7 +272,8 @@ button.gefahr { background: var(--warn); color: #fff; border-color: var(--warn);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 40%, transparent); }
 .blatt .gross { border-radius: 999px; }
 .eingang-kopf { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
-.eingang-kopf h2 { margin: 0; font-size: 26px; }
+.eingang-kopf h2 { margin: 0; font-size: 22px; white-space: nowrap; }
+.eingang-kopf .pille { padding: 0 11px; font-size: 14px; white-space: nowrap; }
 .eingang-raster { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 @media (min-width: 700px) { .eingang-raster { grid-template-columns: repeat(3, 1fr); } }
 .eingang-raster .kachel { position: relative; padding: 0; min-height: 0; border: 0; border-radius: 14px; overflow: hidden; aspect-ratio: 1; background: var(--line); }
@@ -290,8 +291,9 @@ button.gefahr { background: var(--warn); color: #fff; border-color: var(--warn);
 .vollbild-kopf .schliessen { background: #2a2a2a; color: #fff; border: 0; border-radius: 999px; width: 40px; padding: 0; }
 .vollbild-kopf .zaehler { flex: 1; text-align: center; font-weight: 600; }
 .vollbild-kopf .zeit { opacity: .75; font-size: 14px; min-width: 40px; text-align: right; }
-.vollbild-bild { flex: 1; min-height: 0; width: 100%; object-fit: contain; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.vollbild-bild { flex: 1; min-height: 0; width: 100%; object-fit: contain; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
 .wischhinweis { margin: 6px 0 0; text-align: center; font-size: 13px; opacity: .6; }
 .vollbild-knoepfe { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); }
 .vollbild-knoepfe button { width: 100%; min-height: 48px; border-radius: 999px; }
 .vollbild-knoepfe .papierkorb { background: #2a2a2a; color: #fff; border: 0; }
+.vollbild-fehler { margin: 8px 14px 0; padding: 8px 12px; border-radius: 12px; background: #5a1d1d; color: #fff; font-size: 14px; }

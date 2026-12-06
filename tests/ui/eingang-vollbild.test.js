@@ -47,6 +47,14 @@ describe('EingangVollbild', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); await flush();
     expect(zaehler(el)).toBe('2 / 3');
   });
+  it('Bild lässt sich nicht ziehen (sonst bricht der Browser das Wischen ab)', async () => {
+    const el = await oeffne({ fotos: drei(), startId: 'a', onClose: vi.fn(), onEinsortieren: vi.fn(), onLoeschen: vi.fn() });
+    const img = el.querySelector('img.vollbild-bild');
+    expect(img.draggable).toBe(false);
+    const e = new Event('dragstart', { bubbles: true, cancelable: true });
+    img.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(true);
+  });
   it('Löschen aus der Mitte zeigt das nächste Foto', async () => {
     const fotos = drei();
     const props = { fotos, startId: 'b', onClose: vi.fn(), onEinsortieren: vi.fn(), onLoeschen: vi.fn(async () => {}) };
@@ -59,6 +67,16 @@ describe('EingangVollbild', () => {
     expect(zaehler(el)).toBe('2 / 2');
     expect(el.querySelector('.zeit').textContent).toBe('17.03.');
     expect(document.querySelector('.bestaetigung')).toBeNull();
+  });
+  it('Löschen ohne Netz: Meldung, Foto bleibt', async () => {
+    const props = { fotos: drei(), startId: 'b', onClose: vi.fn(), onEinsortieren: vi.fn(), onLoeschen: vi.fn(async () => { throw new TypeError('Failed to fetch'); }) };
+    const el = await oeffne(props);
+    await click(byText(el, 'button', 'In den Papierkorb'));
+    await click(document.querySelector('.bestaetigung button.gefahr'));
+    await flush();
+    expect(el.querySelector('.vollbild [role=alert]').textContent).toMatch(/Keine Verbindung/);
+    expect(zaehler(el)).toBe('2 / 3');
+    expect(props.onClose).not.toHaveBeenCalled();
   });
   it('Löschen des einzigen Fotos schließt', async () => {
     const props = { fotos: [drei()[0]], startId: 'a', onClose: vi.fn(), onEinsortieren: vi.fn(), onLoeschen: vi.fn(async () => {}) };

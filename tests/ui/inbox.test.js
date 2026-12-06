@@ -89,6 +89,34 @@ describe('Inbox', () => {
     expect(el.querySelector('.vollbild')).toBeNull();
     expect(el.querySelector('.plan-inhalt')).toBeTruthy();
   });
+  it('Löschen ohne Netz: Meldung, Gelöschtes verschwindet, Rest bleibt markiert', async () => {
+    const { api, el } = await oeffne(drei());
+    const echt = api.softDelete.bind(api);
+    let n = 0;
+    api.softDelete = vi.fn(async (t, id) => { if (++n > 1) throw new TypeError('Failed to fetch'); return echt(t, id); });
+    await click(el.querySelector('button.auswaehlen'));
+    await click(el.querySelector('[data-foto="f1"]'));
+    await click(el.querySelector('[data-foto="f2"]'));
+    await click(el.querySelector('button.papierkorb'));
+    await click(document.querySelector('.bestaetigung button.gefahr'));
+    for (let i = 0; i < 4; i++) await flush();
+    expect(el.querySelector('[role=alert]').textContent).toMatch(/Keine Verbindung/);
+    expect([...el.querySelectorAll('[data-foto]')].map((k) => k.dataset.foto)).toEqual(['f2', 'f3']);
+    expect(el.querySelector('[data-foto="f2"]').getAttribute('aria-pressed')).toBe('true');
+    expect(byText(el, 'button', 'Einsortieren (1)')).toBeTruthy();
+  });
+  it('Abbrechen nach Einsortieren aus dem Vollbild lässt nichts markiert', async () => {
+    const { el } = await oeffne(drei());
+    await click(el.querySelector('[data-foto="f1"]'));
+    await click(byText(el, '.vollbild button', 'Einsortieren'));
+    for (let i = 0; i < 3; i++) await flush();
+    await click(byText(el, 'button', 'Abbrechen'));
+    for (let i = 0; i < 3; i++) await flush();
+    expect(el.querySelectorAll('[aria-pressed="true"][data-foto]').length).toBe(0);
+    await click(el.querySelector('button.auswaehlen'));
+    await click(el.querySelector('[data-foto="f2"]'));
+    expect(byText(el, 'button', 'Einsortieren (1)')).toBeTruthy();
+  });
   it('mehrere in den Papierkorb', async () => {
     const { api, el } = await oeffne(drei());
     await click(el.querySelector('button.auswaehlen'));

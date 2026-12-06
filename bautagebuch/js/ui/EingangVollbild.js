@@ -22,6 +22,7 @@ export function EingangVollbild({ fotos, startId, onClose, onEinsortieren, onLoe
   const zu = useZurueck(true, onClose);
   const [aktuellId, setAktuellId] = useState(startId);
   const [frage, setFrage] = useState(false);
+  const [fehler, setFehler] = useState('');
   const start = useRef(null);
   const gefunden = fotos.findIndex((f) => f.id === aktuellId);
   const i = gefunden < 0 ? Math.min(fotos.length - 1, 0) : gefunden;
@@ -30,7 +31,7 @@ export function EingangVollbild({ fotos, startId, onClose, onEinsortieren, onLoe
 
   const gehe = (schritt) => {
     const ziel = fotos[i + schritt];
-    if (ziel) setAktuellId(ziel.id);
+    if (ziel) { setAktuellId(ziel.id); setFehler(''); }
   };
   useEffect(() => {
     const taste = (e) => {
@@ -46,7 +47,11 @@ export function EingangVollbild({ fotos, startId, onClose, onEinsortieren, onLoe
   const loeschen = async () => {
     setFrage(false);
     const naechstes = fotos[i + 1] ?? fotos[i - 1];
-    await onLoeschen(foto);
+    try { await onLoeschen(foto); } catch {
+      setFehler('Keine Verbindung – das Foto wurde nicht gelöscht. Bitte später nochmal versuchen.');
+      return;
+    }
+    setFehler('');
     if (naechstes) setAktuellId(naechstes.id); else zu();
   };
   const runter = (e) => { start.current = { x: e.clientX, y: e.clientY }; };
@@ -63,9 +68,10 @@ export function EingangVollbild({ fotos, startId, onClose, onEinsortieren, onLoe
       <span class="zaehler">${i + 1} / ${fotos.length}</span>
       <span class="zeit">${zeitText(foto)}</span>
     </div>
-    <img class="vollbild-bild" src=${urls[foto.key_bild] ?? urls[foto.key_vorschau] ?? ''} alt="" draggable="false"
+    <img class="vollbild-bild" src=${urls[foto.key_bild] ?? urls[foto.key_vorschau] ?? ''} alt="" draggable=${false} onDragStart=${(e) => e.preventDefault()}
       onPointerDown=${runter} onPointerUp=${hoch} onPointerCancel=${() => { start.current = null; }} />
     ${fotos.length > 1 && html`<p class="wischhinweis">‹ wischen für das nächste Foto ›</p>`}
+    ${fehler && html`<p class="vollbild-fehler" role="alert">${fehler}</p>`}
     <div class="vollbild-knoepfe">
       <button type="button" class="primaer" onClick=${() => onEinsortieren(foto)}>Einsortieren …</button>
       <button type="button" class="papierkorb" onClick=${() => setFrage(true)}>In den Papierkorb</button>
