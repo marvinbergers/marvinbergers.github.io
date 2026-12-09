@@ -5,6 +5,7 @@ const PFADE = {
   grundriss: html`<rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 12h10v9M13 3v5" />`,
   tagebuch: html`<path d="M5 4h11l3 3v13H5z" /><path d="M8 10h8M8 14h8M8 18h5" />`,
   eingang: html`<path d="M3 13l3-8h12l3 8v6H3z" /><path d="M3 13h5l1 2h6l1-2h5" />`,
+  gewerke: html`<path d="M3 5h8M7 12h10M12 19h9" stroke-width="3" stroke-linecap="round" />`,
   kosten: html`<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />`,
   kamera: html`<path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="4" />`,
   filter: html`<path d="M4 6h16M7 12h10M10 18h4" />`,

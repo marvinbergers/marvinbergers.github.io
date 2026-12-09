@@ -15,6 +15,14 @@ describe('Menü', () => {
     for (let i = 0; i < 4; i++) await flush();
     expect(el.querySelector('a[data-route="eingang"] .badge').textContent).toBe('1');
   });
+  it('#/gewerke aktiviert den Reiter Gewerke', async () => {
+    const api = createMemoryApi({ seed: {} });
+    location.hash = '#/gewerke';
+    const el = mount(html`<${ApiContext.Provider} value=${api}><${Shell} /><//>`);
+    await flush();
+    expect(el.querySelector('main.view').getAttribute('data-route')).toBe('gewerke');
+    expect(el.querySelector('a[data-route="gewerke"]').classList.contains('aktiv')).toBe(true);
+  });
   it('main trägt die aktive Seite', async () => {
     const api = createMemoryApi({ seed: {} });
     location.hash = '#/grundriss';
@@ -27,8 +35,8 @@ describe('Menü', () => {
     const el = mount(html`<${ApiContext.Provider} value=${api}><${Shell} /><//>`);
     await flush();
     const tabs = [...el.querySelectorAll('nav.tabs a')];
-    expect(tabs).toHaveLength(4);
-    expect(tabs.map((a) => a.textContent.trim())).toEqual(['Grundriss', 'Tagebuch', 'Eingang', 'Kosten']);
+    expect(tabs).toHaveLength(5);
+    expect(tabs.map((a) => a.textContent.trim())).toEqual(['Grundriss', 'Tagebuch', 'Eingang', 'Gewerke', 'Kosten']);
     for (const a of tabs) expect(a.querySelector('svg.symbol')).not.toBeNull();
   });
   it('Leiste: Pille liegt hinter dem aktiven Reiter und gleitet beim Wechsel', async () => {
