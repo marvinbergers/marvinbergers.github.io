@@ -30,7 +30,7 @@ describe('Löschen', () => {
 describe('Gewerk/Phase nachträglich ändern', () => {
   it('zeigt den aktuellen Stand und speichert die Änderung', async () => {
     const api = createMemoryApi({ seed: { fotos: [{ id: 'f1', sha256: '1', tag: '2027-03-17', gewerk_id: null, phase_id: 'p1' }] } });
-    const gewerke = [{ id: 'g1', name: 'Elektro' }]; const phasen = [{ id: 'p1', name: 'Rohbau' }, { id: 'p2', name: 'Installation' }];
+    const gewerke = [{ id: 'g1', bereich: 'Technik', name: 'Elektro' }]; const phasen = [{ id: 'p1', name: 'Rohbau' }, { id: 'p2', name: 'Installation' }];
     const onChanged = vi.fn();
     const el = mount(html`<${ApiContext.Provider} value=${api}><${FotoAnsicht} foto=${(await api.list('fotos'))[0]} gewerke=${gewerke} phasen=${phasen} onClose=${() => {}} onChanged=${onChanged} /><//>`);
     await settle();

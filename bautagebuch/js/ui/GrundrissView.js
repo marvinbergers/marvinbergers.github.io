@@ -13,6 +13,7 @@ import { useCapture } from './capture.js';
 import { Blatt } from './Blatt.js';
 import { ShareDialog, shareFotos, blobLoader } from './Share.js';
 import { Checkliste, checklisten } from './Checkliste.js';
+import { auswahlGewerke } from '../lib/zeitplan.js';
 import { FotoAnsicht } from './FotoAnsicht.js';
 
 const LS = 'bautagebuch-etage';
@@ -31,7 +32,7 @@ export function GrundrissView() {
   const capture = useCapture(api, { onSaved: () => reloadRef.current() });
 
   const basis = useLoad(async (quelle) => {
-    const [etagen, gewerke, phasen, einstellungen] = await Promise.all([quelle.list('etagen'), quelle.list('gewerke'), quelle.list('phasen'), quelle.list('einstellungen')]);
+    const [etagen, gewerke, phasen, einstellungen] = await Promise.all([quelle.list('etagen'), quelle.list('kosten_gewerke'), quelle.list('phasen'), quelle.list('einstellungen')]);
     return { etagen: sortiert(etagen), gewerke: sortiert(gewerke), phasen: sortiert(phasen), listen: checklisten(einstellungen) };
   });
   const etage = pickEtage(basis.data?.etagen ?? [], etageId);
@@ -79,7 +80,7 @@ export function GrundrissView() {
         onClick=${() => setMenueOffen(!menueOffen)}><${Symbol} name="filter" /></button>
       ${etage.bestand_key && html`<button class="bestand-schalter" aria-label="Bestandsplan" aria-pressed=${bestand}
         onClick=${() => setBestand(!bestand)}><${Symbol} name="bestand" /></button>`}
-      ${menueOffen && html`<${FilterMenue} filter=${filter} gewerke=${basis.data.gewerke} phasen=${basis.data.phasen}
+      ${menueOffen && html`<${FilterMenue} filter=${filter} gewerke=${auswahlGewerke(basis.data.gewerke, [filter.gewerk_id])} phasen=${basis.data.phasen}
         onWahl=${setFilter} onClose=${() => setMenueOffen(false)} />`}
     </div>
     <span class="flex1"></span>
@@ -94,7 +95,7 @@ export function GrundrissView() {
     ${(ohneFlaechen || raeume.length === 0) && html`<p class="hinweis">Noch keine Räume aufgezogen – unter ⚙︎ Einstellungen → Etagen & Grundrisse → Räume.</p>`}
     ${aktuellerRaum && wand && html`<${WandMitFotos} api=${api} titel=${wandTitel(aktuellerRaum, wand, etage)}
       fotos=${wandFotos.filter(passt)} alleFotos=${fotos} gewerke=${basis.data.gewerke} phasen=${basis.data.phasen} listen=${basis.data.listen}
-      onPhoto=${(extra = {}) => capture.atWand(etage, aktuellerRaum, wand, { gewerke: basis.data.gewerke, phasen: basis.data.phasen, fotos, wandStelle, ...extra })}
+      onPhoto=${(extra = {}) => capture.atWand(etage, aktuellerRaum, wand, { gewerke: auswahlGewerke(basis.data.gewerke), phasen: basis.data.phasen, fotos, wandStelle, ...extra })}
       onClose=${() => setWand(null)} onChanged=${() => daten.reload()} />`}
     ${capture.overlay}
   </div>`;

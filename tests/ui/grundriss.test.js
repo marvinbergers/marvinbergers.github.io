@@ -22,7 +22,7 @@ async function setup({ mitBestand = true } = {}) {
     etagen: [etage], raeume,
     stellen: [{ id: 's1', etage_id: 'e1', raum_id: 'bad', seite: 'wand', kante: 'a' }],
     fotos: [{ id: 'f1', sha256: '1', tag: '2026-12-01', stelle_id: 's1', gewerk_id: 'g1', phase_id: 'p1' }],
-    gewerke: [{ id: 'g1', name: 'Elektro', sortierung: 1 }, { id: 'g2', name: 'Sanitär', sortierung: 2 }],
+    kosten_gewerke: [{ id: 'g1', bereich: 'Technik', name: 'Elektro', sortierung: 1 }, { id: 'g2', bereich: 'Technik', name: 'Sanitär', sortierung: 2 }, { id: 'gn', bereich: 'Erwerb', name: 'Notar', sortierung: 3 }],
     phasen: [{ id: 'p1', name: 'Rohbau', sortierung: 1 }],
   } });
   const el = mount(html`<${ApiContext.Provider} value=${api}><${GrundrissView} /><//>`);
@@ -62,6 +62,7 @@ describe('Grundriss-Kopfzeile', () => {
     expect(el.querySelector('.menue')).toBeNull();
     await click(el.querySelector('.filter-knopf'));
     expect(el.querySelector('.menue[role="menu"]')).not.toBeNull();
+    expect(el.querySelector('.menue').textContent).not.toContain('Notar');
     await click(byText(el, '.menue button', 'Elektro'));
     expect(el.querySelector('.filter-knopf').getAttribute('aria-pressed')).toBe('true');
     expect(el.querySelector('[data-raumknopf="ku"]').classList.contains('gedimmt')).toBe(true);

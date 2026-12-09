@@ -11,7 +11,7 @@ import { Seitenkopf } from './Seitenkopf.js';
 import { DayEntry } from './DayEntry.js';
 import { EintragBlatt } from './EintragBlatt.js';
 
-const ladeAlles = (quelle) => Promise.all(['tage', 'tag_abschnitte', 'anwesenheit', 'fotos', 'personen', 'gewerke'].map((t) => quelle.list(t)))
+const ladeAlles = (quelle) => Promise.all(['tage', 'tag_abschnitte', 'anwesenheit', 'fotos', 'personen', 'kosten_gewerke'].map((t) => quelle.list(t)))
   .then(([tage, abschnitte, anwesenheit, fotos, personen, gewerke]) => ({ tage, abschnitte, anwesenheit, fotos, personen, gewerke }));
 
 export function Diary({ heute = berlinDate(new Date()) }) {

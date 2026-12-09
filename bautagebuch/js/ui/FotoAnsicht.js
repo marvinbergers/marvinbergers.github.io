@@ -6,6 +6,7 @@ import { useUrls, useZurueck } from './hooks.js';
 import { History } from './History.js';
 import { CategoryPicker } from './CategoryPicker.js';
 import { setzeKategorie } from './capture.js';
+import { auswahlGewerke } from '../lib/zeitplan.js';
 import { Bestaetigung } from './Bestaetigung.js';
 
 export function FotoAnsicht({ foto: fotoStart, gewerke = [], phasen = [], onClose, onChanged = () => {} }) {
@@ -22,7 +23,7 @@ export function FotoAnsicht({ foto: fotoStart, gewerke = [], phasen = [], onClos
     ${urls[foto.key_bild] && html`<img class="gross-bild" src=${urls[foto.key_bild]} alt="" />`}
     <p class="hinweis">${[g, p].filter(Boolean).join(' · ') || 'Noch nicht einsortiert'}${foto.checkpunkt ? ` · ${foto.checkpunkt}` : ''}</p>
     ${foto.notiz && html`<p>${foto.notiz}</p>`}
-    ${aendern && html`<${CategoryPicker} gewerke=${gewerke} phasen=${phasen}
+    ${aendern && html`<${CategoryPicker} gewerke=${auswahlGewerke(gewerke, [foto.gewerk_id])} phasen=${phasen}
       start=${{ gewerk_id: foto.gewerk_id, phase_id: foto.phase_id, notiz: foto.notiz ?? '' }}
       onComplete=${async (felder) => {
         const neu = { gewerk_id: felder.gewerk_id, phase_id: felder.phase_id, notiz: felder.notiz || null };

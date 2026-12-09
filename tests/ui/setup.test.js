@@ -143,16 +143,11 @@ describe('Einrichtung', () => {
     expect(pp.bestand).toEqual([{ x: 12, y: 24 }, { x: 88, y: 26 }]);
   });
 
-  it('Gewerk nur mit Bereich und Name', async () => {
-    await setup(EG, 'gewerke');
-    await type(el.querySelector('input[name=gewerk-name]'), 'Elektro');
-    await click(byText(el, 'button', 'Gewerk anlegen'));
-    expect(await api.list('gewerke')).toHaveLength(0);
-    expect(el.textContent).toContain('Bereich und Name');
-    await type(el.querySelector('input[name=gewerk-bereich]'), 'Technik');
-    await type(el.querySelector('input[name=gewerk-din]'), '440');
-    await click(byText(el, 'button', 'Gewerk anlegen'));
-    expect((await api.list('gewerke'))[0]).toMatchObject({ bereich: 'Technik', name: 'Elektro', din276: '440', eigenleistung: false });
+  it('Gewerke-Kachel führt zum Reiter Gewerke und zählt die Kosten-Gewerke', async () => {
+    await setup({ ...EG, kosten_gewerke: [{ id: 'k1', bereich: 'Technik', name: 'Elektro' }] }, null);
+    const z = byText(el, 'a.listenzeile', 'Gewerke');
+    expect(z.getAttribute('href')).toBe('#/gewerke');
+    expect(z.textContent).toContain('1 Gewerk');
   });
 
   it('Haus-Koordinaten für das Wetter', async () => {
@@ -260,7 +255,6 @@ describe('Einstellungen: Löschen mit Rückfrage', () => {
     ['phasen', 'phasen', { id: 'p1', name: 'Rohbau', sortierung: 1 }],
     ['firmen', 'personen', { id: 'pe1', name: 'Anna' }],
     ['firmen', 'firmen', { id: 'fi1', name: 'Dach GmbH' }],
-    ['gewerke', 'gewerke', { id: 'g1', bereich: 'Technik', name: 'Elektro', sortierung: 1 }],
     ['dokumente', 'dokumente', { id: 'd1', titel: 'Statik.pdf', key: 'dokumente/x-Statik.pdf' }],
   ];
   for (const [seite, tabelle, row] of faelle) {
