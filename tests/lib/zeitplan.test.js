@@ -45,6 +45,16 @@ describe('eigenleistungEnden', () => {
   it('ohne Wochenstunden kein Ende und keine Endlosschleife', () => {
     expect(eigenleistungEnden([el('g', 120, '2027-03-01')], [{ id: 'a', stunden_pro_woche: 0 }]).get('g')).toEqual({ ende: null, errechnet: true, fehlen: 120 });
   });
+  it('fertige Eigenleistung gibt ihre Stunden ab dem Fertig-Tag frei', () => {
+    const m = eigenleistungEnden([{ ...el('a', 120, '2027-03-01'), fertig_am: '2027-03-10' }, el('e', 120, '2027-03-11')], P2);
+    expect(m.get('a')).toEqual({ ende: '2027-03-10', errechnet: false, fehlen: 0 });
+    expect(m.get('e').ende).toBe('2027-04-07');
+  });
+  it('„enthalten“ teilt keine Stunden', () => {
+    const m = eigenleistungEnden([{ ...el('x', 120, '2027-03-01'), status: 'enthalten' }, el('e', 120, '2027-03-01')], P2);
+    expect(m.has('x')).toBe(false);
+    expect(m.get('e').ende).toBe('2027-03-28');
+  });
   it('ignoriert Firmen-Gewerke und solche ohne Start', () => {
     const m = eigenleistungEnden([{ id: 'f', aufwand_stunden: 10, start: '2027-03-01' }, el('o', 10, null)], P2);
     expect(m.size).toBe(0);

@@ -39,8 +39,10 @@ export function standVon(g, angebote, heute, ende = g.ende ?? null) {
 export function eigenleistungEnden(gewerke, personen) {
   const proTag = personen.reduce((s, p) => s + (Number(p.stunden_pro_woche) || 0), 0) / 7;
   const liste = gewerke
-    .filter((g) => g.eigenleistung && g.start && Number(g.aufwand_stunden) > 0)
-    .map((g) => ({ id: g.id, start: g.start, ende: g.ende ?? null, rest: Number(g.aufwand_stunden), fertig: null }));
+    // „enthalten“ zählt im anderen Gewerk; eine fertige Eigenleistung arbeitet nur bis zum Fertig-Tag mit.
+    .filter((g) => g.eigenleistung && g.start && Number(g.aufwand_stunden) > 0 && g.status !== 'enthalten')
+    .map((g) => ({ id: g.id, start: g.start, ende: g.fertig_am ? (g.ende && g.ende < g.fertig_am ? g.ende : g.fertig_am) : g.ende ?? null,
+      erledigt: !!g.fertig_am, rest: Number(g.aufwand_stunden), fertig: null }));
   const ergebnis = new Map();
   if (liste.length) {
     const offen = (x, d) => x.rest > EPS && (x.ende === null || d <= x.ende);
@@ -55,7 +57,8 @@ export function eigenleistungEnden(gewerke, personen) {
       d = plus(d, 1);
     }
     for (const x of liste) {
-      if (x.ende !== null) ergebnis.set(x.id, { ende: x.ende, errechnet: false, fehlen: Math.round(x.rest) });
+      if (x.erledigt) ergebnis.set(x.id, { ende: x.ende, errechnet: false, fehlen: 0 });
+      else if (x.ende !== null) ergebnis.set(x.id, { ende: x.ende, errechnet: false, fehlen: Math.round(x.rest) });
       else ergebnis.set(x.id, { ende: x.fertig, errechnet: true, fehlen: x.fertig ? 0 : Math.round(x.rest) });
     }
   }
