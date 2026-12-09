@@ -11,8 +11,8 @@ import { kostenArbeitsmappe } from '../kosten/xlsx.mjs';
 const TAG_MS = 86_400_000;
 const TABELLEN = ['etagen', 'raeume', 'stellen', 'gewerke', 'phasen', 'personen', 'firmen', 'fotos', 'tage', 'tag_abschnitte', 'anwesenheit', 'dokumente', 'einstellungen'];
 // Reihenfolge fürs endgültige Löschen: abhängige Tabellen zuerst.
-const KOSTEN = ['kosten_gewerke', 'kosten_angebote', 'kosten_belege', 'kosten_einstellungen', 'kosten_spartipps', 'kosten_zuschuesse'];
-const LOESCHFOLGE = ['kosten_zuschuesse', 'kosten_belege', 'kosten_angebote', 'kosten_gewerke', 'fotos', 'tag_abschnitte', 'anwesenheit', 'dokumente', 'stellen', 'raeume', 'firmen', 'personen', 'gewerke', 'phasen', 'etagen'];
+const KOSTEN = ['kosten_gewerke', 'kosten_fristen', 'kosten_angebote', 'kosten_belege', 'kosten_einstellungen', 'kosten_spartipps', 'kosten_zuschuesse'];
+const LOESCHFOLGE = ['kosten_fristen', 'kosten_zuschuesse', 'kosten_belege', 'kosten_angebote', 'kosten_gewerke', 'fotos', 'tag_abschnitte', 'anwesenheit', 'dokumente', 'stellen', 'raeume', 'firmen', 'personen', 'gewerke', 'phasen', 'etagen'];
 const DATEI_SCHLUESSEL = ['key_bild', 'key_vorschau', 'key', 'plan_key', 'bestand_key', 'dokument_key'];
 
 const schreibe = (pfad, inhalt) => { mkdirSync(dirname(pfad), { recursive: true }); writeFileSync(pfad, inhalt); };
@@ -29,7 +29,7 @@ export async function runExport({ ziel, db, storage, now = () => new Date(), log
   const indexPfad = join(ziel, '.export-index.json');
   const index = existsSync(indexPfad) ? JSON.parse(readFileSync(indexPfad, 'utf8')) : {};
   const byId = (n) => new Map(t[n].map((r) => [r.id, r]));
-  const etagen = byId('etagen'); const stellen = byId('stellen'); const raeume = byId('raeume'); const gewerke = byId('gewerke'); const phasen = byId('phasen');
+  const etagen = byId('etagen'); const stellen = byId('stellen'); const raeume = byId('raeume'); const gewerke = byId('kosten_gewerke'); const phasen = byId('phasen');
   const belegt = new Set(Object.values(index));
   let geladen = 0;
   for (const f of aktiv('fotos').sort((a, b) => `${a.aufgenommen_am}`.localeCompare(`${b.aufgenommen_am}`))) {

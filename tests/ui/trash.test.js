@@ -89,10 +89,11 @@ describe('Papierkorb: Kosten', () => {
       kosten_angebote: [{ id: 'ka', firma: 'Dach Süd', betrag: 900, geloescht_am: weg }],
       kosten_gewerke: [{ id: 'kg', name: 'Bodenbelag', bereich: 'Ausbau', geloescht_am: weg }],
       kosten_zuschuesse: [{ id: 'kz', betrag: 5000, datum: '2026-12-01', geloescht_am: weg }],
+      kosten_fristen: [{ id: 'kf', gewerk_id: 'kg', datum: '2027-01-31', text: 'Angebote einholen', geloescht_am: weg }],
     } });
     const el = mount(html`<${ApiContext.Provider} value=${api}><${Trash} /><//>`);
     await settle();
-    for (const t of ['Fliesen Nord', 'Dach Süd', 'Bodenbelag', '5.000']) expect(el.textContent).toContain(t);
+    for (const t of ['Fliesen Nord', 'Dach Süd', 'Bodenbelag', '5.000', 'Angebote einholen']) expect(el.textContent).toContain(t);
     await click(el.querySelector('[data-restore="kosten_zuschuesse:kz"]'));
     await settle();
     expect((await api.list('kosten_zuschuesse')).map((x) => x.id)).toEqual(['kz']);

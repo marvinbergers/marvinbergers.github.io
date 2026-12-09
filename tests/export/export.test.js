@@ -16,7 +16,7 @@ function quelle() {
     etagen: [{ id: 'e1', name: 'EG', plan_key: 'plaene/e1.png', plan_breite: 100, plan_hoehe: 50 }],
     raeume: [{ id: 'r1', etage_id: 'e1', name: 'Bad', ecken: [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 20, y: 0 }, { id: 'c', x: 20, y: 30 }, { id: 'd', x: 0, y: 30 }] }],
     stellen: [{ id: 's1', etage_id: 'e1', name: 'Bad – Ostwand', raum_id: 'r1', seite: 'wand', kante: 'b' }],
-    gewerke: [{ id: 'g1', name: 'Elektro' }], phasen: [{ id: 'p4', name: 'Installation', sortierung: 4 }],
+    gewerke: [{ id: 'g1', name: 'Alt-Name' }], kosten_gewerke: [{ id: 'g1', name: 'Elektro' }], phasen: [{ id: 'p4', name: 'Installation', sortierung: 4 }],
     fotos: [
       { id: 'f1', stelle_id: 's1', gewerk_id: 'g1', phase_id: 'p4', tag: '2027-03-17', aufgenommen_am: '2027-03-17T09:00:00Z', key_bild: 'fotos/f1.jpg', key_vorschau: 'fotos/f1_v.jpg' },
       { id: 'f2', stelle_id: null, tag: '2027-03-18', aufgenommen_am: '2027-03-18T09:00:00Z', key_bild: 'fotos/f2.jpg', key_vorschau: 'fotos/f2_v.jpg' },

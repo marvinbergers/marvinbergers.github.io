@@ -2,7 +2,7 @@
 // (Das komplette Archiv wäre im Browser zu groß – dafür gibt es den wöchentlichen Export.)
 import { zipSync, strToU8 } from '../vendor/fflate.js';
 
-const TABELLEN = ['etagen', 'raeume', 'stellen', 'gewerke', 'phasen', 'personen', 'firmen', 'fotos', 'tage', 'tag_abschnitte', 'anwesenheit', 'dokumente'];
+const TABELLEN = ['etagen', 'raeume', 'stellen', 'kosten_gewerke', 'phasen', 'personen', 'firmen', 'fotos', 'tage', 'tag_abschnitte', 'anwesenheit', 'dokumente'];
 
 export async function monatsArchiv(api, monat, getBlob) {
   const t = Object.fromEntries(await Promise.all(TABELLEN.map(async (n) => [n, await api.list(n)])));
