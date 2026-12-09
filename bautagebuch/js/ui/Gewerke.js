@@ -105,7 +105,7 @@ function Zeile({ g, a, heute, ende, info, fristen, onClick }) {
     <span class="gw-spur">
       <span class=${['gw-balken', art, ohneEnde && 'ohne-ende'].filter(Boolean).join(' ')} title=${titel}
         style=${`left: ${l.links}%; width: ${ohneEnde ? 'auto' : `max(${l.breite}%, 6px)`}`}></span>
-      ${fristen.map((f) => { const p = lage(f.datum, f.datum, a); return html`<span key=${f.id} class=${`gw-raute${f.erledigt_am ? ' erledigt' : ''}`}
+      ${fristen.filter((f) => f.datum >= a.von).map((f) => { const p = lage(f.datum, f.datum, a); return html`<span key=${f.id} class=${`gw-raute${f.erledigt_am ? ' erledigt' : ''}`}
         style=${`left: ${p.links + p.breite / 2}%`} title=${`${f.text} · ${datumDe(f.datum)}`}></span>`; })}
       <span class="gw-heute" style=${`left: ${h.links + h.breite / 2}%`}></span>
     </span>

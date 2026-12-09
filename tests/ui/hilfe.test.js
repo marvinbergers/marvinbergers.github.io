@@ -14,7 +14,7 @@ describe('Hilfe-Seite', () => {
     const el = mount(html`<${Hilfe} />`); await settle();
     expect(el.querySelector('h1').textContent).toBe('Hilfe');
     expect(el.querySelector('input[type=search]')).not.toBeNull();
-    expect(gruppen(el)).toEqual(['Grundriss', 'Tagebuch', 'Eingang', 'Kosten', 'Einstellungen']);
+    expect(gruppen(el)).toEqual(['Grundriss', 'Tagebuch', 'Eingang', 'Gewerke', 'Kosten', 'Einstellungen']);
     expect(el.querySelectorAll('.h-eintrag')).toHaveLength(HILFE.length);
     expect(el.querySelector('.h-eintrag summary')).not.toBeNull();
     expect(el.querySelector('.h-eintrag p')).not.toBeNull();

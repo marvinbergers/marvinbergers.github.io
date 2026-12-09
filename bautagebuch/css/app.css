@@ -501,7 +501,7 @@ a.pille.zurueck { color: var(--fg); }
 .gw-zeile { display: flex; align-items: stretch; width: 100%; min-height: 34px; padding: 0; margin: 0; border: 0; border-radius: 0;
   background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .gw-zeile:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
-.gw-name { flex: 0 0 var(--gw-name); position: sticky; left: 0; z-index: 2; background: var(--card); display: flex; align-items: center;
+.gw-name { flex: 0 0 var(--gw-name); position: sticky; left: 0; z-index: 2; background: var(--card); display: block; line-height: 34px;
   padding-right: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gw-spur { position: relative; flex: 1;
   background: repeating-linear-gradient(90deg, var(--gw-raster) 0 1px, transparent 1px calc(100% / var(--monate))); }
@@ -546,9 +546,11 @@ a.pille.zurueck { color: var(--fg); }
 .gw-abschnitt { border-top: 1px solid var(--line); padding: 10px 0 6px; }
 .gw-abschnitt h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .gw-abschnitt label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
-.gw-zeitraum { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gw-zeitraum { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.gw-zeitraum input { width: 100%; min-width: 0; box-sizing: border-box; }
 .gw-zeitraum input, .gw-abschnitt input[name=aufwand] { min-height: 44px; font-size: 16px; color: var(--fg); }
-.gw-abschnitt label.gw-genau { flex-direction: row; align-items: center; gap: 8px; margin-top: 8px; min-height: 36px; }
+.gw-abschnitt label.gw-genau { flex-direction: row; justify-content: flex-start; align-items: center; gap: 8px; margin-top: 8px; min-height: 36px; }
+.gw-genau input[type=checkbox] { width: 22px; height: 22px; min-height: 0; margin: 0; flex: 0 0 auto; accent-color: var(--accent); }
 .gw-blatt-frist { display: flex; align-items: center; gap: 10px; min-height: 48px; }
 .gw-blatt-frist.erledigt b { text-decoration: line-through; color: var(--muted); }
 .gw-blatt-frist.ueberfaellig small { color: var(--warn); font-weight: 600; }

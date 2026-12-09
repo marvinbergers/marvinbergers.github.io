@@ -45,7 +45,7 @@ export function GewerkPlanBlatt({ g, gewerke = [], ctx, onClose }) {
     <div class="gw-blatt">
       <div class="gw-blatt-stand">
         <span class=${`gw-stand stand-${stand.replace(/\s/g, '-').toLowerCase()}`}>${stand}</span>
-        <span class="hinweis">${beauftragt ? `Firma: ${beauftragt.firma}` : anzahlAngebote ? `${anzahlAngebote} Angebot${anzahlAngebote === 1 ? '' : 'e'}` : g.eigenleistung ? 'Eigenleistung' : 'noch keine Firma'}</span>
+        <span class="hinweis">${beauftragt ? `Firma: ${beauftragt.firma}` : anzahlAngebote ? `${anzahlAngebote} Angebot${anzahlAngebote === 1 ? '' : 'e'}` : g.eigenleistung ? '' : 'noch keine Firma'}</span>
       </div>
 
       <section class="gw-abschnitt">

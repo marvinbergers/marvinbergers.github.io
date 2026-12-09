@@ -26,7 +26,8 @@ export function seed(extra = {}) {
     kosten_fristen: [
       { id: 'f1', gewerk_id: 'h', datum: '2026-12-15', text: 'beauftragen' },
       { id: 'f2', gewerk_id: 'v', datum: '2027-01-20', text: 'abschließen' },
-      { id: 'f3', gewerk_id: 'h', datum: '2026-11-01', text: 'Angebote', erledigt_am: '2026-11-02' },
+      { id: 'f3', gewerk_id: 'h', datum: '2026-12-02', text: 'Angebote', erledigt_am: '2026-12-02' },
+      { id: 'f6', gewerk_id: 'b', datum: '2026-10-01', text: 'Bodengutachten', erledigt_am: '2026-10-01' },
       { id: 'f4', gewerk_id: 'k', datum: '2027-03-01', text: 'bestellen' },
       { id: 'f5', gewerk_id: 'e', datum: '2027-04-01', text: 'Material' },
     ],
@@ -76,6 +77,10 @@ describe('Gewerke-Übersicht', () => {
     const r = [...el.querySelectorAll('.gw-zeile[data-gewerk="h"] .gw-raute')];
     expect(r).toHaveLength(2);
     expect(r.filter((x) => x.classList.contains('erledigt'))).toHaveLength(1);
+  });
+  it('erledigte Frist vor Beginn der Achse wird nicht an den Rand gezeichnet', async () => {
+    const { el } = await zeige();
+    expect(el.querySelectorAll('.gw-zeile[data-gewerk="b"] .gw-raute')).toHaveLength(0);
   });
   it('Nächste Fristen: höchstens drei, überfällige zuerst', async () => {
     const s = seed(); s.kosten_fristen.push({ id: 'alt', gewerk_id: 'h', datum: '2026-12-01', text: 'Maße' });

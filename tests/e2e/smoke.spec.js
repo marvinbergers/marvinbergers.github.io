@@ -21,6 +21,8 @@ describe('Gesamtablauf im Browser (Vorschau-Modus, echte Bildverarbeitung)', () 
     await chooser.setFiles(FOTO);
     await page.locator('.picker').waitFor();
     expect(await page.locator('.picker button[aria-pressed="true"]').count()).toBe(0);
+    // Die Auswahl zeigt die fünf meistgenutzten Gewerke; Elektro kann hinter „mehr…“ liegen.
+    if (!(await page.locator('.picker .gewerke button', { hasText: 'Elektro' }).count())) await page.locator('.picker .gewerke button.mehr').click();
     await page.locator('.picker .gewerke button', { hasText: 'Elektro' }).click();
     await page.locator('.picker button', { hasText: 'Speichern' }).click();
     await page.getByText('Gespeichert').waitFor();
@@ -40,6 +42,20 @@ describe('Gesamtablauf im Browser (Vorschau-Modus, echte Bildverarbeitung)', () 
     await page.locator('[data-foto]').first().waitFor();
     expect(await page.locator('[data-foto]').count()).toBe(1);
     expect(await page.locator('a[data-route="eingang"] .badge').textContent()).toBe('1');
+    expect(fehler).toEqual([]);
+    await browser.close();
+  });
+
+  it('Reiter Gewerke zeigt Balkenplan und Fristen, Tipp öffnet das Gewerk', async () => {
+    const { browser, page } = await openPage({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+    const fehler = []; page.on('pageerror', (e) => fehler.push(e.message));
+    await page.goto(BASE + '?demo');
+    await page.locator('nav.tabs a[data-route="gewerke"]').click();
+    await page.locator('.gw-zeile').first().waitFor();
+    expect(await page.locator('.gw-zeile').count()).toBeGreaterThan(5);
+    expect(await page.locator('.gw-fristen .gw-frist').count()).toBe(3);
+    await page.locator('.gw-zeile', { hasText: 'Holzbau' }).click();
+    await page.locator('.blatt .blatt-kopf b', { hasText: 'Holzbau' }).waitFor();
     expect(fehler).toEqual([]);
     await browser.close();
   });
