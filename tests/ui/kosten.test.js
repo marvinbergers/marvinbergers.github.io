@@ -365,6 +365,10 @@ describe('Gewerk-Status: optional / später und enthalten in …', () => {
     await click(el.querySelector('.k-gewerk[data-gewerk="k2"]'));
     expect(oben().querySelector('.k-enthaelt').textContent).toBe('Deckt auch Fassade ab – deren eigene Schätzung (18.000 €) zählt nicht mehr.');
   });
+  it('#/kosten?gewerk=… öffnet das Gewerk direkt (Sprung aus der Gewerke-Übersicht)', async () => {
+    await zeige(createMemoryApi({ seed: demoSeed() }), '#/kosten?gewerk=k2');
+    expect(oben().querySelector('.blatt-kopf b').textContent).toBe('Holzbau');
+  });
   it('ohne optionale Gewerke keine Zeile', async () => {
     const el = await zeige(createMemoryApi({ seed: demoSeed() }));
     expect(el.querySelector('.k-gross .k-optional')).toBeNull();

@@ -536,3 +536,34 @@ a.pille.zurueck { color: var(--fg); }
 .gw-ungeplant summary { cursor: pointer; font-weight: 700; padding: 6px 2px; min-height: 32px; }
 .gw-ungeplant-zeile { width: 100%; border: 0; border-top: 1px solid var(--gw-raster); border-radius: 0; background: none; font: inherit; text-align: left; padding: 10px 2px; }
 @media (min-width: 700px) { .gewerke-seite { --gw-name: 150px; } }
+/* Gewerk-Blatt und Wochenstunden */
+.gw-blatt-stand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 2px 0 12px; }
+.gw-stand { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  background: color-mix(in srgb, var(--fg) 8%, var(--card)); color: var(--fg); }
+.gw-stand.stand-läuft, .gw-stand.stand-beauftragt { background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--accent); }
+.gw-stand.stand-eigenleistung { background: color-mix(in srgb, var(--accent) 10%, var(--card)); color: var(--accent); }
+.gw-stand.stand-fertig { background: color-mix(in srgb, var(--muted) 20%, var(--card)); color: var(--muted); }
+.gw-abschnitt { border-top: 1px solid var(--line); padding: 10px 0 6px; }
+.gw-abschnitt h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.gw-abschnitt label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.gw-zeitraum { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gw-zeitraum input, .gw-abschnitt input[name=aufwand] { min-height: 44px; font-size: 16px; color: var(--fg); }
+.gw-abschnitt label.gw-genau { flex-direction: row; align-items: center; gap: 8px; margin-top: 8px; min-height: 36px; }
+.gw-blatt-frist { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.gw-blatt-frist.erledigt b { text-decoration: line-through; color: var(--muted); }
+.gw-blatt-frist.ueberfaellig small { color: var(--warn); font-weight: 600; }
+.gw-haken { flex: 0 0 30px; width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid var(--line); background: var(--card); color: var(--card); font-weight: 800; }
+.gw-haken[aria-pressed="true"], span.gw-haken:not(:empty) { background: var(--accent); border-color: var(--accent); }
+.gw-weg { border: 0; background: none; color: var(--muted); min-width: 40px; }
+.gw-neue-frist { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 8px; }
+.gw-neue-frist input { min-height: 44px; font-size: 16px; }
+.gw-neue-frist button { grid-column: 1 / -1; }
+.gw-blatt-fuss { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
+.gw-blatt-fuss .link { margin-top: 0; }
+.gw-person { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid var(--gw-raster); }
+.gw-wochenstunden h2 + .gw-person { border-top: 0; }
+.gw-stunden { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.gw-stunden input { width: 72px; min-height: 40px; text-align: right; font-size: 16px; color: var(--fg); }
+.gw-summe { margin: 6px 0 0; color: var(--muted); }
+.gw-summe b { color: var(--fg); }

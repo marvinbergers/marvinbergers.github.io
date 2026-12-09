@@ -18,7 +18,7 @@ const param = (n) => new URLSearchParams(location.hash.split('?')[1] ?? '').get(
 
 export function KostenView({ heute = heuteIso() }) {
   const api = useApi();
-  const [gewaehlt, setGewaehlt] = useState(null);
+  const [gewaehlt, setGewaehlt] = useState(() => param('gewerk')); // ?gewerk=<id> kommt aus der Gewerke-Übersicht
   // Offenes Formular-Pop-up: { art, eintrag | id, vorgabe, fotoZuerst }. Aus „Zuletzt“ kommt ?beleg=<id>.
   const [formular, setFormular] = useState(() => (param('beleg') ? { art: 'beleg', id: param('beleg') } : null));
   const seite = param('seite');

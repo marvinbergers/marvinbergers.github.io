@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { mount, html, flush, click, byText } from './helpers.js';
+import { mount, html, flush, click, byText, type } from './helpers.js';
 import { ApiContext } from '../../bautagebuch/js/data/api.js';
 import { createMemoryApi } from '../../bautagebuch/js/data/memory.js';
 import { GewerkeView } from '../../bautagebuch/js/ui/Gewerke.js';
@@ -107,5 +107,101 @@ describe('Gewerke-Übersicht', () => {
     await click(el.querySelector('.gw-zeile[data-gewerk="h"]'));
     await warte();
     expect(document.querySelector('.blatt .blatt-kopf b').textContent).toBe('Holzbau');
+  });
+});
+
+const aendere = async (input, wert) => { input.value = wert; input.dispatchEvent(new Event('change', { bubbles: true })); await warte(); };
+const blatt = () => document.querySelector('.blatt');
+async function oeffne(id, s = seed()) {
+  const r = await zeige(s);
+  const z = r.el.querySelector(`.gw-zeile[data-gewerk="${id}"]`) ?? [...r.el.querySelectorAll('.gw-ungeplant-zeile')].find((b) => b.textContent.includes(s.kosten_gewerke.find((g) => g.id === id).name));
+  await click(z); await warte();
+  return r;
+}
+const gewerk = async (api, id) => (await api.list('kosten_gewerke')).find((g) => g.id === id);
+
+describe('Gewerk-Blatt', () => {
+  it('zeigt Stand, Firma und Untertitel', async () => {
+    await oeffne('h');
+    expect(blatt().querySelector('.gw-stand').textContent).toBe('beauftragt');
+    expect(blatt().textContent).toContain('Holz Beispiel');
+    expect(blatt().querySelector('.untertitel').textContent).toContain('Rohbau');
+    document.body.innerHTML = '';
+    await oeffne('f');
+    expect(blatt().querySelector('.untertitel').textContent).toContain('enthalten in Holzbau');
+  });
+  it('Zeitraum monatsgenau, auf Wunsch taggenau', async () => {
+    const { api } = await oeffne('n');
+    const start = blatt().querySelector('input[name=start]');
+    expect(start.type).toBe('month');
+    await aendere(start, '2027-03');
+    expect((await gewerk(api, 'n')).start).toBe('2027-03-01');
+    await aendere(blatt().querySelector('input[name=ende]'), '2027-04');
+    expect((await gewerk(api, 'n')).ende).toBe('2027-04-30');
+    await click(blatt().querySelector('input[name=genau]'));
+    expect(blatt().querySelector('input[name=start]').type).toBe('date');
+  });
+  it('Ende vor Start wird nicht gespeichert', async () => {
+    const { api } = await oeffne('h');
+    await aendere(blatt().querySelector('input[name=ende]'), '2027-01');
+    expect((await gewerk(api, 'h')).ende).toBe('2027-04-30');
+    expect(blatt().textContent).toContain('Ende liegt vor dem Start');
+  });
+  it('Eigenleistung: Aufwand, errechnetes Ende, gesetztes Ende mit fehlenden Stunden', async () => {
+    const { api } = await oeffne('e');
+    expect(blatt().querySelector('input[name=aufwand]').value).toBe('120');
+    expect(blatt().textContent).toContain('Ende errechnet: 28.05.2027');
+    await click(blatt().querySelector('input[name=genau]'));
+    await aendere(blatt().querySelector('input[name=ende]'), '2027-05-14');
+    expect((await gewerk(api, 'e')).ende).toBe('2027-05-14');
+    expect(blatt().textContent).toContain('fehlen ca. 60 Stunden');
+    await click(byText(blatt(), 'button', 'Ende wieder errechnen'));
+    expect((await gewerk(api, 'e')).ende).toBe(null);
+    await aendere(blatt().querySelector('input[name=aufwand]'), '60');
+    expect(Number((await gewerk(api, 'e')).aufwand_stunden)).toBe(60);
+  });
+  it('Fristen anlegen, abhaken, wieder öffnen, löschen', async () => {
+    const { api } = await oeffne('h');
+    await aendere(blatt().querySelector('input[name=frist-datum]'), '2027-01-10');
+    await type(blatt().querySelector('input[name=frist-text]'), 'Statik prüfen');
+    await click(byText(blatt(), 'button', 'Frist hinzufügen'));
+    const neu = (await api.list('kosten_fristen')).find((f) => f.text === 'Statik prüfen');
+    expect(neu).toMatchObject({ gewerk_id: 'h', datum: '2027-01-10' });
+    await click(blatt().querySelector('[data-frist="f1"] .gw-haken'));
+    expect((await api.list('kosten_fristen')).find((f) => f.id === 'f1').erledigt_am).toBe('2026-12-09');
+    await click(blatt().querySelector('[data-frist="f1"] .gw-haken'));
+    expect((await api.list('kosten_fristen')).find((f) => f.id === 'f1').erledigt_am).toBe(null);
+    await click(blatt().querySelector('[data-frist="f1"] [aria-label="Frist löschen"]'));
+    expect((await api.list('kosten_fristen')).some((f) => f.id === 'f1')).toBe(false);
+  });
+  it('fertig markieren und aufheben', async () => {
+    const { api } = await oeffne('h');
+    await click(byText(blatt(), 'button', 'Als fertig markieren'));
+    expect((await gewerk(api, 'h')).fertig_am).toBe('2026-12-09');
+    await click(byText(blatt(), 'button', 'fertig aufheben'));
+    expect((await gewerk(api, 'h')).fertig_am).toBe(null);
+  });
+  it('Kosten ansehen springt zum Gewerk in Kosten', async () => {
+    await oeffne('h');
+    await click(byText(blatt(), 'button', 'Kosten ansehen'));
+    expect(location.hash).toBe('#/kosten?gewerk=h');
+  });
+  it('ohne Kosten-Rechte nur lesen', async () => {
+    await oeffne('h', seed({ erlaubte_nutzer: [{ email: 'demo@example.org', kosten: 'lesen' }] }));
+    expect(blatt().querySelector('input')).toBeNull();
+    expect([...blatt().querySelectorAll('button')].map((b) => b.textContent.trim()).filter((t) => t !== '✕' && t !== 'Kosten ansehen')).toEqual([]);
+    expect(blatt().textContent).toContain('01.03.2027 – 30.04.2027');
+    expect(document.querySelector('.gw-wochenstunden input')).toBeNull();
+  });
+});
+
+describe('Wochenstunden', () => {
+  it('zeigt und ändert die Stunden je Person', async () => {
+    const { el, api } = await zeige();
+    const k = el.querySelector('.gw-wochenstunden');
+    expect(k.textContent).toContain('30 h/Woche');
+    await aendere(k.querySelector('input[name="stunden-pa"]'), '20');
+    expect((await api.list('personen')).find((p) => p.id === 'pa').stunden_pro_woche).toBe(20);
+    expect(el.querySelector('.gw-wochenstunden').textContent).toContain('35 h/Woche');
   });
 });
