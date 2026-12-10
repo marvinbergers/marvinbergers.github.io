@@ -11,6 +11,8 @@ import { Setup } from './Setup.js';
 registerView('einrichtung', Setup);
 import { Trash } from './Trash.js';
 registerView('papierkorb', Trash);
+import { GewerkeView } from './Gewerke.js';
+registerView('gewerke', GewerkeView);
 import { KostenView } from './Kosten.js';
 registerView('kosten', KostenView);
 import { Hilfe } from './Hilfe.js';

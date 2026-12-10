@@ -5,6 +5,7 @@ export const BEREICHE = [
   { key: 'grundriss', titel: 'Grundriss' },
   { key: 'tagebuch', titel: 'Tagebuch' },
   { key: 'eingang', titel: 'Eingang' },
+  { key: 'gewerke', titel: 'Gewerke' },
   { key: 'kosten', titel: 'Kosten' },
   { key: 'einstellungen', titel: 'Einstellungen' },
 ];
@@ -39,6 +40,14 @@ export const HILFE = [
   { bereich: 'eingang', titel: 'Upload und Warteschlange', stichworte: ['offline', 'hochladen', 'Netz', 'Synchronisieren'],
     text: 'Fotos werden zuerst auf dem Handy gespeichert und dann hochgeladen. Ohne Netz warten sie in der Warteschlange; oben zeigt eine kleine Anzeige, wie viele noch fehlen. Lass die App offen, bis alles hochgeladen ist.' },
 
+  { bereich: 'gewerke', titel: 'Gewerke-Übersicht lesen', stichworte: ['Zeitplan', 'Balkenplan', 'Gantt', 'wann', 'Monat'],
+    text: 'Jede Zeile ist ein Gewerk mit seinem geplanten Zeitraum, die rote Linie ist heute. Dunkelgrün arbeitet eine Firma, hellgrün ist Eigenleistung, gestreift ist in einem anderen Gewerk enthalten, gestrichelt optional und grau fertig. Rote Rauten sind Fristen. Tippe auf eine Zeile, um das Gewerk zu öffnen; wische zur Seite, wenn der Plan breiter als der Bildschirm ist.' },
+  { bereich: 'gewerke', titel: 'Fristen eintragen und abhaken', stichworte: ['Frist', 'Termin', 'erinnern', 'erledigt', 'überfällig'],
+    text: 'Öffne ein Gewerk und trage unter „Fristen“ Datum und Aufgabe ein, zum Beispiel „beauftragen“. Mit dem Kreis hakst du eine Frist ab, ein zweiter Tipp öffnet sie wieder. Die nächsten drei Fristen stehen auf der Übersicht, überfällige zuerst und in Rot.' },
+  { bereich: 'gewerke', titel: 'Stand eines Gewerks', stichworte: ['Status', 'beauftragt', 'läuft', 'fertig', 'Angebote'],
+    text: 'Den Stand rechnet die App selbst aus: fertig, wenn du es als fertig markiert hast; läuft, wenn heute im Zeitraum liegt; beauftragt, sobald ein Angebot beauftragt ist. Sonst steht dort Eigenleistung, Angebote da oder offen. Angebote trägst du wie gewohnt unter Kosten ein.' },
+  { bereich: 'gewerke', titel: 'Eigenleistung: Dauer aus Stunden', stichworte: ['Eigenleistung', 'Stunden', 'Woche', 'Aufwand', 'selbst'],
+    text: 'Bei Eigenleistung trägst du Start und Aufwand in Stunden ein; das Ende rechnet die App aus den Wochenstunden unten auf der Seite. Laufen mehrere Eigenleistungen gleichzeitig, teilen sie sich die Stunden. Setzt du selbst ein Ende, zeigt die App, wie viele Stunden bis dahin fehlen.' },
   { bereich: 'kosten', titel: 'Die große Zahl', stichworte: ['Übersicht', 'ausgegeben', 'Budget', 'Prognose', 'Reserve'],
     text: 'Oben steht, was schon bezahlt ist. Der Balken zeigt bezahlt und die Prognose gegen die Budgetlinie. Darunter siehst du Budget, Prognose und Offen; ein roter Wert bei Offen heißt, die Prognose liegt über dem Budget.' },
   { bereich: 'kosten', titel: 'Beleg erfassen', stichworte: ['Rechnung', 'Quittung', 'Foto', 'Kassenbon'],

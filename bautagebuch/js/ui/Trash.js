@@ -12,10 +12,10 @@ const TABELLEN = [
   ['stellen', 'Stelle', (r) => r.name], ['tag_abschnitte', 'Tagebuch', (r) => r.text],
   ['anwesenheit', 'Anwesenheit', () => 'Eintrag'], ['dokumente', 'Dokument', (r) => r.titel],
   ['raeume', 'Raum', (r) => r.name], ['etagen', 'Etage', (r) => r.name], ['personen', 'Person', (r) => r.name],
-  ['firmen', 'Firma', (r) => r.name], ['gewerke', 'Gewerk', (r) => r.name], ['phasen', 'Phase', (r) => r.name],
+  ['firmen', 'Firma', (r) => r.name], ['phasen', 'Phase', (r) => r.name],
   ['kosten_belege', 'Beleg', (r) => [r.firma, euro(r.betrag)].filter(Boolean).join(' · ')],
   ['kosten_angebote', 'Angebot', (r) => [r.firma, euro(r.betrag)].filter(Boolean).join(' · ')],
-  ['kosten_gewerke', 'Kosten-Gewerk', (r) => r.name], ['kosten_zuschuesse', 'Zuschuss', (r) => euro(r.betrag)],
+  ['kosten_gewerke', 'Gewerk', (r) => r.name], ['kosten_fristen', 'Frist', (r) => r.text], ['kosten_zuschuesse', 'Zuschuss', (r) => euro(r.betrag)],
 ];
 
 export function Trash() {

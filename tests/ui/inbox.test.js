@@ -13,7 +13,7 @@ async function apiMit(fotos = []) {
   const api = createMemoryApi({ queue, seed: {
     etagen: [{ id: 'e1', name: 'EG', sortierung: 1 }],
     raeume: [{ id: 'bad', etage_id: 'e1', name: 'Bad', ecken: [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 20, y: 0 }, { id: 'c', x: 20, y: 30 }, { id: 'd', x: 0, y: 30 }] }],
-    gewerke: [{ id: 'g1', name: 'Elektro', sortierung: 1 }],
+    kosten_gewerke: [{ id: 'g1', bereich: 'Technik', name: 'Elektro', sortierung: 1 }, { id: 'gn', bereich: 'Erwerb', name: 'Notar', sortierung: 2 }],
     fotos,
   } });
   api.processImage = async (file) => {

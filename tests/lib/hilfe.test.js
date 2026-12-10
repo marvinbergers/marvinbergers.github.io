@@ -5,7 +5,7 @@ const saetze = (t) => t.split(/(?<=[.!?])\s+/).filter((x) => x.trim()).length;
 
 describe('Hilfetexte', () => {
   it('Bereiche in der Reihenfolge der Spec', () => {
-    expect(BEREICHE.map((b) => b.titel)).toEqual(['Grundriss', 'Tagebuch', 'Eingang', 'Kosten', 'Einstellungen']);
+    expect(BEREICHE.map((b) => b.titel)).toEqual(['Grundriss', 'Tagebuch', 'Eingang', 'Gewerke', 'Kosten', 'Einstellungen']);
   });
   it('jeder Bereich hat mindestens zwei Einträge, jeder Text 2–5 Sätze', () => {
     for (const b of BEREICHE) expect(HILFE.filter((h) => h.bereich === b.key).length, b.key).toBeGreaterThanOrEqual(2);
@@ -15,6 +15,10 @@ describe('Hilfetexte', () => {
       expect(saetze(h.text), h.titel).toBeLessThanOrEqual(5);
       expect(Array.isArray(h.stichworte), h.titel).toBe(true);
     }
+  });
+  it('Gewerke-Hilfe erklärt Plan, Fristen, Stand und Eigenleistung', () => {
+    const titel = HILFE.filter((h) => h.bereich === 'gewerke').map((h) => h.titel);
+    expect(titel).toEqual(['Gewerke-Übersicht lesen', 'Fristen eintragen und abhaken', 'Stand eines Gewerks', 'Eigenleistung: Dauer aus Stunden']);
   });
   it('Titel sind eindeutig', () => {
     expect(new Set(HILFE.map((h) => h.titel)).size).toBe(HILFE.length);

@@ -13,6 +13,7 @@ import { pickEtage } from '../lib/filter.js';
 import { ensureWand, wandTitel } from '../data/actions.js';
 import { sortByFrequency, countUsage } from '../lib/frequency.js';
 import { Bestaetigung } from './Bestaetigung.js';
+import { auswahlGewerke } from '../lib/zeitplan.js';
 import { EingangVollbild } from './EingangVollbild.js';
 
 export function Inbox() {
@@ -27,10 +28,10 @@ export function Inbox() {
 
   const d = useLoad(async (quelle) => {
     const [fotos, etagen, gewerke, phasen, wartend] = await Promise.all([
-      quelle.list('fotos'), quelle.list('etagen'), quelle.list('gewerke'), quelle.list('phasen'), quelle.queue.count(),
+      quelle.list('fotos'), quelle.list('etagen'), quelle.list('kosten_gewerke'), quelle.list('phasen'), quelle.queue.count(),
     ]);
     return { alle: fotos, fotos: fotos.filter(imEingang).sort((a, b) => `${b.aufgenommen_am}`.localeCompare(`${a.aufgenommen_am}`)),
-      etagen: sortiert(etagen), gewerke: sortByFrequency(sortiert(gewerke), countUsage(fotos)), phasen: sortiert(phasen), wartend };
+      etagen: sortiert(etagen), gewerke: sortByFrequency(auswahlGewerke(gewerke), countUsage(fotos)), phasen: sortiert(phasen), wartend };
   });
 
   const melde = (r) => setMeldung([r.neu && `${r.neu} neu`, r.doppelt && `${r.doppelt} schon vorhanden`, r.fehler && `${r.fehler} nicht lesbar`,

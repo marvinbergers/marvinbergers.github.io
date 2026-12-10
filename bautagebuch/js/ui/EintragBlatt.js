@@ -11,6 +11,7 @@ import { Blatt } from './Blatt.js';
 import { Bestaetigung } from './Bestaetigung.js';
 import { History } from './History.js';
 import { pickFile } from './capture.js';
+import { auswahlGewerke } from '../lib/zeitplan.js';
 import { Symbol } from './symbole.js';
 
 const KACHELN = [...ARTEN, ['anwesenheit', 'Anwesenheit']];
@@ -30,7 +31,7 @@ export function EintragBlatt({ datum, eintrag = null, anwesend = null, art = nul
   const [hinweis, setHinweis] = useState('');
   const [laeuft, setLaeuft] = useState(false);
   const d = useLoad(async (quelle) => {
-    const [gewerke, personen, firmen] = await Promise.all([quelle.list('gewerke'), quelle.list('personen'), quelle.list('firmen')]);
+    const [gewerke, personen, firmen] = await Promise.all([quelle.list('kosten_gewerke'), quelle.list('personen'), quelle.list('firmen')]);
     return { gewerke: sortiert(gewerke), personen: sortiert(personen), firmen: sortiert(firmen) };
   });
   const anw = typ === 'anwesenheit';
@@ -100,7 +101,7 @@ export function EintragBlatt({ datum, eintrag = null, anwesend = null, art = nul
       ${frei && html`<input type="number" name="stunden-frei" min="0.5" max="24" step="0.5" placeholder="Stunden" value=${stunden ?? ''}
         onInput=${(e) => setStunden(e.target.value ? Number(e.target.value) : null)} />`}`}
     ${g && html`<label>Gewerk (freiwillig)<select name="gewerk" value=${gewerk} onChange=${(e) => setGewerk(e.target.value)}>
-      <option value="">kein Gewerk</option>${g.gewerke.map((x) => html`<option value=${x.id}>${x.name}</option>`)}</select></label>`}
+      <option value="">kein Gewerk</option>${auswahlGewerke(g.gewerke, [(eintrag ?? anwesend)?.gewerk_id]).map((x) => html`<option value=${x.id}>${x.name}</option>`)}</select></label>`}
     ${!anw && html`<div class="text-zeile">
       <textarea name="text" rows="4" placeholder="Was war heute? Tipp: Mikrofon der Tastatur zum Diktieren" value=${text}
         onInput=${(e) => setText(e.target.value)} />

@@ -4,7 +4,7 @@ import { startServer, stopServer, openPage, BASE } from './server.js';
 describe('App-Hülle', () => {
   beforeAll(startServer);
   afterAll(stopServer);
-  it('zeigt vier Reiter und registriert den Service Worker', async () => {
+  it('zeigt fünf Reiter und registriert den Service Worker', async () => {
     const { browser, page } = await openPage();
     const fehler = [];
     page.on('pageerror', (e) => fehler.push(e.message));
@@ -13,7 +13,7 @@ describe('App-Hülle', () => {
     expect(fehler).toEqual([]);
     expect(await page.locator('.demo').textContent()).toContain('Vorschau');
     const tabs = await page.locator('nav.tabs a').allTextContents();
-    expect(tabs.map((t) => t.trim())).toEqual(['Grundriss', 'Tagebuch', 'Eingang', 'Kosten']);
+    expect(tabs.map((t) => t.trim())).toEqual(['Grundriss', 'Tagebuch', 'Eingang', 'Gewerke', 'Kosten']);
     const sw = await page.evaluate(async () => !!(await navigator.serviceWorker.ready).active);
     expect(sw).toBe(true);
     await page.click('a[data-route="tagebuch"]');

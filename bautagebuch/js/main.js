@@ -10,11 +10,12 @@ import { UpdateHinweis } from './ui/UpdateHinweis.js';
 import { Symbol } from './ui/symbole.js';
 import { beobachteUpdates, meldeWartend } from './lib/update.js';
 
-export const ROUTES = ['grundriss', 'tagebuch', 'eingang', 'kosten', 'einrichtung', 'papierkorb', 'hilfe'];
+export const ROUTES = ['grundriss', 'tagebuch', 'eingang', 'gewerke', 'kosten', 'einrichtung', 'papierkorb', 'hilfe'];
 const TABS = [
   { route: 'grundriss', label: 'Grundriss' },
   { route: 'tagebuch', label: 'Tagebuch' },
   { route: 'eingang', label: 'Eingang' },
+  { route: 'gewerke', label: 'Gewerke' },
   { route: 'kosten', label: 'Kosten' },
 ];
 const views = {};

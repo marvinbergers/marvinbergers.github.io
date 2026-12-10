@@ -10,7 +10,7 @@ function apiMit(seed = {}) {
   return createMemoryApi({ me: { id: 'u1' }, seed: {
     personen: [{ id: 'pa', name: 'Person A', nutzer_id: 'u1' }, { id: 'pb', name: 'Person B' }],
     firmen: [{ id: 'f1', name: 'Elektro Muster' }],
-    gewerke: [{ id: 'g1', name: 'Elektro', sortierung: 1 }],
+    kosten_gewerke: [{ id: 'g1', bereich: 'Technik', name: 'Elektro', sortierung: 1 }, { id: 'gn', bereich: 'Erwerb', name: 'Notar', sortierung: 2 }],
     ...seed,
   } });
 }
@@ -38,6 +38,15 @@ describe('EintragBlatt', () => {
     expect((await api.list('tage'))[0].datum).toBe('2027-03-17');
     expect(p.onGespeichert).toHaveBeenCalled();
     await vi.waitFor(() => expect(p.onClose).toHaveBeenCalled());
+  });
+  it('Gewerk-Auswahl ohne Erwerb, ein zugeordnetes Gewerk bleibt wählbar', async () => {
+    const api = apiMit({ tage: [{ id: 't', datum: '2027-03-17' }], tag_abschnitte: [{ id: 'a', tag_id: 't', typ: 'arbeiten', text: 'x', gewerk_id: 'gn' }] });
+    const optionen = (el) => [...el.querySelectorAll('select[name=gewerk] option')].map((o) => o.textContent);
+    const { el } = await oeffne(api);
+    expect(optionen(el)).toEqual(['kein Gewerk', 'Elektro']);
+    document.body.innerHTML = '';
+    const { el: el2 } = await oeffne(api, { eintrag: (await api.list('tag_abschnitte'))[0] });
+    expect(optionen(el2)).toContain('Notar');
   });
   it('ohne Gewerk wird kein gewerk_id geschickt', async () => {
     const api = apiMit();

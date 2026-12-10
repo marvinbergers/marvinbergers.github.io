@@ -27,7 +27,7 @@ export const EINSTELLUNG_SEITEN = [
     { seite: 'standort', titel: 'Standort', symbol: 'standort', unter: (d) => (koordinaten(d) ? 'Für das Wetter · gesetzt' : 'Für das Wetter · noch nicht gesetzt') },
   ] },
   { gruppe: 'Bauprojekt', zeilen: [
-    { seite: 'gewerke', titel: 'Gewerke', symbol: 'werkzeug', unter: (d) => anzahl(d.gewerke.length, 'Gewerk', 'Gewerke') },
+    { seite: 'gewerke', titel: 'Gewerke', symbol: 'werkzeug', unter: (d) => `${anzahl(d.gewerke.length, 'Gewerk', 'Gewerke')} · Zeitplan und Fristen`, href: '#/gewerke' },
     { seite: 'phasen', titel: 'Phasen', symbol: 'phasen', unter: (d) => anzahl(d.phasen.length, 'Phase', 'Phasen') },
     { seite: 'firmen', titel: 'Firmen & Personen', symbol: 'personen', unter: (d) => `${anzahl(d.firmen.length, 'Firma', 'Firmen')} · ${anzahl(d.personen.length, 'Person', 'Personen')}` },
   ] },
@@ -38,6 +38,7 @@ export const EINSTELLUNG_SEITEN = [
     { seite: 'papierkorb', titel: 'Papierkorb', symbol: 'papierkorb', unter: () => '90 Tage wiederherstellbar', href: '#/papierkorb' },
   ] },
 ];
+const MIT_LINK = new Set(EINSTELLUNG_SEITEN.flatMap((g) => g.zeilen.filter((z) => z.href).map((z) => z.seite)));
 const TITEL = Object.fromEntries(EINSTELLUNG_SEITEN.flatMap((g) => g.zeilen.map((z) => [z.seite, z.titel])));
 const koordinaten = (d) => d.einstellungen.find((e) => e.schluessel === 'haus_koordinaten')?.wert;
 const seiteAusHash = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('seite');
@@ -53,13 +54,13 @@ export function Setup({ extra = null }) {
   const api = useApi();
   const d = useLoad(async (quelle) => {
     const [etagen, raeume, gewerke, phasen, personen, firmen, dokumente, einstellungen] = await Promise.all(
-      ['etagen', 'raeume', 'gewerke', 'phasen', 'personen', 'firmen', 'dokumente', 'einstellungen'].map((t) => quelle.list(t)));
+      ['etagen', 'raeume', 'kosten_gewerke', 'phasen', 'personen', 'firmen', 'dokumente', 'einstellungen'].map((t) => quelle.list(t)));
     return { etagen: sortiert(etagen), raeume, gewerke: sortiert(gewerke), phasen: sortiert(phasen), personen: sortiert(personen), firmen: sortiert(firmen), dokumente, einstellungen };
   });
   if (!d.data) return html`<p class="hinweis">Lädt …</p>`;
   const r = d.reload;
   const seite = seiteAusHash();
-  if (!Object.hasOwn(TITEL, seite ?? '') || seite === 'papierkorb') return html`<div class="setup e-liste">
+  if (!Object.hasOwn(TITEL, seite ?? '') || MIT_LINK.has(seite)) return html`<div class="setup e-liste">
     <${Seitenkopf} titel="Einstellungen" zahnrad=${false} bereich="einstellungen" />
     ${extra}
     ${EINSTELLUNG_SEITEN.map((g) => html`<section class="e-gruppe"><h2>${g.gruppe}</h2>
@@ -75,7 +76,6 @@ export function Setup({ extra = null }) {
       <${NeueZeile} felder=${[['name', 'Neue Etage (z. B. KG, EG, DG)']]} knopf="Etage anlegen"
         onSave=${async (v) => { await api.insert('etagen', { name: v.name, sortierung: d.data.etagen.length + 1, nord_grad: 0 }); r(); }} />`}
     ${seite === 'standort' && html`<${Koordinaten} api=${api} wert=${koordinaten(d.data)} reload=${r} />`}
-    ${seite === 'gewerke' && html`<${Gewerke} api=${api} gewerke=${d.data.gewerke} reload=${r} />`}
     ${seite === 'phasen' && html`
       <${Liste} api=${api} tabelle="phasen" rows=${d.data.phasen} text=${(p) => p.name} reload=${r} />
       <${NeueZeile} felder=${[['name', 'Neue Phase']]} knopf="Phase anlegen"
@@ -164,25 +164,6 @@ function EtageKarte({ api, etage, raeume, reload }) {
       </div>
     </div>`}
   </div>`;
-}
-
-function Gewerke({ api, gewerke, reload }) {
-  const [v, setV] = useState({ bereich: '', name: '', din: '', eigen: false });
-  const [fehler, setFehler] = useState('');
-  return html`<div>
-    <${Liste} api=${api} tabelle="gewerke" rows=${gewerke} text=${(g) => `${g.bereich} · ${g.name}${g.din276 ? ` (${g.din276})` : ''}${g.eigenleistung ? ' · Eigenleistung' : ''}`} reload=${reload} />
-    <div class="karte formular">
-      <input name="gewerk-bereich" placeholder="Bereich (z. B. Technik)" value=${v.bereich} onInput=${(e) => setV({ ...v, bereich: e.target.value })} />
-      <input name="gewerk-name" placeholder="Gewerk (z. B. Elektro)" value=${v.name} onInput=${(e) => setV({ ...v, name: e.target.value })} />
-      <input name="gewerk-din" placeholder="DIN 276 (optional)" value=${v.din} onInput=${(e) => setV({ ...v, din: e.target.value })} />
-      <label class="check"><input type="checkbox" checked=${v.eigen} onChange=${(e) => setV({ ...v, eigen: e.target.checked })} /> Eigenleistung</label>
-      <button class="primaer" onClick=${async () => {
-        if (!v.bereich.trim() || !v.name.trim()) { setFehler('Bitte Bereich und Name angeben.'); return; }
-        await api.insert('gewerke', { bereich: v.bereich.trim(), name: v.name.trim(), din276: v.din.trim() || null, eigenleistung: v.eigen, sortierung: gewerke.length + 1 });
-        setV({ bereich: v.bereich, name: '', din: '', eigen: false }); setFehler(''); reload();
-      }}>Gewerk anlegen</button>
-      ${fehler && html`<p class="fehler">${fehler}</p>`}
-    </div></div>`;
 }
 
 function Dokumente({ api, dokumente, reload }) {

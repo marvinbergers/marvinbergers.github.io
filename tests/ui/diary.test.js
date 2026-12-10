@@ -95,7 +95,7 @@ describe('DayEntry', () => {
   });
 
   const mitEintraegen = () => apiMit({
-    gewerke: [{ id: 'g1', name: 'Elektro' }],
+    kosten_gewerke: [{ id: 'g1', bereich: 'Technik', name: 'Elektro' }],
     tage: [{ id: 't', datum: '2027-03-17', wetter: { text: 'Regen' } }],
     tag_abschnitte: [{ tag_id: 't', typ: 'lieferungen', text: 'Kabel geliefert' }, { tag_id: 't', typ: 'arbeiten', text: 'Dosen gesetzt', gewerk_id: 'g1' }],
     anwesenheit: [{ tag_id: 't', person_id: 'pa', stunden: 4 }],
@@ -150,7 +150,7 @@ describe('Diary', () => {
 
 describe('Diary Übersicht', () => {
   const seed = () => ({
-    gewerke: [{ id: 'g1', name: 'Elektro' }],
+    kosten_gewerke: [{ id: 'g1', bereich: 'Technik', name: 'Elektro' }],
     tage: [{ id: 't1', datum: '2027-03-17', wetter: { text: 'Regen' } }],
     tag_abschnitte: [{ tag_id: 't1', typ: 'probleme', text: 'Rohr undicht', gewerk_id: 'g1' }],
     anwesenheit: [{ tag_id: 't1', person_id: 'pa', stunden: 8 }, { tag_id: 't1', firma_id: 'f1', stunden: null }],

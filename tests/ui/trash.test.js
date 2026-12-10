@@ -30,7 +30,7 @@ describe('Löschen', () => {
 describe('Gewerk/Phase nachträglich ändern', () => {
   it('zeigt den aktuellen Stand und speichert die Änderung', async () => {
     const api = createMemoryApi({ seed: { fotos: [{ id: 'f1', sha256: '1', tag: '2027-03-17', gewerk_id: null, phase_id: 'p1' }] } });
-    const gewerke = [{ id: 'g1', name: 'Elektro' }]; const phasen = [{ id: 'p1', name: 'Rohbau' }, { id: 'p2', name: 'Installation' }];
+    const gewerke = [{ id: 'g1', bereich: 'Technik', name: 'Elektro' }]; const phasen = [{ id: 'p1', name: 'Rohbau' }, { id: 'p2', name: 'Installation' }];
     const onChanged = vi.fn();
     const el = mount(html`<${ApiContext.Provider} value=${api}><${FotoAnsicht} foto=${(await api.list('fotos'))[0]} gewerke=${gewerke} phasen=${phasen} onClose=${() => {}} onChanged=${onChanged} /><//>`);
     await settle();
@@ -89,10 +89,11 @@ describe('Papierkorb: Kosten', () => {
       kosten_angebote: [{ id: 'ka', firma: 'Dach Süd', betrag: 900, geloescht_am: weg }],
       kosten_gewerke: [{ id: 'kg', name: 'Bodenbelag', bereich: 'Ausbau', geloescht_am: weg }],
       kosten_zuschuesse: [{ id: 'kz', betrag: 5000, datum: '2026-12-01', geloescht_am: weg }],
+      kosten_fristen: [{ id: 'kf', gewerk_id: 'kg', datum: '2027-01-31', text: 'Angebote einholen', geloescht_am: weg }],
     } });
     const el = mount(html`<${ApiContext.Provider} value=${api}><${Trash} /><//>`);
     await settle();
-    for (const t of ['Fliesen Nord', 'Dach Süd', 'Bodenbelag', '5.000']) expect(el.textContent).toContain(t);
+    for (const t of ['Fliesen Nord', 'Dach Süd', 'Bodenbelag', '5.000', 'Angebote einholen']) expect(el.textContent).toContain(t);
     await click(el.querySelector('[data-restore="kosten_zuschuesse:kz"]'));
     await settle();
     expect((await api.list('kosten_zuschuesse')).map((x) => x.id)).toEqual(['kz']);
