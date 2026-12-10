@@ -49,6 +49,15 @@ export function GewerkPlanBlatt({ g, gewerke = [], ctx, onClose }) {
       </div>
 
       <section class="gw-abschnitt">
+        <h3>Ausführung</h3>
+        ${darf ? html`<div class="gw-ausfuehrung" role="group" aria-label="Ausführung">
+            ${[['firma', 'Firma', false], ['eigen', 'Eigenleistung', true]].map(([w, t, el]) => html`<button type="button" data-wert=${w}
+              aria-pressed=${!!g.eigenleistung === el ? 'true' : 'false'} onClick=${() => !!g.eigenleistung !== el && speichere({ eigenleistung: el })}>${t}</button>`)}
+          </div>`
+          : html`<p class="gw-ausfuehrung">${g.eigenleistung ? 'Eigenleistung' : 'Firma'}</p>`}
+      </section>
+
+      <section class="gw-abschnitt">
         <h3>Zeitraum</h3>
         ${darf ? html`<div class="gw-zeitraum">
             <label>Start<input type=${genau ? 'date' : 'month'} name="start" value=${feldWert(g.start)}

@@ -545,6 +545,11 @@ a.pille.zurueck { color: var(--fg); }
 .gw-stand.stand-fertig { background: color-mix(in srgb, var(--muted) 20%, var(--card)); color: var(--muted); }
 .gw-abschnitt { border-top: 1px solid var(--line); padding: 10px 0 6px; }
 .gw-abschnitt h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.gw-ausfuehrung { margin: 0; }
+div.gw-ausfuehrung { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.gw-ausfuehrung button { min-height: 44px; border: 0; border-radius: 0; background: var(--card); color: var(--muted); font-size: 15px; font-weight: 600; }
+.gw-ausfuehrung button + button { border-left: 1px solid var(--line); }
+.gw-ausfuehrung button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 15%, var(--card)); color: var(--accent); }
 .gw-abschnitt label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .gw-zeitraum { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .gw-zeitraum input { width: 100%; min-width: 0; box-sizing: border-box; }

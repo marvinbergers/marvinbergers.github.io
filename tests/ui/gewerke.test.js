@@ -179,6 +179,23 @@ describe('Gewerk-Blatt', () => {
     await click(blatt().querySelector('[data-frist="f1"] [aria-label="Frist löschen"]'));
     expect((await api.list('kosten_fristen')).some((f) => f.id === 'f1')).toBe(false);
   });
+  it('Ausführung umschalten: Firma ↔ Eigenleistung', async () => {
+    const { api } = await oeffne('h');
+    const knopf = (t) => blatt().querySelector(`.gw-ausfuehrung button[data-wert="${t}"]`);
+    expect(knopf('firma').getAttribute('aria-pressed')).toBe('true');
+    expect(blatt().querySelector('input[name=aufwand]')).toBeNull();
+    await click(knopf('eigen'));
+    expect((await gewerk(api, 'h')).eigenleistung).toBe(true);
+    expect(knopf('eigen').getAttribute('aria-pressed')).toBe('true');
+    expect(blatt().querySelector('input[name=aufwand]')).not.toBeNull();
+    await click(knopf('firma'));
+    expect((await gewerk(api, 'h')).eigenleistung).toBe(false);
+  });
+  it('Ausführung ohne Kosten-Rechte nur als Text', async () => {
+    await oeffne('e', seed({ erlaubte_nutzer: [{ email: 'demo@example.org', kosten: 'lesen' }] }));
+    expect(blatt().querySelector('.gw-ausfuehrung button')).toBeNull();
+    expect(blatt().querySelector('.gw-ausfuehrung').textContent).toContain('Eigenleistung');
+  });
   it('fertig markieren und aufheben', async () => {
     const { api } = await oeffne('h');
     await click(byText(blatt(), 'button', 'Als fertig markieren'));
