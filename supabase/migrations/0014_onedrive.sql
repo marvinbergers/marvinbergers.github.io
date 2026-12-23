@@ -53,10 +53,13 @@ begin
 end $$;
 
 create function onedrive_einrichten(p_url text, p_ruf text) returns void language plpgsql security definer set search_path = public as $$
+declare n text; w text; v uuid;
 begin
-  delete from vault.secrets where name in ('onedrive_url', 'onedrive_ruf');
-  perform vault.create_secret(p_url, 'onedrive_url');
-  perform vault.create_secret(p_ruf, 'onedrive_ruf');
+  foreach n in array array['onedrive_url', 'onedrive_ruf'] loop
+    w := case n when 'onedrive_url' then p_url else p_ruf end;
+    select id into v from vault.secrets where name = n;
+    if v is null then perform vault.create_secret(w, n); else perform vault.update_secret(v, w); end if;
+  end loop;
 end $$;
 
 revoke all on function onedrive_sperre(), onedrive_stand(), onedrive_erledigt(uuid), onedrive_anstossen(), onedrive_einrichten(text, text) from public, anon, authenticated;

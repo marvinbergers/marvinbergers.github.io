@@ -20,6 +20,12 @@ const cors = {
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const sha = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b as BufferSource))].map((x) => x.toString(16).padStart(2, '0')).join('');
 
+// Neuer Secret key (SUPABASE_SECRET_KEYS = { name: schlüssel }), sonst der alte service_role-Schlüssel.
+function serverSchluessel(): string {
+  try { const k = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}'); const w = k.default ?? Object.values(k)[0]; if (typeof w === 'string' && w) return w; } catch { /* Rückfall */ }
+  return env('SUPABASE_SERVICE_ROLE_KEY');
+}
+
 async function darf(req: Request) {
   const ruf = req.headers.get('x-abgleich');
   if (ruf) return await sha(new TextEncoder().encode(ruf)) === await sha(new TextEncoder().encode(env('ONEDRIVE_RUF')));
@@ -55,7 +61,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { fehler: 'nur POST' });
   if (!await darf(req)) return json(403, { fehler: 'nicht erlaubt' });
 
-  const sb = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+  const sb = createClient(env('SUPABASE_URL'), serverSchluessel(), { auth: { persistSession: false } });
   const gut = ({ data, error }: any) => { if (error) throw new Voruebergehend(`Datenbank: ${error.message}`); return data; };
   const alle = async (t: string) => { const z: any[] = []; for (let v = 0; ; v += 1000) { const s = gut(await sb.from(t).select('*').order('id').range(v, v + 999)); z.push(...s); if (s.length < 1000) return z; } };
   const zugangSetzen = async (p: any) => gut(await sb.from('onedrive_zugang').update(p).eq('id', 1));
