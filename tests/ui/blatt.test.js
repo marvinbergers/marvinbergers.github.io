@@ -91,7 +91,7 @@ describe('Blatt über Blatt: immer nur eines sichtbar', () => {
     <${Blatt} titel="Holzbau" onClose=${onUnten}><p class="unten">U</p><//>
     ${oben && html`<${Blatt} titel="Gewerk bearbeiten" onClose=${onOben}><p class="oben">O</p><//>`}
   </div>`;
-  it('das untere wird ausgeblendet, das obere zeigt „‹ Holzbau“ als Rückweg', async () => {
+  it('das untere wird ausgeblendet, das obere führt mit einem Pfeil zurück zu „Holzbau“', async () => {
     const onOben = vi.fn();
     const el = mount(zwei(onOben));
     await flush();
@@ -99,7 +99,8 @@ describe('Blatt über Blatt: immer nur eines sichtbar', () => {
     expect(unten.classList.contains('verdeckt')).toBe(true);
     expect(oben.classList.contains('verdeckt')).toBe(false);
     expect(unten.querySelector('.blatt-zurueck')).toBeNull();
-    expect(oben.querySelector('.blatt-zurueck').textContent).toBe('‹ Holzbau');
+    expect(oben.querySelector('.blatt-zurueck').getAttribute('aria-label')).toBe('Zurück zu Holzbau');
+    expect(oben.querySelector('.schliessen')).toBeNull();
     await click(oben.querySelector('.blatt-zurueck'));
     await vi.waitFor(() => expect(onOben).toHaveBeenCalledTimes(1));
   });
@@ -137,5 +138,15 @@ describe('Blatt: Hauptseite scrollt nicht mit', () => {
     expect(document.documentElement.classList.contains('blatt-offen')).toBe(false);
     expect(document.body.style.position).toBe('');
     expect(window.scrollTo).toHaveBeenCalledWith(0, 420);
+  });
+});
+
+describe('Hauptaktion im Kopf', () => {
+  it('rechts bekommt (zu) und steht im Kopf neben dem Titel', async () => {
+    const onClose = vi.fn();
+    const el = mount(html`<${Blatt} titel="Neu" onClose=${onClose} rechts=${(zu) => html`<button class="primaer" onClick=${zu}>Speichern</button>`}><p>x</p><//>`);
+    await flush();
+    await click(el.querySelector('.blatt-kopf .blatt-rechts button.primaer'));
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 });

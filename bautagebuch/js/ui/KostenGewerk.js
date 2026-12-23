@@ -3,6 +3,7 @@
 import { html } from '../vendor/htm.js';
 import { useState } from '../vendor/preact.js';
 import { Blatt } from './Blatt.js';
+import { Symbol } from './symbole.js';
 import { AmpelBalken, StufenBalken, Legende, STUFEN } from './KostenCharts.js';
 import { EintragZeile, neuSortiert } from './KostenFormulare.js';
 import { formatEuro, NACHTRAG } from '../lib/kosten.js';
@@ -55,7 +56,7 @@ export function GewerkBlatt({ g, ctx, onClose, onEintrag, onNeu, onBearbeiten })
       ${roh.notiz && html`<p class="hinweis klein">${roh.notiz}</p>`}
       ${ctx.darf && html`<div class="knopfgitter k-blatt-knoepfe">
         <button onClick=${() => onNeu?.('angebot', g.id)}>＋ Angebot</button>
-        <button onClick=${() => onNeu?.('beleg', g.id)}>📷 Beleg</button>
+        <button onClick=${() => onNeu?.('beleg', g.id)}><${Symbol} name="kamera" size=${18} /> Beleg</button>
         <button onClick=${() => onBearbeiten?.(roh)}>Gewerk bearbeiten</button>
       </div>`}
     </div>

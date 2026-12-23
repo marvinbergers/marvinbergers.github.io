@@ -6,6 +6,7 @@ import { useState, useEffect } from '../vendor/preact.js';
 import { useApi } from '../data/api.js';
 import { useLoad } from './hooks.js';
 import { Seitenkopf } from './Seitenkopf.js';
+import { Symbol } from './symbole.js';
 import { rechne, hinweise, formatEuro, datumDe, belegBetrag, einstellungen as leseEinst } from '../lib/kosten.js';
 import { GewerkeListe } from './KostenCharts.js';
 import { GewerkBlatt } from './KostenGewerk.js';
@@ -66,16 +67,17 @@ function Uebersicht({ ctx }) {
   const ungAngebote = angebote.filter((a) => !a.geprueft).length;
   return html`<div class="k-uebersicht">
     <${Seitenkopf} titel="Kosten" bereich="kosten">${!darf && html`<span class="k-chip">nur lesen</span>`}<//>
-    <${GrosseZahl} g=${g} />
-    <${Finanzierung} f=${r.finanzierung} />
+    <div class="spalten"><${GrosseZahl} g=${g} /><${Finanzierung} f=${r.finanzierung} /></div>
     ${h.length > 0 && html`<a class="karte k-warnung" href="#/kosten?seite=hinweise">
       <span class="k-warnung-zeichen" aria-hidden="true">!</span>
       <span class="flex1">${h[0].text}${h.length > 1 && html`<small>${h.length - 1} weitere Hinweise</small>`}</span>
       <span aria-hidden="true">›</span></a>`}
     ${!ctx.gewerke.length && html`<div class="karte"><p>Noch keine Kosten erfasst.</p>
       <p class="hinweis">Gewerke legst du unter „Kosten-Einstellungen“ an.</p></div>`}
-    <h2 class="k-abschnitt">Gewerke</h2>
-    <section class="karte k-gewerke-karte"><${GewerkeListe} gewerke=${r.gewerke} onWahl=${ctx.onGewerk} /></section>
+    <div class="spalten">
+    <div><h2 class="k-abschnitt">Gewerke</h2>
+    <section class="karte k-gewerke-karte"><${GewerkeListe} gewerke=${r.gewerke} onWahl=${ctx.onGewerk} /></section></div>
+    <div>
     <h2 class="k-abschnitt">Verwaltung</h2>
     <div class="karte k-zeilen">
       <${Zeile} seite="belege" titel="Alle Belege" unter=${ungBelege ? `${ungBelege} ungeprüft` : `${belege.length} Belege`} warn=${ungBelege > 0} />
@@ -92,6 +94,7 @@ function Uebersicht({ ctx }) {
       <${Zeile} seite="spartipps" titel="Spartipps" />
     </div>
     <${Zuletzt} ctx=${ctx} />
+    </div></div>
     ${darf && html`<button class="fab breit primaer neuer-beleg" onClick=${ctx.onNeuerBeleg}>＋ Beleg</button>`}
   </div>`;
 }
@@ -148,7 +151,7 @@ export function BelegVorschau({ api, beleg }) {
     return () => { aktiv = false; };
   }, [beleg.dokument_key]);
   if (bild && url) return html`<img class="k-vorschau" src=${url} alt="" />`;
-  return html`<span class="k-vorschau" aria-hidden="true">${beleg.dokument_key ? '📄' : '🧾'}</span>`;
+  return html`<span class="k-vorschau" aria-hidden="true"><${Symbol} name=${beleg.dokument_key ? 'dokument' : 'beleg'} size=${20} /></span>`;
 }
 
 function Zuletzt({ ctx }) {

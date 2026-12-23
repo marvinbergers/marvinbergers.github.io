@@ -107,7 +107,7 @@ describe('Papierkorb-Kopf', () => {
     await settle();
     const z = el.querySelector('a.pille.zurueck');
     expect(z.getAttribute('href')).toBe('#/einrichtung');
-    expect(z.textContent).toContain('‹ Einstellungen');
+    expect(z.getAttribute('aria-label')).toBe('Zurück zu Einstellungen');
     expect(el.querySelector('h1').textContent).toBe('Papierkorb');
   });
 });

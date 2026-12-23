@@ -3,6 +3,7 @@ import { html } from '../vendor/htm.js';
 import { useState, useEffect, useRef } from '../vendor/preact.js';
 import { BEREICHE, STATUS, ARTEN, formatEuro, datumDe, belegBetrag } from '../lib/kosten.js';
 import { safeName } from '../lib/keys.js';
+import { Symbol } from './symbole.js';
 import { Bestaetigung } from './Bestaetigung.js';
 
 /** „1.234,56“ / „1234.5“ / „1234“ → Zahl; leer → null. */
@@ -32,10 +33,11 @@ const zahlZeigen = (v) => (v == null || v === '' ? '' : `${Number(v)}`.replace('
  * zeigen: Feld nur unter dieser Bedingung (sonst gespeichert als null, Pflicht entfällt).
  * dreifach: Auswahl „wie vorgegeben / ja / nein“ → null / true / false.
  * ohneRueckfrage: „Löschen“ ruft onDelete sofort; die Rückfrage zeigt dann der Aufrufer (z. B. außerhalb eines Pop-ups).
+ * id: Formular-Id; dann steht „Speichern“ außerhalb (Kopf des Pop-ups, <button form=id>).
  * vorschlag: erkannte Werte (Beleg-Erkennung); füllen nur Felder, die der Mensch noch nicht angefasst hat, und markieren sie.
  */
 const anfang = (f, v) => (f.typ === 'zahl' ? zahlZeigen(v) : f.typ === 'dreifach' ? (v == null ? '' : `${!!v}`) : v ?? f.standard ?? (f.typ === 'check' ? false : ''));
-export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete, extra = null, nurLesen = false, ohneRueckfrage = false, vorschlag = null }) {
+export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete, extra = null, nurLesen = false, ohneRueckfrage = false, vorschlag = null, id = null }) {
   const [w, setW] = useState(() => Object.fromEntries(felder.map((f) => [f.name, anfang(f, wert[f.name])])));
   const [fehler, setFehler] = useState('');
   const [laeuft, setLaeuft] = useState(false);
@@ -56,6 +58,7 @@ export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete,
   }, [vorschlag]);
   async function speichern(e) {
     e?.preventDefault?.();
+    if (laeuft) return;
     const daten = {};
     for (const f of felder) {
       if (f.zeigen && !f.zeigen(w)) { daten[f.name] = null; continue; }
@@ -70,12 +73,12 @@ export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete,
     setLaeuft(true); setFehler('');
     try { await onSave(daten); } catch (err) { setFehler(`Speichern fehlgeschlagen: ${err.message ?? err}`); setLaeuft(false); }
   }
-  return html`<form class="karte k-formular" onSubmit=${speichern}>
+  return html`<form class="karte k-formular" id=${id ?? undefined} onSubmit=${speichern}>
     ${titel && html`<h3>${titel}</h3>`}
     <div class="k-felder">
       ${felder.filter((f) => !f.zeigen || f.zeigen(w)).map((f) => html`<label class=${`k-feld${f.typ === 'lang' ? ' breit' : ''}${f.typ === 'check' ? ' check' : ''}${erkannt.has(f.name) ? ' erkannt' : ''}`}>
         ${f.typ === 'check'
-          ? html`<input type="checkbox" name=${f.name} checked=${!!w[f.name]} disabled=${nurLesen} onChange=${(e) => set(f.name, e.target.checked)} /> ${f.label}`
+          ? html`<input type="checkbox" name=${f.name} role="switch" checked=${!!w[f.name]} disabled=${nurLesen} onChange=${(e) => set(f.name, e.target.checked)} /> <span>${f.label}</span>`
           : html`<span>${f.label}</span>
             ${f.typ === 'auswahl' || f.typ === 'dreifach'
               ? html`<select name=${f.name} value=${w[f.name] ?? ''} disabled=${nurLesen} onChange=${(e) => set(f.name, e.target.value)}>
@@ -89,8 +92,8 @@ export function Formular({ titel, felder, wert = {}, onSave, onCancel, onDelete,
     </div>
     ${extra}
     ${fehler && html`<p class="fehler" role="alert">${fehler}</p>`}
-    <div class="knopfgitter klein">
-      ${!nurLesen && html`<button class="primaer" type="submit" disabled=${laeuft}>Speichern</button>`}
+    <div class="knopfgitter klein k-form-knoepfe">
+      ${!nurLesen && !id && html`<button class="primaer" type="submit" disabled=${laeuft}>Speichern</button>`}
       ${onCancel && html`<button type="button" onClick=${onCancel}>${nurLesen ? 'Schließen' : 'Abbrechen'}</button>`}
       ${onDelete && !nurLesen && html`<button type="button" class="k-loeschen" onClick=${() => (ohneRueckfrage ? onDelete() : setFrage(true))}>Löschen</button>`}
     </div>
@@ -186,7 +189,7 @@ export function DokumentKnopf({ api, eintrag }) {
     const fenster = window.open('', '_blank');
     const url = await api.url(eintrag.dokument_key);
     if (fenster) fenster.location = url; else location.href = url;
-  }}>📄 ${eintrag.dokument_name || 'Beleg ansehen'}</button>`;
+  }}><${Symbol} name="dokument" size=${18} /> ${eintrag.dokument_name || 'Beleg ansehen'}</button>`;
 }
 
 /** Zeile einer Beleg-/Angebotsliste. nachtrag: Beleg gehört zu einem Nachtrag-Angebot. */
@@ -203,7 +206,7 @@ export function EintragZeile({ eintrag, typ, gewerkName, onWahl, nachtrag = fals
       <span class="k-chip">${status}</span>
       ${nachtrag && html`<span class="k-chip nachtrag">Nachtrag</span>`}
       ${!eintrag.geprueft && html`<span class="k-chip warn">ungeprüft</span>`}
-      ${eintrag.dokument_key && html`<span class="k-chip">📄</span>`}
+      ${eintrag.dokument_key && html`<span class="k-chip" title="mit Dokument"><${Symbol} name="dokument" size=${14} /></span>`}
     </span>
   </button>`;
 }

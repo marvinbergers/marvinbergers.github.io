@@ -25,7 +25,7 @@ export function inhaltsHash() {
   for (const d of swLesen(sw).dateien) {
     h.update(d);
     const daten = readFileSync(join(APP, d));
-    h.update(/\.(png|jpg)$/.test(d) ? daten : daten.toString('utf8').replace(/\r\n/g, '\n'));
+    h.update(/\.(png|jpg|woff2)$/.test(d) ? daten : daten.toString('utf8').replace(/\r\n/g, '\n'));
   }
   h.update(sw.replace(/\r\n/g, '\n').replace(/const CACHE = '[^']*';/, '').replace(/const INHALT = '[^']*';/, ''));
   return h.digest('hex').slice(0, 16);

@@ -98,7 +98,7 @@ export function Inbox() {
   };
 
   return html`<div>
-    <div class="eingang-kopf"><h2>Eingang${fotos.length ? ` · ${fotos.length}` : ''}</h2><span class="flex1"></span>
+    <div class="seitenkopf eingang-kopf"><h1>Eingang${fotos.length ? html` <span class="anzahl">${fotos.length}</span>` : ''}</h1><span class="flex1"></span>
       <button class="pille importieren" aria-label="Importieren" title="Aus der Galerie importieren" onClick=${async () => importieren(await pickFile({ kamera: false, mehrere: true }))}><${Symbol} name="importieren" /></button>
       ${fotos.length > 0 && html`<button class="pille auswaehlen" aria-pressed=${auswahl} onClick=${auswahlUmschalten}>${auswahl ? 'Fertig' : 'Auswählen'}</button>`}
       <${KopfRechts} bereich="eingang" zahnrad=${false} /></div>
@@ -113,7 +113,7 @@ export function Inbox() {
     </div>
     ${auswahl && n > 0 && html`<div class="eingang-aktionen">
       <button class="primaer einsortieren" onClick=${() => setSchritt('stelle')}>Einsortieren (${n})</button>
-      <button class="papierkorb" aria-label="In den Papierkorb" onClick=${() => setLoeschFrage(true)}>🗑</button>
+      <button class="papierkorb" aria-label="In den Papierkorb" onClick=${() => setLoeschFrage(true)}><${Symbol} name="papierkorb" size=${20} /></button>
     </div>`}
     ${loeschFrage && html`<${Bestaetigung} titel=${`${n} ${n === 1 ? 'Foto' : 'Fotos'} in den Papierkorb?`} text="90 Tage wiederherstellbar."
       onAbbrechen=${() => setLoeschFrage(false)} onJa=${loeschen} />`}

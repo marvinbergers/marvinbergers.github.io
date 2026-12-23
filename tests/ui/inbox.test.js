@@ -61,7 +61,7 @@ describe('Inbox', () => {
   const drei = () => [{ id: 'f1', sha256: '1', tag: '2027-03-17' }, { id: 'f2', sha256: '2', tag: '2027-03-17' }, { id: 'f3', sha256: '3', tag: '2027-03-17' }];
   it('Kopf zeigt die Zahl', async () => {
     const { el } = await oeffne(drei().slice(0, 2));
-    expect(el.querySelector('h2').textContent.trim()).toBe('Eingang · 2');
+    expect(el.querySelector('.seitenkopf h1').textContent.trim()).toBe('Eingang 2');
   });
   it('ohne Auswahlmodus markiert ein Tipp nicht', async () => {
     const { el } = await oeffne(drei());

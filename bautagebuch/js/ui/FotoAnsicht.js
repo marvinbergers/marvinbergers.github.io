@@ -1,6 +1,7 @@
 // Einzelnes Foto groß, mit Angaben, Verlauf und Löschen (= Papierkorb).
 import { html } from '../vendor/htm.js';
 import { useState } from '../vendor/preact.js';
+import { Symbol } from './symbole.js';
 import { useApi } from '../data/api.js';
 import { useUrls, useZurueck } from './hooks.js';
 import { History } from './History.js';
@@ -19,7 +20,7 @@ export function FotoAnsicht({ foto: fotoStart, gewerke = [], phasen = [], onClos
   const zu = useZurueck(true, onClose); // Zurück-Taste schließt zuerst das Foto
   const g = gewerke.find((x) => x.id === foto.gewerk_id)?.name; const p = phasen.find((x) => x.id === foto.phase_id)?.name;
   return html`<div class="dialog karte foto-ansicht" role="dialog" aria-label="Foto">
-    <div class="zeile"><b>${foto.tag}${foto.datum_geschaetzt ? ' (Datum geschätzt)' : ''}</b><button aria-label="Schließen" onClick=${zu}>✕</button></div>
+    <div class="zeile"><b>${foto.tag}${foto.datum_geschaetzt ? ' (Datum geschätzt)' : ''}</b><button class="nur-symbol" aria-label="Schließen" onClick=${zu}><${Symbol} name="zu" size=${20} /></button></div>
     ${urls[foto.key_bild] && html`<img class="gross-bild" src=${urls[foto.key_bild]} alt="" />`}
     <p class="hinweis">${[g, p].filter(Boolean).join(' · ') || 'Noch nicht einsortiert'}${foto.checkpunkt ? ` · ${foto.checkpunkt}` : ''}</p>
     ${foto.notiz && html`<p>${foto.notiz}</p>`}

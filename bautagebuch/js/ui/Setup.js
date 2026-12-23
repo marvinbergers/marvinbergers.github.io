@@ -10,7 +10,7 @@ import { deleteRaum } from '../data/actions.js';
 import { monatsArchiv } from '../data/archiv.js';
 import { blobLoader } from './Share.js';
 import { Bestaetigung } from './Bestaetigung.js';
-import { Seitenkopf, KopfRechts } from './Seitenkopf.js';
+import { Seitenkopf, UnterKopf, KopfRechts } from './Seitenkopf.js';
 import { Symbol } from './symbole.js';
 
 const kurzId = () => crypto.randomUUID().slice(0, 8);
@@ -43,11 +43,9 @@ const TITEL = Object.fromEntries(EINSTELLUNG_SEITEN.flatMap((g) => g.zeilen.map(
 const koordinaten = (d) => d.einstellungen.find((e) => e.schluessel === 'haus_koordinaten')?.wert;
 const seiteAusHash = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('seite');
 
-/** Kopf der Unterseiten: „‹ Einstellungen“ zurück, darunter der Titel. */
+/** Kopf der Unterseiten: zurück zu den Einstellungen, darunter der Titel. */
 export function UnterseitenKopf({ titel }) {
-  return html`<div class="seitenkopf"><a class="pille zurueck" href="#/einrichtung">‹ Einstellungen</a>
-      <span class="flex1"></span><${KopfRechts} bereich="einstellungen" zahnrad=${false} /></div>
-    <h1 class="e-seitentitel">${titel}</h1>`;
+  return html`<${UnterKopf} titel=${titel} zurueck="Einstellungen" href="#/einrichtung"><${KopfRechts} bereich="einstellungen" zahnrad=${false} /><//>`;
 }
 
 export function Setup({ extra = null }) {
@@ -152,7 +150,7 @@ function EtageKarte({ api, etage, raeume, reload }) {
           <button class="primaer" onClick=${() => setEditor({ raum: null })}>+ Neuer Raum</button>
           <ul class="liste">${raeume.map((r) => html`<li><span>${raumText(r)}</span>
             <span><button data-bearbeiten=${r.id} onClick=${() => setEditor({ raum: r })}>${r.ecken?.length >= 3 ? 'Bearbeiten' : 'Zeichnen'}</button>
-            <button aria-label="Löschen" onClick=${() => setRaumFrage(r)}>🗑</button></span></li>`)}</ul>
+            <button class="nur-symbol" aria-label="Löschen" onClick=${() => setRaumFrage(r)}><${Symbol} name="papierkorb" size=${20} /></button></span></li>`)}</ul>
           ${raumFrage && html`<${Bestaetigung} titel=${`Raum „${raumFrage.name}“ löschen?`} text="Seine Fotos kommen in den Eingang."
             onAbbrechen=${() => setRaumFrage(null)} onJa=${async () => { const r = raumFrage; setRaumFrage(null); await deleteRaum(api, r); reload(); }} />`}
         </div>`)}
@@ -174,7 +172,7 @@ function Dokumente({ api, dokumente, reload }) {
     ${fehler && html`<p class="fehler" role="alert">${fehler}</p>`}
     <p class="hinweis">Fachpläne (Elektro, Sanitär, Statik), DXF-Dateien usw.</p>
     ${dokumente.map((x) => html`<div class="zeile"><a href=${urls[x.key]} target="_blank" rel="noopener">${x.titel}</a>
-      <button aria-label="Löschen" onClick=${() => setFrage(x)}>🗑</button></div>`)}
+      <button class="nur-symbol" aria-label="Löschen" onClick=${() => setFrage(x)}><${Symbol} name="papierkorb" size=${20} /></button></div>`)}
     ${frage && html`<${PapierkorbFrage} api=${api} tabelle="dokumente" row=${frage} onDone=${reload} onAbbrechen=${() => setFrage(null)} onFehler=${setFehler} />`}
     <label>Dokument hinzufügen<input type="file" name="dokument" onChange=${async (e) => {
       const f = e.target.files?.[0]; if (!f) return;
@@ -210,7 +208,7 @@ function Checklisten({ api, listen, reload }) {
     ${frage !== null && html`<${Bestaetigung} titel=${`Checkliste „${listen[frage]?.name}“ löschen?`} text="Die Fotos bleiben erhalten."
       onAbbrechen=${() => setFrage(null)} onJa=${async () => { const i = frage; setFrage(null); await speichern(listen.filter((_, j) => j !== i)); reload(); }} />`}
     ${listen.map((l, i) => html`<div class="karte"><div class="zeile"><b>${l.name}</b>
-      <button aria-label="Löschen" onClick=${() => setFrage(i)}>🗑</button></div>
+      <button class="nur-symbol" aria-label="Löschen" onClick=${() => setFrage(i)}><${Symbol} name="papierkorb" size=${20} /></button></div>
       <div class="hinweis">${l.punkte.join(' · ')}</div></div>`)}
     <input name="checkliste-name" placeholder="Name (z. B. Dach)" value=${name} onInput=${(e) => setName(e.target.value)} />
     <textarea name="checkliste-punkte" placeholder="Ein Punkt pro Zeile" value=${punkte} onInput=${(e) => setPunkte(e.target.value)} />
@@ -243,7 +241,7 @@ function Liste({ api, tabelle, rows, text, reload }) {
   const [frage, setFrage] = useState(null);
   const [fehler, setFehler] = useState('');
   return html`<ul class="liste">${rows.map((x) => html`<li><span>${text(x)}</span>
-    <button aria-label="Löschen" onClick=${() => setFrage(x)}>🗑</button></li>`)}</ul>
+    <button class="nur-symbol" aria-label="Löschen" onClick=${() => setFrage(x)}><${Symbol} name="papierkorb" size=${20} /></button></li>`)}</ul>
     ${fehler && html`<p class="fehler" role="alert">${fehler}</p>`}
     ${frage && html`<${PapierkorbFrage} api=${api} tabelle=${tabelle} row=${frage} onDone=${reload} onAbbrechen=${() => setFrage(null)} onFehler=${setFehler} />`}`;
 }

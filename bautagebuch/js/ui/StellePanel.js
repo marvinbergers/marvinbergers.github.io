@@ -1,5 +1,6 @@
 // Ansicht einer Wand: Fotos als Zeitleiste nach Phase, Knopf für ein neues Foto.
 import { html } from '../vendor/htm.js';
+import { Symbol } from './symbole.js';
 
 export function StellePanel({ titel, fotos = [], phasen = [], thumb, onPhoto = () => {}, onClose = () => {}, onOpenFoto = () => {}, extra = null, ohneKopf = false }) {
   const reihenfolge = new Map(phasen.map((p) => [p.id, p.sortierung ?? 0]));
@@ -15,7 +16,7 @@ export function StellePanel({ titel, fotos = [], phasen = [], thumb, onPhoto = (
   return html`<section class=${ohneKopf ? 'stelle-panel' : 'stelle-panel karte'}>
     ${!ohneKopf && html`<header class="zeile"><h2>${titel}</h2><button aria-label="Schließen" onClick=${onClose}>✕</button></header>
     <p class="hinweis">${fotos.length} ${fotos.length === 1 ? 'Foto' : 'Fotos'}</p>`}
-    <button class="primaer gross" onClick=${onPhoto}>📷 Foto aufnehmen</button>
+    <button class="primaer gross" onClick=${onPhoto}><${Symbol} name="kamera" size=${20} /> Foto aufnehmen</button>
     ${extra}
     <div class="zeitleiste">
       ${gruppen.map((g) => reihe(g.phase.name, g.fotos))}

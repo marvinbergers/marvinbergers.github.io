@@ -136,14 +136,16 @@ describe('Gewerk-Pop-up', () => {
     expect(blatt.querySelector('.k-balken')).toBeTruthy();
     expect(blatt.querySelector('.k-aufteilung').textContent).toContain('beauftragt');
   });
-  it('Bearbeiter sieht ＋ Angebot und 📷 Beleg, Leser nicht', async () => {
+  it('Bearbeiter sieht ＋ Angebot und Beleg, Leser nicht', async () => {
     const { blatt } = await oeffneStatik();
     expect(byText(blatt, 'button', '＋ Angebot')).toBeTruthy();
-    expect(byText(blatt, 'button', '📷 Beleg')).toBeTruthy();
+    const beleg = () => [...document.querySelectorAll('.blatt button')].filter((b) => b.textContent.trim() === 'Beleg').length;
+    expect(beleg()).toBe(1);
     document.body.innerHTML = '';
     const el = await zeige(createMemoryApi({ seed: leser() }));
     await click(el.querySelector('[data-gewerk="k12"]'));
     expect(byText(document.querySelector('.blatt'), 'button', '＋ Angebot')).toBeUndefined();
+    expect(beleg()).toBe(0);
   });
   it('Zurück-Taste schließt nur das Pop-up', async () => {
     await oeffneStatik();
@@ -192,7 +194,7 @@ describe('Kosten-Unterseiten', () => {
     const el = await zeige(api);
     await click(el.querySelector('button.neuer-beleg'));
     expect(blatt().getAttribute('aria-label')).toBe('Neuer Beleg');
-    expect(byText(blatt(), 'button', '📷 Foto aufnehmen')).toBeTruthy();
+    expect(byText(blatt(), 'button', 'Foto aufnehmen')).toBeTruthy();
     await click(byText(blatt(), 'button', 'Ohne Foto'));
     await type(feld('firma'), 'Baumarkt');
     await type(feld('betrag'), '49,90');
@@ -215,7 +217,7 @@ describe('Kosten-Unterseiten', () => {
     const api = createMemoryApi({ seed: demoSeed() });
     const el = await zeige(api);
     await click(el.querySelector('button.neuer-beleg'));
-    await click(byText(blatt(), 'button', '📷 Foto aufnehmen'));
+    await click(byText(blatt(), 'button', 'Foto aufnehmen'));
     await warte();
     expect(blatt().textContent).toContain('bon.jpg');
     await type(feld('firma'), 'Bon');
@@ -442,7 +444,7 @@ describe('Beleg-Erkennung beim Hochladen', () => {
     const api = createMemoryApi({ seed: demoSeed() });
     api.belegLesen = vi.fn(async () => ({ felder: { firma: 'Holz Meier', betrag: 1190.5, datum: '2026-11-30', gewerk_id: 'k5', art: 'Abschlag' } }));
     await neuerBeleg(api);
-    await click(byText(blatt(), 'button', '📷 Foto aufnehmen'));
+    await click(byText(blatt(), 'button', 'Foto aufnehmen'));
     await warte();
     expect(feld('firma').value).toBe('Holz Meier');
     expect(feld('betrag').value).toBe('1190,5');
@@ -464,7 +466,7 @@ describe('Beleg-Erkennung beim Hochladen', () => {
     const api = createMemoryApi({ seed: demoSeed() });
     api.belegLesen = vi.fn(() => o.p);
     await neuerBeleg(api);
-    await click(byText(blatt(), 'button', '📷 Foto aufnehmen'));
+    await click(byText(blatt(), 'button', 'Foto aufnehmen'));
     await warte();
     expect(blatt().textContent).toContain('Beleg wird gelesen');
     await type(feld('firma'), 'Eigene Firma');
@@ -480,7 +482,7 @@ describe('Beleg-Erkennung beim Hochladen', () => {
     const api = createMemoryApi({ seed: demoSeed() });
     api.belegLesen = vi.fn(async () => { throw new Error('502'); });
     await neuerBeleg(api);
-    await click(byText(blatt(), 'button', '📷 Foto aufnehmen'));
+    await click(byText(blatt(), 'button', 'Foto aufnehmen'));
     await warte();
     expect(blatt().textContent).toContain('selbst ausfüllen');
     await type(feld('firma'), 'Bon');
@@ -496,7 +498,7 @@ describe('Beleg-Erkennung beim Hochladen', () => {
     const api = createMemoryApi({ seed: demoSeed() });
     api.belegLesen = vi.fn().mockReturnValueOnce(erst.p).mockReturnValueOnce(zweit.p);
     await neuerBeleg(api);
-    await click(byText(blatt(), 'button', '📷 Foto aufnehmen'));
+    await click(byText(blatt(), 'button', 'Foto aufnehmen'));
     await warte();
     await dateiFeld('rechnung.pdf');
     expect(api.belegLesen.mock.calls[1][0].typ).toBe('application/pdf');
@@ -508,7 +510,7 @@ describe('Beleg-Erkennung beim Hochladen', () => {
     expect(feld('betrag').value).toBe('');
   });
 
-  it('erster Schritt bietet „📄 Datei wählen“ mit PDF', async () => {
+  it('erster Schritt bietet „Datei wählen“ mit PDF', async () => {
     let accept;
     HTMLInputElement.prototype.click = function () {
       if (this.type !== 'file') return origClick.call(this);
@@ -520,7 +522,7 @@ describe('Beleg-Erkennung beim Hochladen', () => {
     const api = createMemoryApi({ seed: demoSeed() });
     api.belegLesen = vi.fn(async () => ({ felder: { firma: 'PDF GmbH' } }));
     await neuerBeleg(api);
-    await click(byText(blatt(), 'button', '📄 Datei wählen'));
+    await click(byText(blatt(), 'button', 'Datei wählen'));
     await warte();
     expect(accept).toContain('application/pdf');
     expect(feld('firma').value).toBe('PDF GmbH');

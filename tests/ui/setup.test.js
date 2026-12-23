@@ -240,11 +240,11 @@ describe('Einstellungen: Liste', () => {
     expect(el.querySelector('.e-gruppe')).not.toBeNull();
   });
 
-  it('Unterseite hat Kopf „‹ Einstellungen“ und Titel', async () => {
+  it('Unterseite hat Kopf mit Zurück-Pfeil zu den Einstellungen und Titel', async () => {
     await setup(EG, 'phasen');
     const z = el.querySelector('a.pille.zurueck');
     expect(z.getAttribute('href')).toBe('#/einrichtung');
-    expect(z.textContent).toContain('Einstellungen');
+    expect(z.getAttribute('aria-label')).toBe('Zurück zu Einstellungen');
     expect(el.querySelector('h1.e-seitentitel').textContent).toBe('Phasen');
     expect(el.querySelector('.e-gruppe')).toBeNull();
   });

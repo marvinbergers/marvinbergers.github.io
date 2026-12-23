@@ -8,6 +8,7 @@ import { openQueue } from './lib/queue.js';
 import { SyncBadge } from './ui/SyncBadge.js';
 import { UpdateHinweis } from './ui/UpdateHinweis.js';
 import { Symbol } from './ui/symbole.js';
+import { beobachteTastatur } from './lib/tastatur.js';
 import { beobachteUpdates, meldeWartend } from './lib/update.js';
 
 export const ROUTES = ['grundriss', 'tagebuch', 'eingang', 'gewerke', 'kosten', 'einrichtung', 'papierkorb', 'hilfe'];
@@ -52,13 +53,33 @@ export function Shell({ warteschlange = 0, syncFehler = null, demo = false }) {
   const View = views[name];
   return html`
     ${demo && html`<div class="demo">Vorschau ohne Server – nichts wird gespeichert.</div>`}
-    <${UpdateHinweis} />
-    <${SyncBadge} count=${warteschlange} fehler=${syncFehler} />
+    <${Meldeleiste}>
+      <${UpdateHinweis} />
+      <${SyncBadge} count=${warteschlange} fehler=${syncFehler} />
+    <//>
     <main class="view" data-route=${name}>${View ? html`<${View} key=${route} />` : html`<p class="leer">${name}</p>`}</main>
     <${Leiste} name=${name} badges=${badges} />`;
 }
 
-/** Untere Leiste: Milchglas-Pille; eine Pille hinter dem aktiven Reiter gleitet beim Wechsel hinüber
+/** Streifen oben (neue Version, Upload). Die schwebende Kopfzeile beginnt darunter: Höhe als --oben an <html>. */
+function Meldeleiste({ children }) {
+  const el = useRef(null);
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const r = new ResizeObserver(() => document.documentElement.style.setProperty('--oben', `${el.current?.offsetHeight ?? 0}px`));
+    r.observe(el.current);
+    return () => r.disconnect();
+  }, []);
+  return html`<div class="meldeleiste" ref=${el}>${children}</div>`;
+}
+
+/** Kopfzeilen: ab 40 px Scrollweg wird der Titel klein. Bei offenem Pop-up steht die Seite fest, dann nichts ändern. */
+function beobachteScrollen() {
+  const w = document.documentElement;
+  addEventListener('scroll', () => { if (!w.classList.contains('blatt-offen')) w.classList.toggle('gescrollt', scrollY > 40); }, { passive: true });
+}
+
+/** Leiste: am Handy unten als Milchglas-Pille, ab 700 px Breite fest am linken Rand; eine Pille hinter dem aktiven Reiter gleitet beim Wechsel hinüber
  *  und wird dabei kurz zur „Lupe“ (Klasse gleitet). Ohne aktiven Reiter (Einstellungen, Hilfe) ist sie aus. */
 function Leiste({ name, badges }) {
   const nav = useRef(null);
@@ -74,6 +95,8 @@ function Leiste({ name, badges }) {
     if (!wechsel) n.classList.add('ohne-anim');
     p.style.setProperty('--x', `${a.offsetLeft}px`);
     p.style.setProperty('--b', `${a.offsetWidth}px`);
+    p.style.setProperty('--y', `${a.offsetTop}px`);
+    p.style.setProperty('--h', `${a.offsetHeight}px`);
     if (!wechsel) { void p.offsetWidth; n.classList.remove('ohne-anim'); }
     vorher.current = name;
     if (wechsel) {
@@ -91,8 +114,9 @@ function Leiste({ name, badges }) {
   }, []);
   return html`<nav class="tabs" ref=${nav}>
     <span class="tabs-pille" aria-hidden="true"></span>
+    <img class="tabs-logo" src="icons/icon-192.png" alt="" width="52" height="52" />
     ${TABS.map((t) => html`<a href=${'#/' + t.route} class=${t.route === name ? 'aktiv' : ''} aria-current=${t.route === name ? 'page' : undefined} data-route=${t.route}>
-      <span class="sym"><${Symbol} name=${t.route} size=${21} /></span>${t.label}${badges[t.route] ? html`<span class="badge">${badges[t.route]}</span>` : ''}</a>`)}
+      <span class="sym"><${Symbol} name=${t.route} size=${21} /></span><span class="tabs-text">${t.label}</span>${badges[t.route] ? html`<span class="badge">${badges[t.route]}</span>` : ''}</a>`)}
   </nav>`;
 }
 
@@ -138,6 +162,8 @@ async function start(root) {
 }
 
 if (typeof window !== 'undefined' && !globalThis.__BT_TEST__) {
+  beobachteScrollen();
+  beobachteTastatur();
   start(document.getElementById('app'));
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js', { scope: './' }).then((reg) => beobachteUpdates(reg, meldeWartend)).catch(() => {});

@@ -8,6 +8,8 @@ import { findTag, ensureTag, nameOf } from '../data/diary.js';
 import { groupFotosByDay } from '../lib/days.js';
 import { weatherText } from '../lib/weather.js';
 import { ARTEN, artName } from '../lib/tagebuch.js';
+import { UnterKopf } from './Seitenkopf.js';
+import { Symbol } from './symbole.js';
 import { ShareDialog, shareFotos, blobLoader } from './Share.js';
 import { FotoAnsicht } from './FotoAnsicht.js';
 import { EintragBlatt } from './EintragBlatt.js';
@@ -73,19 +75,17 @@ export function DayEntry({ datum }) {
   };
 
   return html`<article class="tag">
-    <div class="seitenkopf tag-kopf">
-      <a class="pille zurueck" href="#/tagebuch">‹ Tagebuch</a><span class="flex1"></span>
+    <${UnterKopf} titel=${datumLang(datum)} zurueck="Tagebuch" href="#/tagebuch">
       ${fotos.length > 0 && html`<button class="pille" onClick=${() => setTeilen(true)}>Teilen</button>`}
       <div class="menue-anker">
-        <button class="pille mehr" aria-label="Mehr" aria-expanded=${menue} onClick=${() => setMenue(!menue)}>⋯</button>
+        <button class="pille mehr rund" aria-label="Mehr" aria-expanded=${menue} onClick=${() => setMenue(!menue)}>⋯</button>
         ${menue && html`<${Menue} onClose=${() => setMenue(false)}>
           <button role="menuitem" onClick=${kopieren}>Text kopieren</button>
           <button role="menuitem" class="gefahr-text" disabled=${!abschnitte.length && !anwesenheit.length}
             onClick=${() => { setMenue(false); setFrage(true); }}>Tag löschen</button>
         <//>`}
       </div>
-    </div>
-    <h1>${datumLang(datum)}</h1>
+    <//>
     <${Wetter} tag=${tag} onSave=${async (t) => {
       const id = (await ensureTag(api, datum)).id;
       await api.update('tage', id, { wetter: { text: t }, wetter_manuell: true }); d.reload();
@@ -101,12 +101,12 @@ export function DayEntry({ datum }) {
       </button>`)}
     </section>
 
-    ${fotos.length > 0 && html`<section class="karte"><h3>📷 ${fotos.length} ${fotos.length === 1 ? 'Foto' : 'Fotos'}</h3>
+    ${fotos.length > 0 && html`<section class="karte"><h3><${Symbol} name="kamera" size=${20} /> ${fotos.length} ${fotos.length === 1 ? 'Foto' : 'Fotos'}</h3>
       ${gruppen.map((g) => html`<div><h4>${stellenName(g.stelle_id)}</h4>
         <div class="foto-reihe">${g.fotos.map((f) => html`<img src=${urls[f.key_vorschau] ?? ''} alt="" loading="lazy" onClick=${() => setOffen(f)} />`)}</div></div>`)}
     </section>`}
 
-    <section class="karte anwesend"><h3>👷 Anwesend</h3>
+    <section class="karte anwesend"><h3><${Symbol} name="personen" size=${20} /> Anwesend</h3>
       ${anwesenheit.length === 0 && html`<p class="leer">Niemand eingetragen.</p>`}
       ${anwesenheit.map((a) => html`<button class="anwesend-zeile" onClick=${() => setBlatt({ anwesend: a })}>
         <span class="flex1">${werName(a)}${gName(a.gewerk_id) ? html` <small class="hinweis">· ${gName(a.gewerk_id)}</small>` : ''}</span>
@@ -140,7 +140,7 @@ function Wetter({ tag, onSave }) {
   const [edit, setEdit] = useState(false);
   const [text, setText] = useState('');
   const w = weatherText(tag?.wetter);
-  return html`<p class="wetter">☁️ ${w || html`<span class="hinweis">Wetter wird beim ersten Eintrag geholt</span>`}
+  return html`<p class="wetter"><${Symbol} name="wolke" size=${20} /> ${w || html`<span class="hinweis">Wetter wird beim ersten Eintrag geholt</span>`}
     ${w && html` <small class="hinweis">· ${tag?.wetter_manuell ? 'geändert' : 'automatisch'}</small>`}
     ${!edit && html` <button class="link" onClick=${() => { setText(tag?.wetter?.text ?? ''); setEdit(true); }}>ändern</button>`}
     ${edit && html`<span class="wetter-edit"><input name="wetter" value=${text} onInput=${(e) => setText(e.target.value)} />

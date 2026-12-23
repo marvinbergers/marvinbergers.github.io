@@ -211,7 +211,7 @@ describe('Gewerk-Blatt', () => {
   it('ohne Kosten-Rechte nur lesen', async () => {
     await oeffne('h', seed({ erlaubte_nutzer: [{ email: 'demo@example.org', kosten: 'lesen' }] }));
     expect(blatt().querySelector('input')).toBeNull();
-    expect([...blatt().querySelectorAll('button')].map((b) => b.textContent.trim()).filter((t) => t !== '✕' && t !== 'Kosten ansehen')).toEqual([]);
+    expect([...blatt().querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent.trim()).filter((t) => t !== 'Schließen' && t !== 'Kosten ansehen')).toEqual([]);
     expect(blatt().textContent).toContain('01.03.2027 – 30.04.2027');
     expect(document.querySelector('.gw-wochenstunden input')).toBeNull();
   });

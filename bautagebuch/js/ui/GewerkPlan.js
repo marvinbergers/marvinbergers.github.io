@@ -4,6 +4,7 @@ import { html } from '../vendor/htm.js';
 import { useState } from '../vendor/preact.js';
 import { useApi } from '../data/api.js';
 import { Blatt } from './Blatt.js';
+import { Symbol } from './symbole.js';
 import { standVon } from '../lib/zeitplan.js';
 
 const datumDe = (d) => { const [y, m, t] = d.split('-'); return `${t}.${m}.${y}`; };
@@ -65,7 +66,7 @@ export function GewerkPlanBlatt({ g, gewerke = [], ctx, onClose }) {
             <label>Ende${g.eigenleistung ? ' (leer = errechnen)' : ''}<input type=${genau ? 'date' : 'month'} name="ende" value=${feldWert(g.ende)}
               onChange=${(e) => speichere({ ende: datumAus('ende', e.target.value) })} /></label>
           </div>
-          <label class="gw-genau"><input type="checkbox" name="genau" checked=${genau} onClick=${() => setGenau(!genau)} /> genaues Datum</label>`
+          <label class="gw-genau"><input type="checkbox" role="switch" name="genau" checked=${genau} onClick=${() => setGenau(!genau)} /> <span>genaues Datum</span></label>`
           : html`<p>${g.start ? `${datumDe(g.start)} – ${ende ? datumDe(ende) : 'offen'}` : 'noch nicht geplant'}</p>`}
         ${fehler && html`<p class="fehler">${fehler}</p>`}
       </section>
@@ -87,7 +88,7 @@ export function GewerkPlanBlatt({ g, gewerke = [], ctx, onClose }) {
             onClick=${() => fristAendern(f.id, { erledigt_am: f.erledigt_am ? null : heute })}>${f.erledigt_am ? '✓' : ''}</button>`
             : html`<span class="gw-haken" aria-hidden="true">${f.erledigt_am ? '✓' : ''}</span>`}
           <span class="flex1"><b>${f.text}</b><small class="hinweis">${datumDe(f.datum)}${f.erledigt_am ? ` · erledigt am ${datumDe(f.erledigt_am)}` : ''}</small></span>
-          ${darf && html`<button class="gw-weg" aria-label="Frist löschen" onClick=${async () => { await api.softDelete('kosten_fristen', f.id); reload(); }}>✕</button>`}
+          ${darf && html`<button class="gw-weg" aria-label="Frist löschen" onClick=${async () => { await api.softDelete('kosten_fristen', f.id); reload(); }}><${Symbol} name="zu" size=${18} /></button>`}
         </div>`)}
         ${darf && html`<div class="gw-neue-frist">
           <input type="date" name="frist-datum" aria-label="Datum der Frist" value=${frist.datum} onChange=${(e) => setFrist({ ...frist, datum: e.target.value })} />

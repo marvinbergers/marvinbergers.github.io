@@ -83,12 +83,13 @@ export function EintragBlatt({ datum, eintrag = null, anwesend = null, art = nul
   const ueber = (zu) => frage && html`<${Bestaetigung} titel=${anwesend ? 'Anwesenheit entfernen?' : 'Eintrag löschen?'} text="90 Tage wiederherstellbar."
     ja=${anwesend ? 'Entfernen' : 'Löschen'} onAbbrechen=${() => setFrage(false)} onJa=${() => loeschen(zu)} />`;
 
-  return html`<${Blatt} titel=${titel} untertitel=${formatTag(datum)} onClose=${onClose} ueber=${ueber}>${(zu) => html`<div class="eintrag-blatt">
+  return html`<${Blatt} titel=${titel} untertitel=${formatTag(datum)} onClose=${onClose} ueber=${ueber}
+    rechts=${(zu) => html`<button type="button" class="primaer speichern" disabled=${!bereit || laeuft} onClick=${() => speichern(zu)}>Speichern</button>`}>${(zu) => html`<div class="eintrag-blatt">
     ${neu && html`<div class="kacheln-art">${KACHELN.map(([k, name]) => html`<button type="button" class=${`kachel-art art-${k}`} data-art=${k}
       aria-pressed=${typ === k ? 'true' : 'false'} onClick=${() => setTyp(k)}>${name}</button>`)}</div>`}
     ${!neu && !anw && html`<div class="kacheln-art">${ARTEN.map(([k, name]) => html`<button type="button" class=${`kachel-art klein art-${k}`} data-art-wahl=${k}
       aria-pressed=${typ === k ? 'true' : 'false'} onClick=${() => setTyp(k)}>${name}</button>`)}</div>`}
-    ${anw && g && html`<label>Wer<select name="wer" value=${wer} onChange=${(e) => setWer(e.target.value)}>
+    <div class="feld-karte">${anw && g && html`<label>Wer<select name="wer" value=${wer} onChange=${(e) => setWer(e.target.value)}>
         <option value="">bitte wählen</option>
         ${g.personen.length > 0 && html`<optgroup label="Personen">${g.personen.map((p) => html`<option value=${`person:${p.id}`}>${p.name}</option>`)}</optgroup>`}
         ${g.firmen.length > 0 && html`<optgroup label="Firmen">${g.firmen.map((f) => html`<option value=${`firma:${f.id}`}>${f.name}</option>`)}</optgroup>`}
@@ -106,9 +107,8 @@ export function EintragBlatt({ datum, eintrag = null, anwesend = null, art = nul
       <textarea name="text" rows="4" placeholder="Was war heute? Tipp: Mikrofon der Tastatur zum Diktieren" value=${text}
         onInput=${(e) => setText(e.target.value)} />
       <button type="button" class="kamera" aria-label="Foto aufnehmen" onClick=${foto}><${Symbol} name="kamera" /></button>
-    </div>`}
+    </div>`}</div>
     ${hinweis && html`<p class="hinweis" role="status">${hinweis}</p>`}
-    <button type="button" class="primaer speichern" disabled=${!bereit || laeuft} onClick=${() => speichern(zu)}>Speichern</button>
     ${eintrag && html`<details><summary>Verlauf</summary><${History} id=${eintrag.id} feld="text" /></details>`}
     ${(eintrag || anwesend) && html`<button type="button" class="gefahr loeschen" onClick=${() => setFrage(true)}>${anwesend ? 'Entfernen' : 'Löschen'}</button>`}
   </div>`}<//>`;

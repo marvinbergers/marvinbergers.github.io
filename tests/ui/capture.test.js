@@ -88,7 +88,7 @@ describe('Aufnahme im Grundriss', () => {
     interaktionen++; el.querySelector('.plan-inhalt').dispatchEvent(new MouseEvent('click', { clientX: 100, clientY: 100, bubbles: true }));
     for (let i = 0; i < 4; i++) await flush();
     await tipp(el.querySelector('[data-wand="wand:a"]'));
-    await tipp(byText(el, 'button', '📷 Foto'));
+    await tipp(byText(el, 'button', 'Foto aufnehmen'));
     expect(add).toHaveBeenCalledTimes(1); // schon vor dem Speichern gesichert
     expect(el.querySelectorAll('.picker button[aria-pressed="true"]')).toHaveLength(0);
     await tipp(byText(el, '.picker button', 'Speichern'));

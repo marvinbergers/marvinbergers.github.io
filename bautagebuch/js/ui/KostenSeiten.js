@@ -2,7 +2,7 @@
 import { html } from '../vendor/htm.js';
 import { useState } from '../vendor/preact.js';
 import { Bestaetigung } from './Bestaetigung.js';
-import { KopfRechts } from './Seitenkopf.js';
+import { KopfRechts, UnterKopf } from './Seitenkopf.js';
 import { BereicheDiagramm, GewerkeListe, AbflussDiagramm, Legende } from './KostenCharts.js';
 import { Formular, EINSTELLUNG_FELDER, EintragZeile, neuSortiert, zahlLesen, simLesen, simSchreiben, euroMitVorzeichen } from './KostenFormulare.js';
 import { nachtragIds } from './KostenGewerk.js';
@@ -18,13 +18,10 @@ export const istKostenSeite = (s) => s in TITEL;
 export function KostenSeite({ ctx }) {
   const s = ctx.seite;
   return html`<div class="k-seite">
-    <div class="seitenkopf">
-      <a class="pille zurueck" href="#/kosten">‹ Kosten</a>
+    <${UnterKopf} titel=${TITEL[s]} zurueck="Kosten" href="#/kosten" klasse="k-seitentitel">
       ${!ctx.darf && html`<span class="k-chip">nur lesen</span>`}
-      <span class="flex1"></span>
       <${KopfRechts} bereich="kosten" />
-    </div>
-    <h1 class="k-seitentitel">${TITEL[s]}</h1>
+    <//>
     ${s === 'belege' && html`<${EintragListe} ctx=${ctx} typ="beleg" />`}
     ${s === 'angebote' && html`<${EintragListe} ctx=${ctx} typ="angebot" />`}
     ${s === 'einstellungen' && html`<${Einstellungen} ctx=${ctx} />`}

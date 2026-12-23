@@ -7,7 +7,8 @@ import { berlinDate } from '../lib/days.js';
 import { weatherText } from '../lib/weather.js';
 import { summarizeHours, hoursLabel } from '../lib/hours.js';
 import { tagesKarten, nachMonat, wocheVon, verschiebeWoche, wochentagKurz, monatTitel, monatKurz } from '../lib/tagebuch.js';
-import { Seitenkopf } from './Seitenkopf.js';
+import { Symbol } from './symbole.js';
+import { Seitenkopf, UnterKopf } from './Seitenkopf.js';
 import { DayEntry } from './DayEntry.js';
 import { EintragBlatt } from './EintragBlatt.js';
 
@@ -76,7 +77,7 @@ function TagKarte({ k, urls }) {
       ${k.fotos.length > 0 && html`<div class="tag-fotos">${k.fotos.slice(0, 3).map((f) => html`<img src=${urls[f.key_vorschau] ?? ''} alt="" loading="lazy" />`)}
         ${k.fotos.length > 3 && html`<span class="mehr">+${k.fotos.length - 3}</span>`}</div>`}
       <div class="abzeichen">
-        ${k.leute > 0 && html`<span class="abz">👷 ${k.leute}${k.stunden > 0 ? ` · ${k.stunden} h` : ''}</span>`}
+        ${k.leute > 0 && html`<span class="abz"><${Symbol} name="personen" size=${15} /> ${k.leute}${k.stunden > 0 ? ` · ${k.stunden} h` : ''}</span>`}
         ${k.gewerke.map((g) => html`<span class="abz">${g}</span>`)}
         ${k.problem && html`<span class="abz problem">Problem</span>`}
       </div>
@@ -91,9 +92,8 @@ function StundenSeite() {
   });
   const s = d.data;
   const tabelle = (zeilen) => html`<table class="tabelle"><tbody>${zeilen.map(([n, h]) => html`<tr><td>${n}</td><td>${h} h</td></tr>`)}</tbody></table>`;
-  return html`<div>
-    <div class="seitenkopf"><a class="pille zurueck" href="#/tagebuch">‹ Tagebuch</a></div>
-    <h1>Stunden (Eigenleistung)</h1>
+  return html`<div class="stunden-seite">
+    <${UnterKopf} titel="Stunden (Eigenleistung)" zurueck="Tagebuch" href="#/tagebuch" />
     ${s && html`<p class="hinweis">${hoursLabel(s.erfassteTage, s.tageGesamt)}</p>
       <section class="karte"><h3>Nach Person</h3>${tabelle(s.proPerson.map((p) => [p.name, p.stunden]))}</section>
       <section class="karte"><h3>Nach Monat</h3>${tabelle(s.proMonat.map((m) => [m.monat ? monatTitel(m.monat) : '–', m.stunden]))}</section>

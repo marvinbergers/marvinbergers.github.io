@@ -29,7 +29,8 @@ export function Login({ auth }) {
     try { await auth.verifyCode(email, code); } catch { setFehler('Code stimmt nicht oder ist abgelaufen.'); } finally { setBusy(false); }
   }
 
-  return html`<div class="login karte">
+  return html`<div class="anmeldung"><div class="login karte">
+    <img src="icons/icon-192.png" alt="" width="72" height="72" />
     <h1>Bautagebuch</h1>
     ${schritt === 'email' ? html`
       <form onSubmit=${anfordern}>
@@ -43,7 +44,7 @@ export function Login({ auth }) {
         onInput=${codeEingabe} disabled=${busy} /></label>
       <button type="button" onClick=${() => { setSchritt('email'); setFehler(''); }}>Andere Adresse</button>`}
     ${fehler && html`<p class="fehler" role="alert">${fehler}</p>`}
-  </div>`;
+  </div></div>`;
 }
 
 /** Zeigt die App nur angemeldet. Beim Abmelden bleibt alles im Gerät (Warteschlange) erhalten. */

@@ -1,6 +1,7 @@
 // Fotos weitergeben (z. B. per Mail an den Statiker): Teilen-Menü des Handys, sonst ZIP-Download.
 import { html } from '../vendor/htm.js';
 import { useState } from '../vendor/preact.js';
+import { Symbol } from './symbole.js';
 import { zipSync } from '../vendor/fflate.js';
 import { berlinDate } from '../lib/days.js';
 import { useZurueck } from './hooks.js';
@@ -33,7 +34,7 @@ export function ShareDialog({ fotos, thumb, onShare, onClose }) {
   const zu = useZurueck(true, onClose);
   const toggle = (id) => { const n = new Set(gewaehlt); n.has(id) ? n.delete(id) : n.add(id); setGewaehlt(n); };
   return html`<div class="dialog karte" role="dialog" aria-label="Fotos teilen">
-    <div class="zeile"><b>Fotos zum Teilen auswählen</b><button aria-label="Schließen" onClick=${zu}>✕</button></div>
+    <div class="zeile"><b>Fotos zum Teilen auswählen</b><button class="nur-symbol" aria-label="Schließen" onClick=${zu}><${Symbol} name="zu" size=${20} /></button></div>
     <div class="thumbs auswahl">${fotos.map((f) => html`<button class="thumb" data-foto=${f.id} aria-pressed=${gewaehlt.has(f.id) ? 'true' : 'false'}
       onClick=${() => toggle(f.id)}><img src=${thumb(f)} alt="" /></button>`)}</div>
     <div class="knopfgitter">

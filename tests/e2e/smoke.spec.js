@@ -17,7 +17,7 @@ describe('Gesamtablauf im Browser (Vorschau-Modus, echte Bildverarbeitung)', () 
     await page.locator('[data-wand="wand:a"]').click(); // Nordwand
     await page.locator('.stelle-panel').waitFor();
 
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: '📷 Foto' }).click()]);
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Foto aufnehmen' }).click()]);
     await chooser.setFiles(FOTO);
     await page.locator('.picker').waitFor();
     expect(await page.locator('.picker button[aria-pressed="true"]').count()).toBe(0);
