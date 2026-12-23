@@ -25,22 +25,23 @@ export function KostenView({ heute = heuteIso() }) {
   const seite = param('seite');
 
   const daten = useLoad(async (quelle) => {
-    const [gewerke, angebote, belege, einst, zuschuesse, tipps, nutzer] = await Promise.all([
+    const [gewerke, angebote, belege, einst, zuschuesse, tipps, nutzer, onedrive] = await Promise.all([
       quelle.list('kosten_gewerke'), quelle.list('kosten_angebote'), quelle.list('kosten_belege'), quelle.list('kosten_einstellungen'),
       quelle.list('kosten_zuschuesse').catch(() => []), quelle.list('kosten_spartipps').catch(() => []), quelle.list('erlaubte_nutzer').catch(() => []),
+      Promise.resolve(api.onedriveStand?.()).catch(() => null),
     ]);
     const ich = nutzer.find((n) => `${n.email}`.toLowerCase() === `${quelle.me?.email}`.toLowerCase());
-    return { gewerke, angebote, belege, einst, zuschuesse, tipps, darf: ich?.kosten === 'bearbeiten' };
+    return { gewerke, angebote, belege, einst, zuschuesse, tipps, onedrive, darf: ich?.kosten === 'bearbeiten' };
   });
 
   if (daten.loading) return html`<div class="kosten"><${Seitenkopf} titel="Kosten" bereich="kosten" /><p class="hinweis">Lädt …</p></div>`;
   if (daten.error) return html`<div class="kosten"><${Seitenkopf} titel="Kosten" bereich="kosten" />
     <div class="karte"><p>Kosten konnten nicht geladen werden.</p><p class="hinweis">${daten.error.message ?? ''}</p>
     <button onClick=${daten.reload}>Nochmal</button></div></div>`;
-  const { gewerke, angebote, belege, einst, zuschuesse, tipps, darf } = daten.data;
+  const { gewerke, angebote, belege, einst, zuschuesse, tipps, onedrive, darf } = daten.data;
   const e = leseEinst(einst);
   const r = rechne({ gewerke, angebote, belege, einstellungen: e, zuschuesse });
-  const ctx = { api, e, r, gewerke, angebote, belege, zuschuesse, tipps, darf, heute, seite, neu: daten.reload,
+  const ctx = { api, e, r, gewerke, angebote, belege, zuschuesse, tipps, onedrive, darf, heute, seite, neu: daten.reload,
     gewerkName: new Map(gewerke.map((g) => [g.id, g.name])), onGewerk: (g) => setGewaehlt(g.id),
     oeffne: (art, eintrag = null, vorgabe = {}, fotoZuerst = false) => setFormular({ art, eintrag, vorgabe, fotoZuerst }) };
   ctx.onNeuerBeleg = () => ctx.oeffne('beleg', null, {}, true);
@@ -62,7 +63,7 @@ export function KostenView({ heute = heuteIso() }) {
 function Uebersicht({ ctx }) {
   const { r, belege, angebote, darf, heute } = ctx;
   const g = r.gesamt;
-  const h = hinweise(r, { angebote, belege }, heute);
+  const h = hinweise(r, { angebote, belege, onedrive: ctx.onedrive }, heute);
   const ungBelege = belege.filter((b) => !b.geprueft).length;
   const ungAngebote = angebote.filter((a) => !a.geprueft).length;
   return html`<div class="k-uebersicht">

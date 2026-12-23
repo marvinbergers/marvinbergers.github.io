@@ -88,10 +88,12 @@ function Einstellungen({ ctx }) {
 }
 
 function HinweisSeite({ ctx }) {
-  const h = hinweise(ctx.r, { angebote: ctx.angebote, belege: ctx.belege }, ctx.heute);
+  const h = hinweise(ctx.r, { angebote: ctx.angebote, belege: ctx.belege, onedrive: ctx.onedrive }, ctx.heute);
   return html`<section class="karte k-hinweise">
     ${h.length ? html`<ul>${h.map((x) => html`<li class=${`k-h-${x.art}`}>
-      ${x.gewerk_id ? html`<button class="link" onClick=${() => ctx.onGewerk({ id: x.gewerk_id })}>${x.text}</button>` : x.text}</li>`)}</ul>`
+      ${x.gewerk_id ? html`<button class="link" onClick=${() => ctx.onGewerk({ id: x.gewerk_id })}>${x.text}</button>` : x.text}
+      ${x.onedrive_id && ctx.darf && html` <button class="link" data-onedrive=${x.onedrive_id}
+        onClick=${async () => { await ctx.api.onedriveErledigt(x.onedrive_id); ctx.neu(); }}>Erledigt</button>`}</li>`)}</ul>`
     : html`<p class="hinweis">Alles im grünen Bereich.</p>`}
   </section>`;
 }

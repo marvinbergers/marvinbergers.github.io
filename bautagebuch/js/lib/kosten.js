@@ -187,9 +187,18 @@ const tageBis = (d, heute) => Math.round((Date.parse(d) - Date.parse(heute)) / T
 const eur = (v) => `${Math.round(v).toLocaleString('de-DE')} €`;
 const datumDe = (d) => { const [y, m, t] = `${d}`.slice(0, 10).split('-'); return `${t}.${m}.${y}`; };
 
+/** OneDrive-Abgleich: Dateien zum Ansehen, abgelaufene Anmeldung, Stillstand. Kurze Aussetzer bleiben still. */
+function onedriveHinweise(s, jetzt) {
+  if (!s?.verbunden) return [];
+  const h = (s.offen ?? []).map((d) => ({ art: 'onedrive', prio: 1, onedrive_id: d.id, text: `„${d.name}“ aus OneDrive ist nicht eingetragen: ${d.fehler ?? 'bitte ansehen'}.` }));
+  const steht = s.letzter_lauf && jetzt - Date.parse(s.letzter_lauf) > 3 * 3_600_000;
+  if (/abgelaufen/.test(s.fehler ?? '') || steht) h.push({ art: 'onedrive', prio: 1, text: `Der Abgleich mit OneDrive steht${s.fehler ? `: ${s.fehler}` : ''}.` });
+  return h;
+}
+
 /** Hinweise aus den Zahlen, wichtigste zuerst. */
-export function hinweise(r, { angebote = [], belege = [] }, heute) {
-  const h = [];
+export function hinweise(r, { angebote = [], belege = [], onedrive = null, jetzt = Date.now() }, heute) {
+  const h = onedriveHinweise(onedrive, jetzt);
   if (r.gesamt.budget > 0 && r.gesamt.offen < 0) {
     const zus = r.finanzierung?.deckt > 0 ? ` – Zuschuss könnte bis ${eur(r.finanzierung.deckt)} decken` : '';
     h.push({ art: 'gesamt', prio: 0, betrag: -r.gesamt.offen, text: `Die Prognose liegt ${eur(-r.gesamt.offen)} über dem Gesamtbudget${zus}.` });

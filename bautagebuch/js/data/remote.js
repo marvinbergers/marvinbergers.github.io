@@ -43,6 +43,10 @@ export function createRemoteApi({ client, queue, me, onQueueChange = () => {} })
     spartipps: (anfrage) => funktion('spartipps', anfrage),
     // Beleg-Erkennung: Edge Function „beleg-lesen“ liest Foto/PDF aus, speichert nichts. Ergebnis { felder }.
     belegLesen: (anfrage) => funktion('beleg-lesen', anfrage),
+    // OneDrive-Abgleich: Stand für die Hinweise, Hinweis abhaken, Abgleich nach dem Speichern anstoßen.
+    onedriveStand: async () => pruefe(await client.rpc('onedrive_stand')),
+    onedriveErledigt: async (id) => pruefe(await client.rpc('onedrive_erledigt', { p_id: id })),
+    onedriveAbgleich: () => funktion('onedrive-abgleich', {}),
     syncNow: null,
   };
   async function funktion(name, body) {

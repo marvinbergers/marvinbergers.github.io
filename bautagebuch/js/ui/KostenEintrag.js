@@ -71,6 +71,8 @@ export function KostenFormBlatt({ ctx, art, eintrag = null, vorgabe = {}, fotoZu
     const doc = datei ? await dateiHochladen(ctx.api, datei) : {};
     if (neu) await ctx.api.insert(a.tabelle, { ...daten, ...doc });
     else await ctx.api.update(a.tabelle, eintrag.id, { ...daten, ...doc });
+    // Dokument gleich nach OneDrive legen; klappt es nicht, holt es der Zeitplan nach.
+    if (datei) Promise.resolve(ctx.api.onedriveAbgleich?.()).catch(() => {});
     zu(); ctx.neu();
   };
   const heuteBezahlt = (zu) => async () => {
