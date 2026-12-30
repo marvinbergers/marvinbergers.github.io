@@ -2,8 +2,8 @@
 importScripts('js/lib/share-target.js', 'js/lib/sw-strategie.js');
 // Version der App auf den Handys. Nach jeder Änderung an App-Dateien: node tools/sw-version.mjs
 // (zählt CACHE hoch und trägt INHALT ein; ein Test schlägt fehl, wenn es vergessen wurde).
-const CACHE = 'bautagebuch-v77';
-const INHALT = '596269279e911e67';
+const CACHE = 'bautagebuch-v78';
+const INHALT = '9a89f3773c682f28';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/main.js', 'js/config.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'fonts/manrope-latin-wght-normal.woff2',
@@ -90,7 +90,7 @@ self.addEventListener('install', (e) => {
 });
 self.addEventListener('message', (e) => { if (e.data?.typ === 'aktivieren') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('bautagebuch-') && k !== CACHE).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {

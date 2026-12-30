@@ -21,7 +21,7 @@ Zwei Personen führen eine gemeinsame Rezeptsammlung am Handy: schön, übersich
 |---|---|
 | App | `rezepte/`, PWA mit Preact/htm ohne Build-Schritt, wie `bautagebuch/` |
 | Datenbank, Anmeldung | bestehendes Supabase-Projekt, Anmeldung per E-Mail-Code |
-| Fotos | eigener, privater R2-Bucket `rezepte` mit eigener Signier-Funktion |
+| Fotos | privater Supabase-Speicher `rezepte` (siehe Nachtrag) |
 | Karten und Links lesen | Edge Functions mit Claude, nach dem Muster von `beleg-lesen` |
 | Seite für Bring | kleiner Cloudflare Worker (Konto besteht durch R2) |
 
@@ -67,3 +67,10 @@ Vier Bereiche: **Rezepte** (Bildkacheln, Suche, Filter nach Dauer, Schlagwort, F
 
 ## Prüfung
 Unit-Tests für Portionsrechnung, Zusammenzählen und Antwortprüfung; Datenbank-Tests für RLS (Nutzer nur des Bautagebuchs sieht nichts); Worker-Test für Ablauf und fehlende Schlüssel; E2E für Anlegen, Suchen, Freigabe.
+
+## Nachtrag 30.12.2026
+- **Stufe 0 bestanden:** Import am iPhone klappt, auch mit 4 Portionen. Link: `https://api.getbring.com/rest/bringrecipes/deeplink?url=…&source=web&baseQuantity=2&requestedQuantity=4`.
+- **Fotos in Supabase statt R2:** kein weiterer Bucket, keine Schlüssel, keine Signier-Funktion. Zugriff regelt dieselbe Prüfung `darf_rezepte()`. Grenze ist der Speicher des Supabase-Tarifs; die App verkleinert Fotos deshalb auf 1600 px.
+- **Zutaten und Schritte als JSON am Rezept** statt eigener Tabellen: ein Rezept wird immer ganz gespeichert.
+- **Kein Eintrag in `aenderungen`:** Den Verlauf können alle Bautagebuch-Nutzer lesen.
+- **Gleichzeitiges Bearbeiten:** Wer auf veraltetem Stand speichert, bekommt einen Hinweis, nichts wird überschrieben.
