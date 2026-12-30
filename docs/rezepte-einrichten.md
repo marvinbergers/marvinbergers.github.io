@@ -23,5 +23,11 @@ Die Code-Mail ist für beide Apps dieselbe. Steht darin „Bautagebuch“, den T
 ## 4. Auf dem iPhone
 `https://marvinbergers.github.io/rezepte/` in Safari öffnen → Teilen → **Zum Home-Bildschirm** → App öffnen und anmelden.
 
+## 5. Karten einlesen
+1. SQL Editor: `supabase/migrations/0016_rezepte_hinweise.sql` ausführen (vor der neuen App-Version).
+2. Edge Function `karte-lesen` aus `supabase/functions/karte-lesen/` bereitstellen, „Verify JWT with legacy secret“ aus.
+   Sie nutzt die vorhandenen Secrets von `beleg-lesen`. An Claude gehen nur die Kartenfotos.
+   Als eine Datei: `npx esbuild supabase/functions/karte-lesen/index.ts --bundle --format=esm --external:npm:* --external:https://*`
+
 ## Entwicklung
 Nach Änderungen an `rezepte/`: `node tools/sw-liste.mjs && node tools/sw-version.mjs`, sonst kommt das Update nicht auf die Handys.

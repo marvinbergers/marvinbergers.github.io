@@ -119,6 +119,41 @@ textarea { resize: vertical; line-height: 1.55; field-sizing: content; }
 .fehler { margin-top: 14px; padding: 12px 14px; border-left: 4px solid var(--tomate); background: var(--flaeche); }
 .hinweis { margin-top: 10px; color: var(--leise); }
 
+/* Karten einlesen und prüfen */
+.karten { max-width: 720px; }
+.karten > .still-text { margin-top: 8px; max-width: 52ch; }
+.reihe { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.reihe.eng { margin: 0; justify-content: flex-end; }
+.datei { position: relative; overflow: hidden; }
+.datei input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.datei:focus-within { outline: 3px solid var(--blau); outline-offset: 2px; }
+.zeilen small { display: block; color: var(--leise); }
+.zeilen small.rot { color: var(--tomate); }
+.karten-liste { margin-top: 18px; }
+.karten-liste li > div:first-child, .pruef-liste a > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+.paar { display: flex; gap: 6px; margin-bottom: 6px; }
+.paar img { width: 96px; height: 72px; object-fit: cover; border-radius: 4px; background: var(--flaeche); }
+.unten { margin-top: 24px; }
+.pruef-liste { margin-top: 18px; }
+.pruef-liste a { display: flex; align-items: center; gap: 14px; width: 100%; color: inherit; font-weight: 650; text-decoration: none; }
+.pruef-liste small { font-weight: 400; }
+.pruef-liste .foto { flex: none; width: 76px; height: 76px; border-radius: 6px; }
+.offen { display: block; margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: var(--butter); color: #17264a; font-weight: 650; text-decoration: none; }
+.leer .offen { margin-top: 0; }
+.karten-weg { display: inline-block; margin-top: 6px; padding: 10px 0; font-weight: 600; }
+.pruefhinweise { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: var(--flaeche); }
+.pruefhinweise h2 { font-size: 1rem; }
+.pruefhinweise li { margin-top: 6px; padding-left: 14px; border-left: 3px solid var(--butter); overflow-wrap: anywhere; }
+.karte { margin-top: 16px; }
+.karte-bild { display: block; width: 100%; margin-top: 10px; padding: 0; border: 0; border-radius: 6px; background: var(--flaeche); overflow: auto; cursor: zoom-in; }
+.karte-bild .foto { width: 100%; aspect-ratio: 4 / 3; }
+.karte-bild .foto img { object-fit: contain; }
+.karte-bild.nah { max-height: 62vh; cursor: zoom-out; }
+.karte-bild.nah .foto { width: max(270%, 1000px); }
+.original { margin-top: 34px; }
+.original summary { min-height: 44px; padding: 10px 0; color: var(--blau); font-weight: 600; cursor: pointer; }
+
+.mehr section .knopf { margin-top: 12px; }
 .mehr section { margin-top: 30px; max-width: 60ch; }
 .mehr section > p, .zeilen { margin-top: 6px; }
 .mehr > .knopf { margin-top: 34px; }

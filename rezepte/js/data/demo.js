@@ -25,15 +25,26 @@ export function demoApi() {
   const finde = (id) => rezepte.find((x) => x.id === id);
   return {
     laden: async () => structuredClone({ ich, nutzer: ['Alex', 'Kim'], rezepte, bewertungen, notizen }),
-    async speichern(id, felder, stand, foto) {
+    async speichern(id, felder, stand, foto, karten = {}) {
       if (id && finde(id).geaendert_am !== stand) throw new Konflikt();
       const satz = id ? finde(id) : { id: crypto.randomUUID(), bild: null, geloescht_am: null, erstellt_am: zeit() };
       Object.assign(satz, felder, { geaendert_am: zeit() });
       if (foto) { satz.bild = `${crypto.randomUUID()}.jpg`; fotos.set(satz.bild, foto.gross); fotos.set(satz.bild.replace('.jpg', '-k.jpg'), foto.klein); }
+      for (const [feld, blob] of Object.entries(karten)) if (blob) { satz[feld] = `${crypto.randomUUID()}.jpg`; fotos.set(satz[feld], blob); }
       if (!id) rezepte.push(satz);
       return structuredClone(satz);
     },
     bildWeg() {},
+    /** Tut nur so: liefert immer dieselbe erfundene Karte. */
+    async karteLesen() {
+      await new Promise((ok) => setTimeout(ok, 400));
+      const z = (name, einheit, a, b, c) => ({ name, einheit, vorrat: false, mengen: { 2: a, 3: b, 4: c } });
+      return { vorderseite: 1, foto: null, kcal: 640, website: null, hinweise: ['Kürbis für 4: Karte 800, HelloFresh-Website 900 g.'],
+        felder: { titel: 'Kürbispasta mit Haselnüssen', untertitel: 'mit knusprigem Salbei', portionen: 2, dauer_min: 30, schlagworte: ['Pasta', 'vegetarisch'],
+          zutaten: [z('Penne', 'g', 270, 400, 500), z('Hokkaido-Kürbis', 'g', 400, 600, 800), z('Schalotte', '', 1, 1.5, 2), { name: 'Salz', einheit: '', vorrat: true, mengen: {} }],
+          schritte: [{ text: 'Kürbis entkernen und in 1 cm große Würfel schneiden.' }, { text: 'Mit 200 ml [300 ml | 400 ml] Wasser ablöschen und 10 Min. köcheln lassen.' }] } };
+    },
+    async webFoto() { throw new Error('Vorschau'); },
     async papierkorb(id, hinein) { return { ...Object.assign(finde(id), { geloescht_am: hinein ? zeit() : null, geaendert_am: zeit() }) }; },
     async bewerten(rezept_id, { favorit, sterne }) {
       const i = bewertungen.findIndex((b) => b.rezept_id === rezept_id && b.nutzer_id === ich);

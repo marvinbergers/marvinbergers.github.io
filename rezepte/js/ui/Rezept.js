@@ -1,7 +1,8 @@
 import { html } from '../vendor/htm.js';
 import { useState } from '../vendor/preact.js';
 import { dauerText } from '../lib/suche.js';
-import { zeigeMenge } from '../lib/zutaten.js';
+import { schrittText, zeigeMenge } from '../lib/zutaten.js';
+import { Karte } from './Karte.js';
 import { Foto, Symbol, melde, useStore, versuche } from './basis.js';
 
 const STUFEN = { 1: 'einfach', 2: 'mittel', 3: 'anspruchsvoll' };
@@ -66,7 +67,7 @@ export function Rezept({ id }) {
           ${!r.zutaten.length && html`<p class="still-text">Noch keine Zutaten. <a href=${`#/rezept/${id}/bearbeiten`}>Zutaten ergänzen</a></p>`}
         </section>
         <section class="schritte-teil"><h2>Zubereitung</h2>
-          ${r.schritte.length ? html`<ol class="schritte">${r.schritte.map((s, i) => html`<li key=${i}>${s.text}</li>`)}</ol>`
+          ${r.schritte.length ? html`<ol class="schritte">${r.schritte.map((s, i) => html`<li key=${i}>${schrittText(s.text, portionen)}</li>`)}</ol>`
             : html`<p class="still-text">Noch keine Schritte. <a href=${`#/rezept/${id}/bearbeiten`}>Schritte ergänzen</a></p>`}
           ${r.quell_link && html`<p><a href=${r.quell_link} target="_blank" rel="noopener noreferrer">Original auf ${host(r.quell_link)}</a></p>`}
         </section>
@@ -77,6 +78,7 @@ export function Rezept({ id }) {
           onClick=${() => bewerte({ sterne: meine?.sterne === n ? null : n })}><${Symbol} name="stern" voll=${(meine?.sterne ?? 0) >= n} /></button>`)}</div>
         ${andere.map((b) => html`<p class="still-text" key=${b.nutzer_id}>${b.name ?? 'Andere Person'}: ${b.sterne} von 5 Sternen</p>`)}
       </section>
+      ${(r.karte_vorn || r.karte_hinten) && html`<details class="original"><summary>Originalkarte ansehen</summary><${Karte} rezept=${r} zuerst="vorn" /></details>`}
       <${Notizen} rezept=${r} store=${store} />
     </div></main>`;
 }

@@ -2,10 +2,12 @@ import { html } from './vendor/htm.js';
 import { render, useEffect, useState } from './vendor/preact.js';
 import { neuerStore } from './data/store.js';
 import { NichtFreigeschaltet } from './data/remote.js';
+import { neuerImport } from './lib/karten.js';
 import { abonniere, aktiviere, beobachteUpdates, meldeWartend, wartenderWorker } from './lib/update.js';
 import { verwirfAlleEntwuerfe } from './lib/entwurf.js';
 import { Meldung, StoreKontext, Symbol, useStore } from './ui/basis.js';
 import { Formular } from './ui/Formular.js';
+import { Import, Pruefen } from './ui/Import.js';
 import { Liste, vergissListe } from './ui/Liste.js';
 import { Login } from './ui/Login.js';
 import { Mehr } from './ui/Mehr.js';
@@ -14,7 +16,7 @@ import { Rezept } from './ui/Rezept.js';
 const DEMO = new URLSearchParams(location.search).has('demo');
 const lies = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
 
-function App({ abmelden }) {
+function App({ abmelden, imp }) {
   const store = useStore();
   const [weg, setWeg] = useState(lies());
   const [neueVersion, setNeueVersion] = useState(wartenderWorker());
@@ -39,13 +41,13 @@ function App({ abmelden }) {
     ${DEMO && html`<p class="streifen">Vorschau mit erfundenen Rezepten. Nichts wird gespeichert.</p>`}
     ${!DEMO && store.fehler && html`<p class="streifen">Keine Verbindung. Du siehst den zuletzt geladenen Stand.</p>`}
     ${neueVersion && !form && html`<button type="button" class="streifen" onClick=${() => aktiviere(neueVersion)}>Neue Version da. Tippen zum Aktualisieren.</button>`}
-    ${form ? html`<${Formular} key=${id ?? 'neu'} id=${id} />` : seite === 'rezept' ? html`<${Rezept} key=${id} id=${id} />` : seite === 'mehr' ? html`<${Mehr} abmelden=${abmelden} />` : html`<${Liste} />`}
-    ${!form && html`<nav class="tabs" aria-label="Bereiche">${tab('#/', 'rezepte', 'Rezepte', !seite || seite === 'rezept')}${tab('#/neu', 'neu', 'Neu', false)}${tab('#/mehr', 'mehr', 'Mehr', seite === 'mehr')}</nav>`}
+    ${form ? html`<${Formular} key=${id ?? 'neu'} id=${id} />` : seite === 'rezept' ? html`<${Rezept} key=${id} id=${id} />` : seite === 'karten' ? html`<${Import} imp=${imp} />` : seite === 'pruefen' ? html`<${Pruefen} />` : seite === 'mehr' ? html`<${Mehr} abmelden=${abmelden} />` : html`<${Liste} />`}
+    ${!form && html`<nav class="tabs" aria-label="Bereiche">${tab('#/', 'rezepte', 'Rezepte', !seite || seite === 'rezept' || seite === 'pruefen')}${tab('#/neu', 'neu', 'Neu', seite === 'karten')}${tab('#/mehr', 'mehr', 'Mehr', seite === 'mehr')}</nav>`}
     <${Meldung} />`;
 }
 
 const wurzel = document.getElementById('app');
-const zeigeApp = (store, abmelden) => render(html`<${StoreKontext.Provider} value=${store}><${App} abmelden=${abmelden} /><//>`, wurzel);
+const zeigeApp = (store, abmelden) => render(html`<${StoreKontext.Provider} value=${store}><${App} abmelden=${abmelden} imp=${neuerImport(store)} /><//>`, wurzel);
 
 async function start() {
   if (DEMO) { const { demoApi } = await import('./data/demo.js'); zeigeApp(neuerStore(demoApi(), null)); return; }

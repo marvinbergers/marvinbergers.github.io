@@ -24,14 +24,18 @@ export function Liste() {
   const aktiv = filter.text || filter.favorit || filter.schnell || filter.schlagwort;
   const Knopf = ({ an, klick, children }) => html`<button type="button" class="filter" aria-pressed=${an ? 'true' : 'false'} onClick=${klick}>${children}</button>`;
 
+  const offen = store.zuPruefen().length;
+  const Offen = offen > 0 && html`<a class="offen" href="#/pruefen">${offen === 1 ? '1 Karte wartet' : `${offen} Karten warten`} aufs Prüfen</a>`;
+
   if (!alle.length) return html`<main class="seite leer">
     <div class="foto tuch tuch-0 leer-tuch"></div>
-    <h1>Was kocht ihr gern?</h1>
+    <h1>Was kocht ihr gern?</h1>${Offen}
     <p>Legt euer erstes Rezept an. Zutaten und Schritte könnt ihr auch als Text einfügen.</p>
-    <a class="knopf" href="#/neu">Rezept anlegen</a></main>`;
+    <a class="knopf" href="#/karten">HelloFresh-Karten einlesen</a>
+    <a class="knopf still" href="#/neu">Rezept anlegen</a></main>`;
 
   return html`<main class="seite">
-    <h1>Rezepte</h1>
+    <h1>Rezepte</h1>${Offen}
     <label class="suche"><${Symbol} name="suche" /><input type="search" placeholder="Gericht oder Zutat" aria-label="Gericht oder Zutat suchen"
       value=${filter.text} onInput=${(e) => setFilter({ text: e.target.value })} /></label>
     <div class="filterzeile">

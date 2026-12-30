@@ -74,3 +74,10 @@ Unit-Tests für Portionsrechnung, Zusammenzählen und Antwortprüfung; Datenbank
 - **Zutaten und Schritte als JSON am Rezept** statt eigener Tabellen: ein Rezept wird immer ganz gespeichert.
 - **Kein Eintrag in `aenderungen`:** Den Verlauf können alle Bautagebuch-Nutzer lesen.
 - **Gleichzeitiges Bearbeiten:** Wer auf veraltetem Stand speichert, bekommt einen Hinweis, nichts wird überschrieben.
+
+## Nachtrag Stufe 2: Karten und HelloFresh-Website
+Viele Karten stehen auch auf hellofresh.de, oft in anderer Fassung (andere Zutaten, anderes Foto). Deshalb:
+- **Text und Mengen kommen von der Karte.** Die passende Seite dient als Gegenprobe; Abweichungen stehen beim Prüfen als Hinweis.
+- **Foto von der Website nur, wenn es dasselbe Bild ist** wie auf der Karte (Bildvergleich im Gerät), sonst ein Ausschnitt der Karte. Gleiche Zutaten reichen nicht: Eine Seite mit passenden Mengen zeigte Brokkoli statt Spargel.
+- Gesucht wird über die öffentliche Sitemap. Ist die Website nicht erreichbar, läuft der Import ohne sie weiter.
+- Mengen für 2, 3 und 4 Personen stehen im Formular als `270 | 360 | 500 g`; im Kochtext wird aus `300 ml [450 ml | 600 ml]` der Wert der gewählten Portionen.

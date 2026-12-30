@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from '../vendor/preact.js';
 import { verkleinere } from '../lib/bild.js';
 import { holeEntwurf, merkeEntwurf, verwirfEntwurf } from '../lib/entwurf.js';
 import { schlagworte, schlagworteAusText } from '../lib/suche.js';
-import { alsText, ausText, schritteAusText } from '../lib/zutaten.js';
+import { alsText, ausText, mitDrei, schritteAusText } from '../lib/zutaten.js';
 import { Konflikt } from '../data/remote.js';
+import { namensform } from '../lib/karten.js';
+import { Karte } from './Karte.js';
 import { Foto, Symbol, melde, useStore } from './basis.js';
 
 const ausRezept = (r) => ({ titel: r?.titel ?? '', untertitel: r?.untertitel ?? '', portionen: `${r?.portionen ?? 2}`, dauer: `${r?.dauer_min ?? ''}`,
@@ -46,7 +48,9 @@ export function Formular({ id }) {
   useEffect(() => { if (fehler) fehlerEl.current?.scrollIntoView({ block: 'center' }); }, [fehler]);
   if (start.fehlt) return html`<main class="seite nichts"><p>Dieses Rezept gibt es nicht mehr.</p><a class="knopf still" href="#/">Zu den Rezepten</a></main>`;
 
-  const ziel = id ? `#/rezept/${id}` : '#/';
+  const pruefen = start.r?.status === 'pruefen';
+  const doppelt = pruefen && store.aktive().find((x) => namensform(x.titel) === namensform(f.titel));
+  const ziel = pruefen ? '#/pruefen' : id ? `#/rezept/${id}` : '#/';
   const setze = (name) => (e) => { const neu = { ...f, [name]: e.target.value }; setF(neu); merkeEntwurf(id, { f: neu, r: start.r }); };
   const abbrechen = () => { verwirfEntwurf(id); location.replace(ziel); };
   const waehle = async (e) => {
@@ -62,10 +66,11 @@ export function Formular({ id }) {
     if (p.fehler) { setFehler(''); setTimeout(() => setFehler(p.fehler)); return; }
     setLaeuft(true); setFehler('');
     try {
-      const r = await store.speichern(id, p.felder, start.r?.geaendert_am, foto);
+      const r = await store.speichern(id, pruefen ? { ...p.felder, status: 'fertig', hinweise: [] } : p.felder, start.r?.geaendert_am, foto);
       verwirfEntwurf(id);
-      melde('Gespeichert');
-      location.replace(`#/rezept/${r.id}`);
+      melde(pruefen ? `${r.titel} ist in der Sammlung` : 'Gespeichert');
+      const naechste = pruefen && store.zuPruefen()[0];
+      location.replace(naechste ? `#/rezept/${naechste.id}/bearbeiten` : pruefen ? '#/' : `#/rezept/${r.id}`);
     } catch (x) {
       setLaeuft(false);
       if (x instanceof Konflikt) store.laden();
@@ -78,7 +83,7 @@ export function Formular({ id }) {
     try {
       await store.papierkorb(id, true);
       verwirfEntwurf(id);
-      location.replace('#/');
+      location.replace(pruefen ? '#/pruefen' : '#/');
       melde('Rezept gelöscht', { text: 'Rückgängig', tun: () => store.papierkorb(id, false).catch(() => melde('Wiederherstellen hat nicht geklappt. Unter „Mehr“ kannst du es erneut versuchen.')) });
     } catch { setLaeuft(false); setFehler('Löschen hat nicht geklappt. Prüfe die Internetverbindung und versuche es noch einmal.'); }
   };
@@ -86,9 +91,13 @@ export function Formular({ id }) {
   const bild = foto || start.r?.bild;
 
   return html`<main class="seite formular"><form onSubmit=${speichern} noValidate>
-    <div class="form-kopf"><button type="button" class="text-knopf" onClick=${abbrechen}>Abbrechen</button>
-      <button type="submit" class="knopf" disabled=${laeuft}>${laeuft ? 'Speichert …' : 'Speichern'}</button></div>
-    <h1>${id ? 'Rezept bearbeiten' : 'Neues Rezept'}</h1>
+    <div class="form-kopf"><button type="button" class="text-knopf" onClick=${abbrechen}>${pruefen ? 'Zurück' : 'Abbrechen'}</button>
+      <button type="submit" class="knopf" disabled=${laeuft}>${laeuft ? 'Speichert …' : pruefen ? 'Passt so' : 'Speichern'}</button></div>
+    <h1>${pruefen ? 'Karte prüfen' : id ? 'Rezept bearbeiten' : 'Neues Rezept'}</h1>
+    ${!id && html`<a class="karten-weg" href="#/karten">HelloFresh-Karten einlesen</a>`}
+    ${doppelt && html`<p class="fehler">„${doppelt.titel}“ gibt es schon. <a href=${`#/rezept/${doppelt.id}`}>Ansehen</a></p>`}
+    ${pruefen && start.r.hinweise?.length > 0 && html`<div class="pruefhinweise"><h2>Bitte ansehen</h2><ul>${start.r.hinweise.map((h, i) => html`<li key=${i}>${h}</li>`)}</ul></div>`}
+    ${pruefen && html`<${Karte} rezept=${start.r} />`}
     ${hinweis && html`<p class="hinweis">Dein angefangener Text ist wieder da. <button type="button" class="text-knopf"
       onClick=${() => { verwirfEntwurf(id); setHinweis(false); setF(ausRezept(start.r)); }}>Verwerfen</button></p>`}
     ${fehler && html`<p class="fehler" role="alert" ref=${fehlerEl}>${fehler}</p>`}
@@ -103,7 +112,7 @@ export function Formular({ id }) {
       <label>Minuten<input type="number" inputmode="numeric" min="1" value=${f.dauer} onInput=${setze('dauer')} /></label>
       <label>Aufwand<select value=${f.schwierigkeit} onChange=${setze('schwierigkeit')}><option value="">offen</option><option value="1">einfach</option><option value="2">mittel</option><option value="3">hoch</option></select></label>
     </div>
-    <label>Zutaten <small>Eine je Zeile, für ${f.portionen || '…'} ${f.portionen === '1' ? 'Portion' : 'Portionen'}</small>
+    <label>Zutaten <small>${start.r && mitDrei(start.r.zutaten, Number(f.portionen)) ? 'Drei Werte gelten für 2, 3 und 4 Portionen' : `Eine je Zeile, für ${f.portionen || '…'} ${f.portionen === '1' ? 'Portion' : 'Portionen'}`}</small>
       <textarea rows="7" placeholder=${'250 g Spaghetti\n2 Zwiebeln\n½ Bund Basilikum'} value=${f.zutaten} onInput=${setze('zutaten')}></textarea></label>
     <label>Aus dem Vorrat <small>Was ihr meist zu Hause habt</small>
       <textarea rows="3" placeholder=${'2 EL Olivenöl\nSalz'} value=${f.vorrat} onInput=${setze('vorrat')}></textarea></label>

@@ -38,11 +38,15 @@ export function neuerStore(api, ablage = globalThis.localStorage) {
     },
     meine,
     rezept: (id) => daten.rezepte.find((r) => r.id === id && !r.geloescht_am),
-    aktive: () => daten.rezepte.filter((r) => !r.geloescht_am),
+    aktive: () => daten.rezepte.filter((r) => !r.geloescht_am && r.status !== 'pruefen'),
+    /** Importierte Karten, die noch niemand durchgesehen hat; älteste zuerst. */
+    zuPruefen: () => daten.rezepte.filter((r) => !r.geloescht_am && r.status === 'pruefen').sort((a, b) => `${a.erstellt_am}`.localeCompare(`${b.erstellt_am}`)),
+    karteLesen: (blobs) => api.karteLesen(blobs),
+    webFoto: (url, breite) => api.webFoto(url, breite),
     geloeschte: () => daten.rezepte.filter((r) => r.geloescht_am),
-    async speichern(id, felder, stand, foto) {
+    async speichern(id, felder, stand, foto, karten) {
       const altesBild = daten.rezepte.find((r) => r.id === id)?.bild;
-      const r = await api.speichern(id, felder, stand, foto);
+      const r = await api.speichern(id, felder, stand, foto, karten);
       if (altesBild && altesBild !== r.bild) api.bildWeg(altesBild);
       ersetze(r);
       return r;

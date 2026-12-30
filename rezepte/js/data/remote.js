@@ -1,8 +1,9 @@
 // Zugriff auf Supabase: Tabellen und der private Fotospeicher „rezepte“.
-import { kachel } from '../lib/bild.js';
+import { base64, kachel } from '../lib/bild.js';
 
 const BILDER = 'rezepte-bilder'; // Cache im Gerät, damit Fotos auch ohne Netz da sind
 export class Konflikt extends Error {}
+export class KarteUnlesbar extends Error {}
 export class NichtFreigeschaltet extends Error {}
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 
@@ -17,20 +18,40 @@ export function remoteApi(sb, nutzerId) {
       if (ok(darf) !== true) throw new NichtFreigeschaltet();
       return { ich: nutzerId, nutzer: ok(nutzer).map((n) => n.name), rezepte: ok(rezepte), bewertungen: ok(bewertungen), notizen: ok(notizen) };
     },
-    /** felder: nur Inhalte. stand: geaendert_am beim Öffnen; hat inzwischen jemand gespeichert, gibt es einen Konflikt. */
-    async speichern(id, felder, stand, foto) {
-      let bild;
-      if (foto) {
-        bild = `${crypto.randomUUID()}.jpg`;
-        for (const [pfad, blob] of [[bild, foto.gross], [kachel(bild), foto.klein]]) ok(await fotos().upload(pfad, blob, { contentType: 'image/jpeg' }));
-      }
-      const satz = bild ? { ...felder, bild } : felder;
+    /**
+     * felder: nur Inhalte. stand: geaendert_am beim Öffnen; hat inzwischen jemand gespeichert, gibt es einen Konflikt.
+     * foto: { gross, klein }. karten: { karte_vorn, karte_hinten } als Blobs, nur beim Import.
+     */
+    async speichern(id, felder, stand, foto, karten = {}) {
+      const satz = { ...felder }; const neue = [];
+      const hoch = async (blob, klein) => {
+        const pfad = `${crypto.randomUUID()}.jpg`;
+        neue.push(pfad);
+        ok(await fotos().upload(pfad, blob, { contentType: 'image/jpeg' }));
+        if (klein) ok(await fotos().upload(kachel(pfad), klein, { contentType: 'image/jpeg' }));
+        return pfad;
+      };
       try {
+        if (foto) satz.bild = await hoch(foto.gross, foto.klein);
+        for (const [feld, blob] of Object.entries(karten)) if (blob) satz[feld] = await hoch(blob);
         if (!id) return ok(await sb.from('rezepte').insert(satz).select().single());
         const [neu] = ok(await sb.from('rezepte').update(satz).eq('id', id).eq('geaendert_am', stand).select());
         if (!neu) throw new Konflikt();
         return neu;
-      } catch (e) { if (bild) weg(bild); throw e; }
+      } catch (e) { neue.forEach(weg); throw e; }
+    },
+    /** Kartenfotos (ein oder zwei Blobs) lesen lassen. */
+    async karteLesen(blobs) {
+      const { data, error } = await sb.functions.invoke('karte-lesen', { body: { bilder: await Promise.all(blobs.map(base64)) } });
+      if (error?.context?.status === 422) throw new KarteUnlesbar();
+      if (error) throw error;
+      return data;
+    },
+    /** Foto von der HelloFresh-Website in der gewünschten Breite. */
+    async webFoto(url, breite) {
+      const r = await fetch(url.replace('w_1600', `w_${breite}`));
+      if (!r.ok) throw new Error(`Foto ${r.status}`);
+      return r.blob();
     },
     bildWeg: weg,
     async papierkorb(id, hinein) {

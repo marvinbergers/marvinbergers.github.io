@@ -81,9 +81,42 @@ describe('Rezepte', () => {
     await browser.close();
   });
 
+  it('Karten einlesen, prüfen, in die Sammlung übernehmen', async () => {
+    const { browser, page, fehler } = await demo();
+    await page.getByRole('link', { name: 'Neu', exact: true }).click();
+    await page.getByText('HelloFresh-Karten einlesen').click();
+    const jpg = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const g = c.getContext('2d'); g.fillStyle = '#7a9'; g.fillRect(0, 0, 1200, 900); return c.toDataURL('image/jpeg').split(',')[1]; });
+    const datei = (name, extra = '') => ({ name, mimeType: 'image/jpeg', buffer: Buffer.concat([Buffer.from(jpg, 'base64'), Buffer.from(extra)]) });
+    await page.locator('input[type=file]').setInputFiles([datei('Kürbispasta-2.jpeg', 'b'), datei('Kürbispasta-1.jpeg', 'a'), datei('IMG_1.jpeg', 'cc')]);
+    await page.getByText('wartet, nur ein Foto').waitFor();
+    await foto(page, 'karten-gewaehlt');
+    await page.getByLabel('Karte ohne Namen entfernen').click();
+    await page.getByText('1 Karte lesen').click();
+    await page.getByText('1 Karte prüfen').click();
+    await page.getByText('1 Stelle ansehen').waitFor();
+    await foto(page, 'pruefen-liste');
+    await page.getByText('Kürbispasta mit Haselnüssen').click();
+    await page.getByRole('heading', { name: 'Karte prüfen' }).waitFor();
+    await page.locator('.karte-bild img').waitFor();
+    expect(await page.getByLabel('Zutaten').inputValue()).toContain('270 | 400 | 500 g Penne');
+    await foto(page, 'pruefen');
+    await page.getByLabel('Rückseite vergrößern').click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await foto(page, 'pruefen-nah');
+    await page.getByText('Passt so').click();
+    await page.locator('.kacheln').getByText('Kürbispasta mit Haselnüssen').click();
+    await page.getByText('Mit 200 ml Wasser').waitFor();
+    await page.getByLabel('Mehr Portionen').click();
+    await page.getByText('Mit 300 ml Wasser').waitFor();
+    await page.getByText('Originalkarte ansehen').click();
+    await page.locator('.karte-bild img').waitFor();
+    expect(fehler).toEqual([]);
+    await browser.close();
+  });
+
   it('320 px: nichts läuft über; Tablet und dunkel', async () => {
     const { browser, page } = await demo({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
-    for (const h of ['/', '/rezept/demo-4', '/rezept/demo-4/bearbeiten', '/neu', '/mehr']) {
+    for (const h of ['/', '/rezept/demo-4', '/rezept/demo-4/bearbeiten', '/neu', '/karten', '/pruefen', '/mehr']) {
       await page.evaluate((x) => { location.hash = `#${x}`; }, h);
       await page.waitForTimeout(150);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), h).toBeLessThanOrEqual(320);

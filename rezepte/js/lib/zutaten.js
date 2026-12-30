@@ -14,6 +14,8 @@ const WIEGEN = new Set(['g', 'kg', 'mg', 'ml', 'cl', 'dl', 'l', 'cm']);
 const B = '[¼½¾⅓⅔⅛]';
 const ZAHL = `(?:\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d+(?:[.,]\\d+)*\\s?${B}|${B}|\\d+(?:[.,]\\d+)*)`;
 const ZEILE = new RegExp(`^(${ZAHL})(?:\\s*[-–]\\s*(${ZAHL}))?(?![\\d/]|[.,]\\d|\\s?%)\\s*(.*)$`);
+// Karten nennen Mengen für 2, 3 und 4 Personen: „270 | 360 | 500 g Spaghetti“.
+const DREI = new RegExp(`^(${ZAHL})\\s*\\|\\s*(${ZAHL})\\s*\\|\\s*(${ZAHL})\\s+(.+)$`);
 
 function zahl(t) {
   let summe = 0;
@@ -26,17 +28,26 @@ function zahl(t) {
   return Number.isFinite(summe) ? summe : null;
 }
 
+function trenneEinheit(t) {
+  const [erstes, ...rest] = t.split(' ');
+  const einheit = rest.length ? EINHEITEN[erstes.toLowerCase()] : undefined;
+  return { name: einheit ? rest.join(' ') : t, einheit: einheit ?? '' };
+}
+
 /** „250 g Spaghetti“ → { name, einheit, menge }. Ohne erkennbare Menge bleibt alles im Namen. */
 export function leseZeile(zeile) {
   const t = zeile.replace(/^\s*[-•*]\s+/, '').replace(/\s+/g, ' ').trim();
   if (!t) return null;
+  const drei = t.match(DREI);
+  if (drei) {
+    const w = drei.slice(1, 4).map(zahl); const { name, einheit } = trenneEinheit(drei[4]);
+    if (!w.includes(null)) return { name, einheit, menge: w[0], mengen: { 2: w[0], 3: w[1], 4: w[2] } };
+  }
   const m = t.match(ZEILE);
   const von = m && zahl(m[1]);
   const bis = m?.[2] ? zahl(m[2]) : null;
   if (!m || von == null || !m[3] || (m[2] && bis == null)) return { name: t, einheit: '', menge: null };
-  const [erstes, ...rest] = m[3].split(' ');
-  const einheit = rest.length ? EINHEITEN[erstes.toLowerCase()] : undefined;
-  return { name: einheit ? rest.join(' ') : m[3], einheit: einheit ?? '', menge: bis != null ? [von, bis] : von };
+  return { ...trenneEinheit(m[3]), menge: bis != null ? [von, bis] : von };
 }
 
 /** Menge für eine Portionszahl: gedruckter Wert zuerst, sonst vom nächstliegenden gedruckten umgerechnet. */
@@ -69,18 +80,36 @@ export function zeigeMenge(zutat, portionen) {
 }
 
 export const zeile = (z, portionen) => `${zeigeMenge(z, portionen)} ${z.name}`.trim();
-export const alsText = (zutaten, portionen, vorrat) => zutaten.filter((z) => !!z.vorrat === vorrat).map((z) => zeile(z, portionen)).join('\n');
+const hatDrei = (z) => [2, 3, 4].every((p) => typeof z.mengen?.[p] === 'number');
+/** Zeile fürs Formular; bei Karten mit den gedruckten Werten für 2, 3 und 4 Personen. */
+const formZeile = (z, portionen) => (portionen === 2 && hatDrei(z)
+  ? `${[2, 3, 4].map((p) => zeigeZahl(z.mengen[p], z.einheit ?? '')).join(' | ')} ${z.einheit ? `${z.einheit} ` : ''}${z.name}` : zeile(z, portionen));
+export const mitDrei = (zutaten, portionen) => portionen === 2 && zutaten.some(hatDrei);
+export const alsText = (zutaten, portionen, vorrat) => zutaten.filter((z) => !!z.vorrat === vorrat).map((z) => formZeile(z, portionen)).join('\n');
 
 /** Text aus dem Formular → Zutaten. Unveränderte Zeilen behalten genaue Werte und alle gedruckten Portionszahlen (alt). */
 export function ausText(text, portionen, vorrat, alt = [], altPortionen = portionen) {
-  const rest = altPortionen === portionen ? alt.map((z) => [zeile(z, portionen), z]) : [];
+  const rest = altPortionen === portionen ? alt.map((z) => [formZeile(z, portionen), z]) : [];
   return text.split('\n').flatMap((t) => {
     const i = rest.findIndex(([s]) => s === t.trim());
     if (i >= 0) return [{ ...rest.splice(i, 1)[0][1], vorrat }];
     const z = leseZeile(t);
-    return z ? [{ name: z.name, einheit: z.einheit, vorrat, mengen: z.menge == null ? {} : { [portionen]: z.menge } }] : [];
+    return z ? [{ name: z.name, einheit: z.einheit, vorrat, mengen: z.mengen ?? (z.menge == null ? {} : { [portionen]: z.menge }) }] : [];
   });
 }
 
 /** Ein Schritt je Zeile; eigene Nummerierung („1.“, „2)“) wird entfernt. */
 export const schritteAusText = (text) => text.split('\n').map((t) => t.trim().replace(/^\d{1,2}[.)]\s+/, '')).filter(Boolean).map((t) => ({ text: t }));
+
+/** Kartentext „300 ml [450 ml | 600 ml]“ gilt für 2 [3 | 4] Personen: nur den Wert der gewählten Portionszahl zeigen. */
+export function schrittText(text, portionen) {
+  const i = { 2: 0, 3: 1, 4: 2 }[portionen];
+  if (i == null) return text;
+  return text.replace(/([^[\]]*?)\s*\[([^[\]|]+)\|([^[\]|]+)\]/g, (ganz, davor, drei, vier) => {
+    const n = drei.trim().split(/\s+/).length;
+    const worte = davor.split(' ');
+    if (worte.length < n) return ganz;
+    const zwei = worte.splice(-n).join(' ');
+    return [...worte, [zwei, drei.trim(), vier.trim()][i]].join(' ');
+  });
+}
