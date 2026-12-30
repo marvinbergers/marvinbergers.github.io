@@ -29,5 +29,8 @@ Die Code-Mail ist für beide Apps dieselbe. Steht darin „Bautagebuch“, den T
    Sie nutzt die vorhandenen Secrets von `beleg-lesen`. An Claude gehen nur die Kartenfotos.
    Als eine Datei: `npx esbuild supabase/functions/karte-lesen/index.ts --bundle --format=esm --external:npm:* --external:https://*`
 
+Ohne die Function (z. B. einmaliger Import aus dem Chat): `tools/karten-vorbereiten.mjs` macht aus gelesenen Karten
+Fotos und eine SQL-Datei. Erst die Fotos in den Bucket `rezepte` laden, dann die SQL ausführen. Beides nie einchecken.
+
 ## Entwicklung
 Nach Änderungen an `rezepte/`: `node tools/sw-liste.mjs && node tools/sw-version.mjs`, sonst kommt das Update nicht auf die Handys.
