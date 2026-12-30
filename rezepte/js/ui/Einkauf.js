@@ -1,7 +1,8 @@
 import { html } from '../vendor/htm.js';
 import { useEffect, useState } from '../vendor/preact.js';
 import { bringLink, einkauf, einkaufPortionen, einkaufTitel, leseWahl } from '../lib/bring.js';
-import { Regler, Symbol, useStore } from './basis.js';
+import { Regler, useStore } from './basis.js';
+import { Kopf } from './Rahmen.js';
 
 /** Zutaten ansehen, abwählen und an Bring geben. */
 export function Einkauf({ auswahl, ausWoche }) {
@@ -31,12 +32,12 @@ export function Einkauf({ auswahl, ausWoche }) {
   const Posten = ({ p }) => html`<li><label><input type="checkbox" checked=${an(p)} onChange=${(e) => setAnders({ ...anders, [p.id]: e.target.checked })} />
     <span>${p.text}${liste.length > 1 && html`<small>${p.aus.join(', ')}</small>`}</span></label></li>`;
   const vorrat = posten.filter((p) => p.vorrat);
-  return html`<main class="seite einkauf">
-    <a class="zurueck" href=${ausWoche ? '#/woche' : liste.length === 1 ? `#/rezept/${liste[0].rezept.id}` : '#/'}><${Symbol} name="zurueck" />Zurück</a>
+  return html`<main class="seite tief einkauf">
+    <${Kopf} titel="Einkaufen" zurueck=${ausWoche ? '#/woche' : liste.length === 1 ? `#/rezept/${liste[0].rezept.id}` : '#/'} />
     <h1>Einkaufen</h1>
     <ul class="einkauf-rezepte">${liste.map(({ rezept, portionen, nr }) => html`<li key=${nr}><h2>${rezept.titel}</h2>
       <${Regler} portionen=${portionen} setze=${(n) => setWahl(wahl.map((w, i) => (i === nr ? { ...w, portionen: n } : w)))} /></li>`)}</ul>
-    <ul class="haken">${posten.filter((p) => !p.vorrat).map((p) => html`<${Posten} key=${p.id} p=${p} />`)}</ul>
+    <h2>Zutaten</h2><ul class="haken">${posten.filter((p) => !p.vorrat).map((p) => html`<${Posten} key=${p.id} p=${p} />`)}</ul>
     ${vorrat.length > 0 && html`<h2>Aus dem Vorrat</h2><p class="still-text">Hake an, was fehlt.</p><ul class="haken">${vorrat.map((p) => html`<${Posten} key=${p.id} p=${p} />`)}</ul>`}
     <div class="aktion">${!texte.length ? html`<span class="knopf still">Nichts ausgewählt</span>`
       : fertig.link ? html`<a class="knopf" href=${fertig.link}>${texte.length === 1 ? '1 Zutat' : `${texte.length} Zutaten`} in Bring</a>`

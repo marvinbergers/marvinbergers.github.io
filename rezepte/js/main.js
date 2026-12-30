@@ -1,14 +1,15 @@
 import { html } from './vendor/htm.js';
-import { render, useEffect, useState } from './vendor/preact.js';
+import { render, useEffect, useLayoutEffect, useRef, useState } from './vendor/preact.js';
 import { neuerStore } from './data/store.js';
 import { NichtFreigeschaltet } from './data/remote.js';
 import { neuerImport } from './lib/karten.js';
 import { abonniere, aktiviere, beobachteUpdates, meldeWartend, wartenderWorker } from './lib/update.js';
 import { leseWahl } from './lib/bring.js';
 import { timer } from './lib/timer.js';
+import { wegArt } from './lib/weg.js';
 import { istTag } from './lib/woche.js';
 import { verwirfAlleEntwuerfe } from './lib/entwurf.js';
-import { Meldung, StoreKontext, Symbol, useStore } from './ui/basis.js';
+import { Meldung, StoreKontext, useStore } from './ui/basis.js';
 import { Einkauf } from './ui/Einkauf.js';
 import { Formular } from './ui/Formular.js';
 import { Import, Pruefen } from './ui/Import.js';
@@ -18,6 +19,7 @@ import { Liste, vergissListe } from './ui/Liste.js';
 import { Login } from './ui/Login.js';
 import { Mehr } from './ui/Mehr.js';
 import { Rezept } from './ui/Rezept.js';
+import { Leiste } from './ui/Rahmen.js';
 import { Timer } from './ui/Timer.js';
 import { Aussuchen, Woche, vergissWoche } from './ui/Woche.js';
 
@@ -27,14 +29,19 @@ const lies = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean)
 function App({ abmelden, imp }) {
   const store = useStore();
   const [weg, setWeg] = useState(lies());
+  const hoehen = useRef({}); // wie weit jede Seite gerollt war, fürs Zurückkommen
+  const hier = useRef(location.hash);
   const [neueVersion, setNeueVersion] = useState(wartenderWorker());
   useEffect(() => {
-    const f = () => { const w = lies(); if (w.length) window.scrollTo(0, 0); setWeg(w); };
+    const f = () => { hier.current = location.hash; wurzel.dataset.weg = wegArt(); setWeg(lies()); };
+    const rolle = () => { hoehen.current[hier.current] = window.scrollY; };
+    window.addEventListener('scroll', rolle, { passive: true });
     const frisch = () => { if (document.visibilityState === 'visible') store.laden(); };
     window.addEventListener('hashchange', f); document.addEventListener('visibilitychange', frisch); window.addEventListener('online', frisch);
     store.laden();
-    return () => { window.removeEventListener('hashchange', f); document.removeEventListener('visibilitychange', frisch); window.removeEventListener('online', frisch); };
+    return () => { window.removeEventListener('scroll', rolle); window.removeEventListener('hashchange', f); document.removeEventListener('visibilitychange', frisch); window.removeEventListener('online', frisch); };
   }, []);
+  useLayoutEffect(() => { if (weg.length) window.scrollTo(0, wegArt() === 'zurueck' ? hoehen.current[hier.current] ?? 0 : 0); }, [weg]);
   useEffect(() => abonniere(setNeueVersion), []);
 
   if (store.fehler instanceof NichtFreigeschaltet) return html`<main class="seite nichts"><h1>Noch nicht freigeschaltet</h1>
@@ -46,14 +53,14 @@ function App({ abmelden, imp }) {
   const form = seite === 'neu' || unter === 'bearbeiten';
   const zahl = Number(unter); const portionen = Number.isInteger(zahl) && zahl >= 1 && zahl <= 20 ? zahl : null;
   if (seite === 'kochen') { const [w] = leseWahl(id); return html`<${Kochen} key=${w?.id} id=${w?.id} portionen=${w?.portionen} schritt=${unter} /><${Meldung} />`; }
-  const tab = (ziel, name, text, an) => html`<a href=${ziel} aria-current=${an ? 'page' : undefined}><${Symbol} name=${name} /><span>${text}</span></a>`;
+  const tief = form || ['rezept', 'einkauf', 'karten', 'link', 'pruefen'].includes(seite) || (seite === 'woche' && istTag(id));
   return html`
     ${DEMO && html`<p class="streifen">Vorschau mit erfundenen Rezepten. Nichts wird gespeichert.</p>`}
     ${!DEMO && store.fehler && html`<p class="streifen">Keine Verbindung. Du siehst den zuletzt geladenen Stand.</p>`}
     ${neueVersion && !form && html`<button type="button" class="streifen" onClick=${() => aktiviere(neueVersion)}>Neue Version da. Tippen zum Aktualisieren.</button>`}
     <${Timer} />
     ${form ? html`<${Formular} key=${id ?? 'neu'} id=${id} />` : seite === 'rezept' ? html`<${Rezept} key=${`${id}/${unter}`} id=${id} start=${portionen} />` : seite === 'woche' ? (istTag(id) ? html`<${Aussuchen} key=${id} tag=${id} />` : html`<${Woche} />`) : seite === 'einkauf' ? html`<${Einkauf} key=${id} auswahl=${id} ausWoche=${unter === 'woche'} />` : seite === 'karten' ? html`<${Import} imp=${imp} />` : seite === 'link' ? html`<${Link} />` : seite === 'pruefen' ? html`<${Pruefen} />` : seite === 'mehr' ? html`<${Mehr} abmelden=${abmelden} />` : html`<${Liste} />`}
-    ${!form && html`<nav class="tabs" aria-label="Bereiche">${tab('#/', 'rezepte', 'Rezepte', !seite || ['rezept', 'pruefen'].includes(seite) || (seite === 'einkauf' && unter !== 'woche'))}${tab('#/woche', 'woche', 'Woche', seite === 'woche' || unter === 'woche')}${tab('#/neu', 'neu', 'Neu', seite === 'karten' || seite === 'link')}${tab('#/mehr', 'mehr', 'Mehr', seite === 'mehr')}</nav>`}
+    <div class=${`leisten-platz ${tief ? 'tief' : ''} ${form ? 'form' : ''}`}><${Leiste} an=${seite === 'mehr' || seite === 'karten' ? 3 : seite === 'woche' || unter === 'woche' ? 1 : 0} /></div>
     <${Meldung} />`;
 }
 

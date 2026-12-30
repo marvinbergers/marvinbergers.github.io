@@ -4,6 +4,7 @@ import { kachel } from '../lib/bild.js';
 import { wahlAdresse } from '../lib/bring.js';
 import { dauerText, filtere, schlagworte } from '../lib/suche.js';
 import { Foto, Symbol, useStore } from './basis.js';
+import { Zeile } from './Rahmen.js';
 
 // Bleibt beim Wechsel in ein Rezept und zurück erhalten.
 let gemerkt = { filter: { text: '' }, y: 0, wahl: null };
@@ -35,14 +36,14 @@ export function Liste() {
     <div class="foto tuch tuch-0 leer-tuch"></div>
     <h1>Was kocht ihr gern?</h1>${Offen}
     <p>Legt euer erstes Rezept an. Zutaten und Schritte könnt ihr auch als Text einfügen.</p>
-    <a class="knopf" href="#/karten">HelloFresh-Karten einlesen</a>
-    <a class="knopf still" href="#/neu">Rezept anlegen</a></main>`;
+    <ul class="gruppe"><${Zeile} sym="kamera" titel="HelloFresh-Karten einlesen" href="#/karten" /><${Zeile} sym="link" titel="Von einer Webseite holen" href="#/link" />
+      <${Zeile} sym="stift" titel="Selbst eintragen" href="#/neu" /></ul></main>`;
 
-  return html`<main class="seite">
-    <div class="kopfzeile"><h1>Rezepte</h1><button type="button" class="text-knopf" onClick=${() => setWahl(wahl ? null : [])}>${wahl ? 'Fertig' : 'Einkaufen'}</button></div>
+  return html`<main class="seite oben">
+    <div class="kopfzeile"><h1>Rezepte</h1><button type="button" class=${`knopf ${wahl ? '' : 'still'}`} onClick=${() => setWahl(wahl ? null : [])}>${wahl ? 'Fertig' : 'Einkaufen'}</button></div>
     ${wahl ? html`<p class="still-text">Tippe an, was ihr kochen wollt.</p>` : Offen}
-    <label class="suche"><${Symbol} name="suche" /><input type="search" placeholder="Gericht oder Zutat" aria-label="Gericht oder Zutat suchen"
-      value=${filter.text} onInput=${(e) => setFilter({ text: e.target.value })} /></label>
+    <div class="such-platz"><label class="suche"><${Symbol} name="suche" /><input type="search" placeholder="Gericht oder Zutat" aria-label="Gericht oder Zutat suchen"
+      value=${filter.text} onInput=${(e) => setFilter({ text: e.target.value })} /></label></div>
     <div class="filterzeile">
       <${Knopf} an=${filter.favorit} klick=${() => setFilter({ favorit: !filter.favorit })}>Favoriten<//>
       <${Knopf} an=${filter.schnell} klick=${() => setFilter({ schnell: !filter.schnell })}>Bis 30 Min.<//>

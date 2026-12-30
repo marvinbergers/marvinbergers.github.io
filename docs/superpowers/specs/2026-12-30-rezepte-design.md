@@ -97,3 +97,12 @@ Viele Karten stehen auch auf hellofresh.de, oft in anderer Fassung (andere Zutat
 - Sperrt eine Seite den Abruf (Instagram, Bezahlschranken), wird der Rezepttext eingefügt; ihn liest immer Claude.
 - Ergebnis landet als „Zu prüfen“ im Formular, wie bei den Karten.
 - Der Abruf erlaubt nur öffentliche https-Adressen, prüft jede Weiterleitung und begrenzt Größe und Zeit.
+
+## Nachtrag: App-Gefühl
+Bauweise wie Notenarchiv und Vereinsverwaltung, Farben, Schrift und Geschirrtuch bleiben eigen.
+- Glas nur für Schwebendes (Leiste, runde Knöpfe im Kopf, Timer); Inhalte stehen auf weißen Karten über getöntem Grund.
+- Leiste am Handy schwebend unten, ab 700 px links. Auf Unterseiten verschwindet sie am Handy, dort zählt der Knopf unten.
+- Großer Titel im Inhalt, beim Rollen klein im Kopf (`Kopf`); in der Sammlung bleibt stattdessen die Suche stehen.
+- Auswahl in Fenstern von unten (`Blatt`). Gleiche Art Liste überall (`.gruppe`, `Zeile`).
+- Zurück geht im Verlauf zurück (`lib/weg.js`), deshalb nie `location.replace` direkt verwenden.
+- Bewegung nur als Antwort auf ein Tippen, aus bei „Bewegung reduzieren“; deckende Flächen bei „Transparenz reduzieren“.

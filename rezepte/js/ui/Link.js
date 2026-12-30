@@ -2,7 +2,9 @@ import { html } from '../vendor/htm.js';
 import { useState } from '../vendor/preact.js';
 import { ausBase64, verkleinere } from '../lib/bild.js';
 import { Hinweis } from '../data/remote.js';
-import { Symbol, useStore } from './basis.js';
+import { ersetze } from '../lib/weg.js';
+import { useStore } from './basis.js';
+import { Kopf } from './Rahmen.js';
 
 /** Erste Adresse im Text: Geteiltes kommt oft mit Begleittext. */
 export const findeAdresse = (t) => {
@@ -28,21 +30,21 @@ export function Link() {
       const { felder, bild, hinweise } = await store.linkLesen(quelle);
       const foto = bild ? await verkleinere(ausBase64(bild.daten, bild.typ)).catch(() => null) : null;
       const r = await store.speichern(null, { ...felder, hinweise, quelle: 'link', quell_link: url, status: 'pruefen' }, null, foto);
-      location.replace(`#/rezept/${r.id}/bearbeiten`);
+      ersetze(`#/rezept/${r.id}/bearbeiten`);
     } catch (x) {
       setLaeuft(false);
       setFehler(x instanceof Hinweis ? x.message : 'Hat nicht geklappt. Prüfe die Internetverbindung und versuche es noch einmal.');
     }
   };
-  return html`<main class="seite formular link">
-    <a class="zurueck" href="#/neu"><${Symbol} name="zurueck" />Zurück</a>
+  return html`<main class="seite tief formular link">
+    <${Kopf} titel="Rezept aus dem Internet" zurueck="#/" />
     <h1>Rezept aus dem Internet</h1>
     ${fehler && html`<p class="fehler" role="alert">${fehler}</p>`}
-    <form onSubmit=${(e) => lies(e, { url })}>
+    <form class="feld-gruppe" onSubmit=${(e) => lies(e, { url })}>
       <label>Adresse der Seite<input value=${link} inputmode="url" autocapitalize="off" autocorrect="off" placeholder="Link einfügen" onInput=${(e) => setLink(e.target.value)} /></label>
       ${doppelt && html`<p class="hinweis">„${doppelt.titel}“ habt ihr schon von dieser Seite.</p>`}
       <button type="submit" class="knopf" disabled=${laeuft || !link.trim()}>${laeuft && !text.trim() ? 'Wird gelesen …' : 'Rezept holen'}</button></form>
-    <form onSubmit=${(e) => lies(e, { text })}>
+    <form class="feld-gruppe" onSubmit=${(e) => lies(e, { text })}>
       <label>Oder Rezepttext einfügen <small>Aus Instagram, einer Nachricht oder einer gesperrten Seite</small>
         <textarea rows="6" value=${text} onInput=${(e) => setText(e.target.value)}></textarea></label>
       <button type="submit" class="knopf still" disabled=${laeuft || text.trim().length < 20}>${laeuft && text.trim() ? 'Wird gelesen …' : 'Text übernehmen'}</button></form>

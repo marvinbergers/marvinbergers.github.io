@@ -1,7 +1,8 @@
 import { html } from '../vendor/htm.js';
-import { useEffect, useState } from '../vendor/preact.js';
+import { useEffect, useRef, useState } from '../vendor/preact.js';
 import { zeiten, zutatenImSchritt } from '../lib/kochen.js';
 import { timer } from '../lib/timer.js';
+import { ersetze, zurueckNach } from '../lib/weg.js';
 import { haltWach } from '../lib/wach.js';
 import { schrittText, zeigeMenge } from '../lib/zutaten.js';
 import { Symbol, useStore } from './basis.js';
@@ -23,15 +24,22 @@ function EigenerTimer({ starte, allein }) {
 export function Kochen({ id, portionen, schritt }) {
   const r = useStore().rezept(id);
   useEffect(haltWach, []);
+  const ab = useRef(null);
   if (!r?.schritte.length) return html`<main class="seite nichts"><p>Dieses Rezept hat keine Schritte.</p><a class="knopf still" href="#/">Zu den Rezepten</a></main>`;
   const n = r.schritte.length;
   const i = Math.min(n, Math.max(1, Number(schritt) || 1));
   const adresse = (x) => `#/kochen/${id}:${portionen}/${x}`;
-  const gehe = (x) => location.replace(adresse(x));
+  const gehe = (x) => { if (x >= 1 && x <= n) ersetze(adresse(x)); };
+  const rezept = `#/rezept/${id}/${portionen}`;
+  const beende = (e) => { e.preventDefault(); zurueckNach(rezept); };
+  // Wischen blättert; ganz am Rand gehört die Geste dem iPhone (zurück).
+  const wischAb = (e) => { const t = e.touches[0]; ab.current = e.touches.length === 1 && t.clientX > 28 && t.clientX < innerWidth - 28 ? [t.clientX, t.clientY] : null; };
+  const wischAuf = (e) => { if (!ab.current) return; const t = e.changedTouches[0]; const dx = t.clientX - ab.current[0]; const dy = t.clientY - ab.current[1]; ab.current = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) gehe(dx < 0 ? i + 1 : i - 1); };
   const text = schrittText(r.schritte[i - 1].text, portionen);
   const zutaten = zutatenImSchritt(r.zutaten, text);
-  return html`<main class="kochen">
-    <header><a class="rund" href=${`#/rezept/${id}/${portionen}`} aria-label="Kochmodus beenden"><${Symbol} name="zu" /></a>
+  return html`<main class="kochen tief" onTouchStart=${wischAb} onTouchEnd=${wischAuf}>
+    <header><a class="rund" href=${rezept} onClick=${beende} aria-label="Kochmodus beenden"><${Symbol} name="zu" /></a>
       <div><h1>${r.titel}</h1><p class="still-text" aria-live="polite">Schritt ${i} von ${n}, ${portionen} ${portionen === 1 ? 'Portion' : 'Portionen'}</p></div></header>
     <div class="fortschritt" aria-hidden="true">${r.schritte.map((_, x) => html`<span key=${x} class=${x < i ? 'an' : ''}></span>`)}</div>
     <section class="koch-schritt" key=${i}><p>${text}</p>
@@ -42,6 +50,6 @@ export function Kochen({ id, portionen, schritt }) {
     </section>
     <footer><${Timer} imKochmodus />
       <div class="koch-knoepfe"><button type="button" class="knopf still" disabled=${i === 1} onClick=${() => gehe(i - 1)}>Zurück</button>
-        ${i < n ? html`<button type="button" class="knopf" onClick=${() => gehe(i + 1)}>Weiter</button>` : html`<a class="knopf" href=${`#/rezept/${id}/${portionen}`}>Fertig gekocht</a>`}</div></footer>
+        ${i < n ? html`<button type="button" class="knopf" onClick=${() => gehe(i + 1)}>Weiter</button>` : html`<a class="knopf" href=${rezept} onClick=${beende}>Fertig gekocht</a>`}</div></footer>
   </main>`;
 }

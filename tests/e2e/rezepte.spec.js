@@ -36,7 +36,7 @@ describe('Rezepte', () => {
     await page.getByText('Notieren').click();
     await page.getByText('Mehr Rucola').waitFor();
     await foto(page, 'rezept-unten');
-    await page.getByLabel('Zurück zu den Rezepten').click();
+    await page.getByLabel('Zurück', { exact: true }).click();
     expect(await page.getByPlaceholder('Gericht oder Zutat').inputValue()).toBe('salbei');
     expect(fehler).toEqual([]);
     await browser.close();
@@ -44,7 +44,9 @@ describe('Rezepte', () => {
 
   it('anlegen mit Foto, Entwurf überlebt, bearbeiten, löschen, zurückholen', async () => {
     const { browser, page, fehler } = await demo();
-    await page.getByRole('link', { name: 'Neu', exact: true }).click();
+    await page.getByRole('button', { name: 'Neu', exact: true }).click();
+    await foto(page, 'neu');
+    await page.getByText('Selbst eintragen').click();
     await page.getByText('Speichern').click();
     await page.getByText('braucht einen Namen').waitFor();
     await page.getByLabel('Name').fill('Tomatensalat');
@@ -68,7 +70,7 @@ describe('Rezepte', () => {
     await page.getByLabel('Name').fill('Sommersalat');
     await page.getByText('Speichern').click();
     await page.getByRole('heading', { name: 'Sommersalat' }).waitFor();
-    await page.getByLabel('Zurück zu den Rezepten').click();
+    await page.getByLabel('Zurück', { exact: true }).click();
     await page.locator('.kacheln img').waitFor();
     await foto(page, 'liste-foto');
     await page.getByText('Sommersalat').click();
@@ -84,7 +86,7 @@ describe('Rezepte', () => {
 
   it('Karten einlesen, prüfen, in die Sammlung übernehmen', async () => {
     const { browser, page, fehler } = await demo();
-    await page.getByRole('link', { name: 'Neu', exact: true }).click();
+    await page.getByRole('button', { name: 'Neu', exact: true }).click();
     await page.getByText('HelloFresh-Karten einlesen').click();
     const jpg = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const g = c.getContext('2d'); g.fillStyle = '#7a9'; g.fillRect(0, 0, 1200, 900); return c.toDataURL('image/jpeg').split(',')[1]; });
     const datei = (name, extra = '') => ({ name, mimeType: 'image/jpeg', buffer: Buffer.concat([Buffer.from(jpg, 'base64'), Buffer.from(extra)]) });
@@ -141,6 +143,7 @@ describe('Rezepte', () => {
     await page.getByText('In den Wochenplan').click();
     await page.getByRole('button', { name: /^Heute/ }).click();
     await page.getByText('Eingeplant: Heute').waitFor();
+    await page.getByLabel('Zurück', { exact: true }).click();
     await page.getByRole('link', { name: 'Woche', exact: true }).click();
     const heute = page.locator('.tag.heute');
     expect(await heute.locator('.gericht-name').allTextContents()).toEqual(['Linsensuppe mit Zitrone', 'Ofenlachs auf Fenchel']);
@@ -159,7 +162,7 @@ describe('Rezepte', () => {
     await page.getByText('5 Lachsfilets').waitFor();
     await page.getByLabel('Mehr Portionen').first().click();
     await page.getByText('6 Lachsfilets').waitFor();
-    await page.getByText('Zurück').click();
+    await page.getByLabel('Zurück', { exact: true }).click();
     await page.getByLabel('Woche danach').click();
     await page.getByRole('heading', { name: 'Nächste Woche' }).waitFor();
     expect(fehler).toEqual([]);
@@ -205,7 +208,7 @@ describe('Rezepte', () => {
 
   it('Rezept per Link: Fehler, holen, prüfen, übernehmen', async () => {
     const { browser, page, fehler } = await demo();
-    await page.getByRole('link', { name: 'Neu', exact: true }).click();
+    await page.getByRole('button', { name: 'Neu', exact: true }).click();
     await page.getByText('Von einer Webseite holen').click();
     await page.getByLabel('Adresse der Seite').fill('https://gesperrt.example.org/x');
     await page.getByText('Rezept holen').click();
@@ -218,9 +221,52 @@ describe('Rezepte', () => {
     await foto(page, 'link-pruefen');
     await page.getByText('Passt so').click();
     await page.locator('.kacheln').getByText('Zitronenrisotto').waitFor();
-    await page.goto(page.url().replace(/#.*/, '#/link'));
+    await page.evaluate(() => { location.hash = '#/link'; });
     await page.getByLabel('Adresse der Seite').fill('example.org/risotto/');
     await page.getByText('habt ihr schon von dieser Seite').waitFor();
+    expect(fehler).toEqual([]);
+    await browser.close();
+  });
+
+  it('wie eine App: Zurück, Titel im Kopf, Fenster, Wischen', async () => {
+    const { browser, page, fehler } = await demo();
+    const wo = () => page.evaluate(() => location.hash);
+    // Zurück führt dorthin, wo man herkam, und hinterlässt keinen neuen Eintrag.
+    await page.getByRole('link', { name: 'Woche', exact: true }).click();
+    await page.locator('.gericht-name').first().click();
+    await page.locator('.rezept').waitFor();
+    await page.getByLabel('Mehr Portionen').click();
+    const rezept = await wo();
+    await page.getByRole('link', { name: 'Kochen' }).click();
+    await page.getByText(/^Schritt 1 von/).waitFor();
+    await page.getByText('Weiter').click();
+    await page.getByLabel('Kochmodus beenden').click();
+    await page.locator('.rezept').waitFor();
+    expect(await wo()).toBe(rezept);
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await page.locator('.kopf.zu').waitFor();
+    await foto(page, 'gerollt');
+    await page.getByLabel('Zurück', { exact: true }).click();
+    await page.locator('.woche').waitFor();
+    expect(await wo()).toBe('#/woche');
+    // Fenster: X, daneben tippen
+    await page.getByRole('button', { name: 'Neu', exact: true }).click();
+    await page.getByLabel('Schließen').click();
+    await page.locator('.fenster').waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'Neu', exact: true }).click();
+    await page.waitForTimeout(500);
+    await page.mouse.click(200, 60);
+    await page.locator('.fenster').waitFor({ state: 'detached' });
+    // Wischen im Kochmodus; vom Rand aus nicht
+    await page.evaluate(() => { location.hash = '#/kochen/demo-4:2/1'; });
+    await page.getByText('Schritt 1 von 3').waitFor();
+    const wische = (von, bis) => page.evaluate(([a, b]) => { const el = document.querySelector('.kochen'); const t = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 });
+      el.dispatchEvent(new TouchEvent('touchstart', { touches: [t(a)], changedTouches: [t(a)], bubbles: true })); el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [t(b)], bubbles: true })); }, [von, bis]);
+    await wische(300, 100); await page.getByText('Schritt 2 von 3').waitFor();
+    await wische(100, 300); await page.getByText('Schritt 1 von 3').waitFor();
+    await wische(300, 100); await page.getByText('Schritt 2 von 3').waitFor();
+    await wische(10, 250); await page.waitForTimeout(150);
+    expect(await page.getByText('Schritt 2 von 3').count()).toBe(1);
     expect(fehler).toEqual([]);
     await browser.close();
   });
@@ -231,10 +277,18 @@ describe('Rezepte', () => {
       await page.evaluate((x) => { location.hash = `#${x}`; }, h);
       await page.waitForTimeout(150);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), h).toBeLessThanOrEqual(320);
+      await foto(page, `schmal${h.replace(/[^a-z0-9]+/g, '-')}`);
     }
     await browser.close();
     const t = await demo({ viewport: { width: 1024, height: 768 }, colorScheme: 'dark' });
     await foto(t.page, 'tablet-liste');
+    const n = await demo({ ...HANDY, colorScheme: 'dark' });
+    await foto(n.page, 'nacht-liste');
+    await n.page.getByText('Hähnchencurry').first().click();
+    await n.page.getByText('In den Wochenplan').click();
+    await n.page.waitForTimeout(300);
+    await foto(n.page, 'nacht-tag');
+    await n.browser.close();
     await t.page.getByText('Hähnchencurry').click();
     await t.page.getByText('Currypaste').first().waitFor();
     await foto(t.page, 'tablet-rezept');

@@ -4,6 +4,7 @@ import { dauerText } from '../lib/suche.js';
 import { wahlAdresse } from '../lib/bring.js';
 import { schrittText, zeigeMenge } from '../lib/zutaten.js';
 import { Karte } from './Karte.js';
+import { Kopf } from './Rahmen.js';
 import { Einplanen } from './Woche.js';
 import { Foto, Regler, Symbol, melde, useStore, versuche } from './basis.js';
 
@@ -37,7 +38,9 @@ function Notizen({ rezept, store }) {
 export function Rezept({ id, start }) {
   const store = useStore();
   const r = store.rezept(id);
-  const [gewaehlt, setPortionen] = useState(start);
+  const [gewaehlt, setGewaehlt] = useState(start);
+  // In der Adresse, damit die Portionen beim Zurückkommen aus Kochmodus und Einkauf noch stimmen.
+  const setPortionen = (n) => { setGewaehlt(n); history.replaceState(history.state, '', `#/rezept/${id}/${n}`); };
   if (!r) return html`<main class="seite nichts"><p>Dieses Rezept gibt es nicht mehr.</p><a class="knopf still" href="#/">Zu den Rezepten</a></main>`;
   const portionen = gewaehlt ?? r.portionen;
   const meine = store.meine(id);
@@ -47,12 +50,12 @@ export function Rezept({ id, start }) {
   const einkauf = r.zutaten.filter((z) => !z.vorrat);
   const fakten = [dauerText(r.dauer_min), STUFEN[r.schwierigkeit], ...r.schlagworte].filter(Boolean);
 
-  return html`<main class="rezept">
-    <${Foto} rezept=${r} pfad=${r.bild} klasse="gross" />
-    <nav class="ueber-foto"><a class="rund" href="#/" aria-label="Zurück zu den Rezepten"><${Symbol} name="zurueck" /></a><span></span>
-      <button type="button" class=${`rund ${meine?.favorit ? 'an' : ''}`} aria-label="Favorit" aria-pressed=${meine?.favorit ? 'true' : 'false'}
+  return html`<main class="rezept tief">
+    <${Kopf} titel=${r.titel} zurueck="#/">
+      <button type="button" class=${`rund glas ${meine?.favorit ? 'an' : ''}`} aria-label="Favorit" aria-pressed=${meine?.favorit ? 'true' : 'false'}
         onClick=${() => bewerte({ favorit: !meine?.favorit })}><${Symbol} name="herz" voll=${meine?.favorit} /></button>
-      <a class="rund" href=${`#/rezept/${id}/bearbeiten`} aria-label="Bearbeiten"><${Symbol} name="stift" /></a></nav>
+      <a class="rund glas" href=${`#/rezept/${id}/bearbeiten`} aria-label="Bearbeiten"><${Symbol} name="stift" /></a><//>
+    <${Foto} rezept=${r} pfad=${r.bild} klasse="gross" />
     <div class="blatt">
       <header><h1>${r.titel}</h1>${r.untertitel && html`<p class="untertitel">${r.untertitel}</p>`}
         ${fakten.length > 0 && html`<ul class="fakten">${fakten.map((f) => html`<li key=${f}>${f}</li>`)}</ul>`}
@@ -61,7 +64,7 @@ export function Rezept({ id, start }) {
         <section class="zutaten-teil">
           <div class="zutaten-kopf"><h2>Zutaten</h2>
             <${Regler} portionen=${portionen} setze=${setPortionen} /></div>
-          <${Zutaten} liste=${einkauf} portionen=${portionen} />
+          ${einkauf.length > 0 && html`<${Zutaten} liste=${einkauf} portionen=${portionen} />`}
           ${vorrat.length > 0 && html`<h3>Aus dem Vorrat</h3><${Zutaten} liste=${vorrat} portionen=${portionen} />`}
           ${!r.zutaten.length && html`<p class="still-text">Noch keine Zutaten. <a href=${`#/rezept/${id}/bearbeiten`}>Zutaten ergänzen</a></p>`}
         </section>

@@ -6,7 +6,9 @@ import { schlagworte, schlagworteAusText } from '../lib/suche.js';
 import { alsText, ausText, mitDrei, schritteAusText } from '../lib/zutaten.js';
 import { Konflikt } from '../data/remote.js';
 import { namensform } from '../lib/karten.js';
+import { ersetze, zurueck, zurueckNach } from '../lib/weg.js';
 import { Karte } from './Karte.js';
+import { Kopf } from './Rahmen.js';
 import { Foto, Symbol, melde, useStore } from './basis.js';
 
 const ausRezept = (r) => ({ titel: r?.titel ?? '', untertitel: r?.untertitel ?? '', portionen: `${r?.portionen ?? 2}`, dauer: `${r?.dauer_min ?? ''}`,
@@ -52,7 +54,7 @@ export function Formular({ id }) {
   const doppelt = pruefen && store.aktive().find((x) => namensform(x.titel) === namensform(f.titel));
   const ziel = pruefen ? '#/pruefen' : id ? `#/rezept/${id}` : '#/';
   const setze = (name) => (e) => { const neu = { ...f, [name]: e.target.value }; setF(neu); merkeEntwurf(id, { f: neu, r: start.r }); };
-  const abbrechen = () => { verwirfEntwurf(id); location.replace(ziel); };
+  const abbrechen = () => { verwirfEntwurf(id); zurueck(ziel); };
   const waehle = async (e) => {
     const datei = e.target.files?.[0]; e.target.value = '';
     if (!datei) return;
@@ -70,7 +72,7 @@ export function Formular({ id }) {
       verwirfEntwurf(id);
       melde(pruefen ? `${r.titel} ist in der Sammlung` : 'Gespeichert');
       const naechste = pruefen && store.zuPruefen()[0];
-      location.replace(naechste ? `#/rezept/${naechste.id}/bearbeiten` : pruefen ? '#/' : `#/rezept/${r.id}`);
+      if (naechste) ersetze(`#/rezept/${naechste.id}/bearbeiten`); else zurueckNach(pruefen ? '#/' : `#/rezept/${r.id}`);
     } catch (x) {
       setLaeuft(false);
       if (x instanceof Konflikt) store.laden();
@@ -83,18 +85,18 @@ export function Formular({ id }) {
     try {
       await store.papierkorb(id, true);
       verwirfEntwurf(id);
-      location.replace(pruefen ? '#/pruefen' : '#/');
+      zurueckNach(pruefen ? '#/pruefen' : '#/');
       melde('Rezept gelöscht', { text: 'Rückgängig', tun: () => store.papierkorb(id, false).catch(() => melde('Wiederherstellen hat nicht geklappt. Unter „Mehr“ kannst du es erneut versuchen.')) });
     } catch { setLaeuft(false); setFehler('Löschen hat nicht geklappt. Prüfe die Internetverbindung und versuche es noch einmal.'); }
   };
   const vorhanden = schlagworte(store.aktive()).filter((s) => !schlagworteAusText(f.schlagworte).includes(s)).slice(0, 8);
   const bild = foto || start.r?.bild;
 
-  return html`<main class="seite formular"><form onSubmit=${speichern} noValidate>
-    <div class="form-kopf"><button type="button" class="text-knopf" onClick=${abbrechen}>${pruefen ? 'Zurück' : 'Abbrechen'}</button>
-      <button type="submit" class="knopf" disabled=${laeuft}>${laeuft ? 'Speichert …' : pruefen ? 'Passt so' : 'Speichern'}</button></div>
-    <h1>${pruefen ? (start.r.quelle === 'link' ? 'Rezept prüfen' : 'Karte prüfen') : id ? 'Rezept bearbeiten' : 'Neues Rezept'}</h1>
-    ${!id && html`<div class="wege"><a class="karten-weg" href="#/link">Von einer Webseite holen</a><a class="karten-weg" href="#/karten">HelloFresh-Karten einlesen</a></div>`}
+  const titel = pruefen ? (start.r.quelle === 'link' ? 'Rezept prüfen' : 'Karte prüfen') : id ? 'Rezept bearbeiten' : 'Neues Rezept';
+  return html`<main class="seite tief formular"><form onSubmit=${speichern} noValidate>
+    <${Kopf} titel=${titel} links=${html`<button type="button" class="rund glas" aria-label=${pruefen ? 'Zurück' : 'Abbrechen'} onClick=${abbrechen}><${Symbol} name=${pruefen ? 'zurueck' : 'zu'} /></button>`}>
+      <button type="submit" class="knopf" disabled=${laeuft}>${laeuft ? 'Speichert …' : pruefen ? 'Passt so' : 'Speichern'}</button><//>
+    <h1>${titel}</h1>
     ${doppelt && html`<p class="fehler">„${doppelt.titel}“ gibt es schon. <a href=${`#/rezept/${doppelt.id}`}>Ansehen</a></p>`}
     ${pruefen && start.r.hinweise?.length > 0 && html`<div class="pruefhinweise"><h2>Bitte ansehen</h2><ul>${start.r.hinweise.map((h, i) => html`<li key=${i}>${h}</li>`)}</ul></div>`}
     ${pruefen && (start.r.karte_vorn || start.r.karte_hinten) && html`<${Karte} rezept=${start.r} />`}
@@ -106,23 +108,23 @@ export function Formular({ id }) {
       ${foto ? html`<div class="foto"><img src=${foto.url} alt="" /></div>` : bild ? html`<${Foto} rezept=${start.r} pfad=${start.r.bild} />` : ''}
       <span><${Symbol} name="kamera" />${bild ? 'Foto ändern' : 'Foto hinzufügen'}</span>
       <input type="file" accept="image/*" onChange=${waehle} /></label>
-    <label>Name<input value=${f.titel} maxlength="200" onInput=${setze('titel')} /></label>
+    <div class="feld-gruppe"><label>Name<input value=${f.titel} maxlength="200" onInput=${setze('titel')} /></label>
     <label>Kurz beschrieben<input value=${f.untertitel} maxlength="200" onInput=${setze('untertitel')} /></label>
     <div class="drei">
       <label>Portionen<input type="number" inputmode="numeric" min="1" max="20" value=${f.portionen} onInput=${setze('portionen')} /></label>
       <label>Minuten<input type="number" inputmode="numeric" min="1" value=${f.dauer} onInput=${setze('dauer')} /></label>
       <label>Aufwand<select value=${f.schwierigkeit} onChange=${setze('schwierigkeit')}><option value="">offen</option><option value="1">einfach</option><option value="2">mittel</option><option value="3">hoch</option></select></label>
-    </div>
-    <label>Zutaten <small>${start.r && mitDrei(start.r.zutaten, Number(f.portionen)) ? 'Drei Werte gelten für 2, 3 und 4 Portionen' : `Eine je Zeile, für ${f.portionen || '…'} ${f.portionen === '1' ? 'Portion' : 'Portionen'}`}</small>
+    </div></div>
+    <div class="feld-gruppe"><label>Zutaten <small>${start.r && mitDrei(start.r.zutaten, Number(f.portionen)) ? 'Drei Werte gelten für 2, 3 und 4 Portionen' : `Eine je Zeile, für ${f.portionen || '…'} ${f.portionen === '1' ? 'Portion' : 'Portionen'}`}</small>
       <textarea rows="7" placeholder=${'250 g Spaghetti\n2 Zwiebeln\n½ Bund Basilikum'} value=${f.zutaten} onInput=${setze('zutaten')}></textarea></label>
     <label>Aus dem Vorrat <small>Was ihr meist zu Hause habt</small>
-      <textarea rows="3" placeholder=${'2 EL Olivenöl\nSalz'} value=${f.vorrat} onInput=${setze('vorrat')}></textarea></label>
-    <label>Zubereitung <small>Ein Schritt je Zeile</small>
-      <textarea rows="9" value=${f.schritte} onInput=${setze('schritte')}></textarea></label>
-    <label>Schlagworte <small>Mit Komma getrennt</small><input value=${f.schlagworte} placeholder="Pasta, vegetarisch" autocapitalize="off" onInput=${setze('schlagworte')} /></label>
+      <textarea rows="3" placeholder=${'2 EL Olivenöl\nSalz'} value=${f.vorrat} onInput=${setze('vorrat')}></textarea></label></div>
+    <div class="feld-gruppe"><label>Zubereitung <small>Ein Schritt je Zeile</small>
+      <textarea rows="9" value=${f.schritte} onInput=${setze('schritte')}></textarea></label></div>
+    <div class="feld-gruppe"><label>Schlagworte <small>Mit Komma getrennt</small><input value=${f.schlagworte} placeholder="Pasta, vegetarisch" autocapitalize="off" onInput=${setze('schlagworte')} /></label>
     ${vorhanden.length > 0 && html`<div class="filterzeile">${vorhanden.map((s) => html`<button type="button" class="filter" key=${s}
       onClick=${() => setze('schlagworte')({ target: { value: [...schlagworteAusText(f.schlagworte), s].join(', ') } })}>${s}</button>`)}</div>`}
-    <label>Link zum Original<input type="url" inputmode="url" autocapitalize="off" value=${f.link} onInput=${setze('link')} /></label>
-    ${id && html`<button type="button" class="text-knopf rot" disabled=${laeuft} onClick=${loeschen}>Rezept löschen</button>`}
+    <label>Link zum Original<input type="url" inputmode="url" autocapitalize="off" value=${f.link} onInput=${setze('link')} /></label></div>
+    ${id && html`<button type="button" class="knopf still rot breit" disabled=${laeuft} onClick=${loeschen}>Rezept löschen</button>`}
   </form></main>`;
 }
