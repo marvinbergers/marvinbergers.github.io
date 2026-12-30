@@ -1,11 +1,23 @@
 import { html } from '../vendor/htm.js';
-import { useEffect } from '../vendor/preact.js';
+import { useEffect, useState } from '../vendor/preact.js';
 import { zeiten, zutatenImSchritt } from '../lib/kochen.js';
 import { timer } from '../lib/timer.js';
 import { haltWach } from '../lib/wach.js';
 import { schrittText, zeigeMenge } from '../lib/zutaten.js';
 import { Symbol, useStore } from './basis.js';
 import { Timer } from './Timer.js';
+
+/** Timer mit frei gewählter Zeit, denn nicht jeder Schritt nennt eine. */
+function EigenerTimer({ starte, allein }) {
+  const [offen, setOffen] = useState(false);
+  const [min, setMin] = useState(5);
+  if (!offen) return html`<button type="button" class="knopf still" onClick=${() => setOffen(true)}><${Symbol} name="uhr" />${allein ? 'Timer stellen' : 'Andere Zeit'}</button>`;
+  return html`<div class="eigener-timer" role="group" aria-label="Timer stellen">
+    <button type="button" class="rund" aria-label="Weniger Minuten" disabled=${min <= 1} onClick=${() => setMin(min > 5 ? Math.ceil(min / 5) * 5 - 5 : min - 1)}><${Symbol} name="minus" /></button>
+    <span aria-live="polite"><b>${min}</b> Min.</span>
+    <button type="button" class="rund" aria-label="Mehr Minuten" disabled=${min >= 240} onClick=${() => setMin(min >= 5 ? min + 5 : min + 1)}><${Symbol} name="neu" /></button>
+    <button type="button" class="knopf" onClick=${() => { starte(min); setOffen(false); }}>Starten</button></div>`;
+}
 
 /** Kochmodus: ein Schritt je Seite. Der Schritt steht in der Adresse, so geht beim Neuladen nichts verloren. */
 export function Kochen({ id, portionen, schritt }) {
@@ -23,8 +35,9 @@ export function Kochen({ id, portionen, schritt }) {
       <div><h1>${r.titel}</h1><p class="still-text" aria-live="polite">Schritt ${i} von ${n}, ${portionen} ${portionen === 1 ? 'Portion' : 'Portionen'}</p></div></header>
     <div class="fortschritt" aria-hidden="true">${r.schritte.map((_, x) => html`<span key=${x} class=${x < i ? 'an' : ''}></span>`)}</div>
     <section class="koch-schritt" key=${i}><p>${text}</p>
-      ${zeiten(text).length > 0 && html`<div class="reihe">${zeiten(text).map((z) => html`<button type="button" class="knopf still" key=${z.text}
-        aria-label=${`Timer ${z.text} starten`} onClick=${() => timer.starte(`Schritt ${i}, ${z.text}`, z.minuten, adresse(i))}><${Symbol} name="uhr" />${z.text}</button>`)}</div>`}
+      <div class="reihe">${zeiten(text).map((z) => html`<button type="button" class="knopf still" key=${z.text}
+        aria-label=${`Timer ${z.text} starten`} onClick=${() => timer.starte(`Schritt ${i}, ${z.text}`, z.minuten, adresse(i))}><${Symbol} name="uhr" />Timer ${z.text}</button>`)}
+        <${EigenerTimer} key=${i} allein=${!zeiten(text).length} starte=${(min) => timer.starte(`Schritt ${i}, ${min} Min.`, min, adresse(i))} /></div>
       ${zutaten.length > 0 && html`<ul class="zutaten">${zutaten.map((z, x) => html`<li key=${x}><span class="menge">${zeigeMenge(z, portionen)}</span><span>${z.name}</span></li>`)}</ul>`}
     </section>
     <footer><${Timer} imKochmodus />

@@ -12,6 +12,8 @@ html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--grund); color: var(--tinte); -webkit-tap-highlight-color: transparent; overflow-x: clip; }
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
+/* Zweimal tippen zoomt nicht; mit zwei Fingern geht es weiter. */
+*, ::before, ::after { touch-action: manipulation; }
 h1 { font-size: 2.1rem; font-weight: 750; line-height: 1.05; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere; }
 h2 { font-size: 1.3rem; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
 h3 { font-size: 1rem; font-weight: 650; }
@@ -157,6 +159,8 @@ button:disabled { opacity: .45; cursor: default; }
 .kochen footer { position: sticky; bottom: 0; padding: 10px 0 calc(14px + env(safe-area-inset-bottom)); background: var(--grund); }
 .koch-knoepfe { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
 .koch-knoepfe .knopf { min-height: 58px; }
+.eigener-timer { display: flex; align-items: center; gap: 10px; }
+.eigener-timer span { min-width: 4.6em; text-align: center; }
 .timer { display: grid; gap: 6px; margin-bottom: 10px; }
 .timer.oben { position: sticky; z-index: 4; top: 0; margin: 0; padding: calc(6px + env(safe-area-inset-top)) var(--rand) 6px; background: var(--grund); }
 .timer li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 6px 4px 16px; border-radius: 10px; background: var(--flaeche); }

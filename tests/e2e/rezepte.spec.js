@@ -173,6 +173,16 @@ describe('Rezepte', () => {
     await page.getByLabel('Mehr Portionen').click();
     await page.getByRole('link', { name: 'Kochen' }).click();
     await page.getByText('Schritt 1 von 3, 3 Portionen').waitFor();
+    expect(await page.evaluate(() => [...document.querySelectorAll('html, html *')].every((e) => getComputedStyle(e).touchAction === 'manipulation'))).toBe(true);
+    await page.getByRole('button', { name: /Timer stellen|Andere Zeit/ }).click();
+    for (const [knopf, zeit] of [['Mehr', '10'], ['Mehr', '15'], ['Weniger', '10'], ['Weniger', '5'], ['Weniger', '4']]) {
+      await page.getByLabel(`${knopf} Minuten`).click();
+      await page.locator('.eigener-timer b', { hasText: new RegExp(`^${zeit}$`) }).waitFor();
+    }
+    await foto(page, 'timer-stellen');
+    await page.getByText('Starten', { exact: true }).click();
+    await page.getByText('4:00').waitFor();
+    await page.getByLabel(/^Timer .* beenden$/).click();
     await page.getByText('Weiter').click();
     await page.getByText('Weiter').click();
     await page.getByText('Schritt 3 von 3').waitFor();
