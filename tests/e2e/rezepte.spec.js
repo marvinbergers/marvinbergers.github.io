@@ -193,9 +193,31 @@ describe('Rezepte', () => {
     await browser.close();
   });
 
+  it('Rezept per Link: Fehler, holen, prüfen, übernehmen', async () => {
+    const { browser, page, fehler } = await demo();
+    await page.getByRole('link', { name: 'Neu', exact: true }).click();
+    await page.getByText('Von einer Webseite holen').click();
+    await page.getByLabel('Adresse der Seite').fill('https://gesperrt.example.org/x');
+    await page.getByText('Rezept holen').click();
+    await page.getByText('Die Seite lässt sich nicht abrufen').waitFor();
+    await foto(page, 'link');
+    await page.getByLabel('Adresse der Seite').fill('Schau mal: https://www.example.org/risotto?x=1');
+    await page.getByText('Rezept holen').click();
+    await page.getByRole('heading', { name: 'Rezept prüfen' }).waitFor();
+    expect(await page.getByLabel('Link zum Original').inputValue()).toBe('https://www.example.org/risotto?x=1');
+    await foto(page, 'link-pruefen');
+    await page.getByText('Passt so').click();
+    await page.locator('.kacheln').getByText('Zitronenrisotto').waitFor();
+    await page.goto(page.url().replace(/#.*/, '#/link'));
+    await page.getByLabel('Adresse der Seite').fill('example.org/risotto/');
+    await page.getByText('habt ihr schon von dieser Seite').waitFor();
+    expect(fehler).toEqual([]);
+    await browser.close();
+  });
+
   it('320 px: nichts läuft über; Tablet und dunkel', async () => {
     const { browser, page } = await demo({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
-    for (const h of ['/', '/rezept/demo-4', '/rezept/demo-4/bearbeiten', '/neu', '/karten', '/pruefen', '/einkauf/demo-1:2,demo-5:4', '/woche', '/woche/2026-12-31', '/kochen/demo-4:2/3', '/mehr']) {
+    for (const h of ['/', '/rezept/demo-4', '/rezept/demo-4/bearbeiten', '/neu', '/link', '/karten', '/pruefen', '/einkauf/demo-1:2,demo-5:4', '/woche', '/woche/2026-12-31', '/kochen/demo-4:2/3', '/mehr']) {
       await page.evaluate((x) => { location.hash = `#${x}`; }, h);
       await page.waitForTimeout(150);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), h).toBeLessThanOrEqual(320);

@@ -51,9 +51,9 @@ export function Import({ imp }) {
 export function Pruefen() {
   const store = useStore();
   const liste = store.zuPruefen();
-  if (!liste.length) return html`<main class="seite nichts"><h1>Alles geprüft</h1><p>Neue Karten erscheinen hier nach dem Import.</p><a class="knopf still" href="#/">Zu den Rezepten</a></main>`;
+  if (!liste.length) return html`<main class="seite nichts"><h1>Alles geprüft</h1><p>Neue Rezepte erscheinen hier nach dem Import.</p><a class="knopf still" href="#/">Zu den Rezepten</a></main>`;
   return html`<main class="seite karten"><h1>Zu prüfen</h1>
-    <p class="still-text">Vergleicht die gelesenen Angaben kurz mit der Karte. Danach steht das Rezept in der Sammlung.</p>
+    <p class="still-text">Vergleicht die gelesenen Angaben kurz mit dem Original. Danach steht das Rezept in der Sammlung.</p>
     <ul class="zeilen pruef-liste">${liste.map((r) => html`<li key=${r.id}><a href=${`#/rezept/${r.id}/bearbeiten`}>
       <${Foto} rezept=${r} pfad=${r.bild && r.bild.replace(/\.jpg$/, '-k.jpg')} /><div><span>${r.titel}</span>
       <small>${r.hinweise?.length ? `${r.hinweise.length} ${r.hinweise.length === 1 ? 'Stelle' : 'Stellen'} ansehen` : 'nichts aufgefallen'}</small></div></a></li>`)}</ul></main>`;

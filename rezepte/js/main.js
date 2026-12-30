@@ -13,6 +13,7 @@ import { Einkauf } from './ui/Einkauf.js';
 import { Formular } from './ui/Formular.js';
 import { Import, Pruefen } from './ui/Import.js';
 import { Kochen } from './ui/Kochen.js';
+import { Link } from './ui/Link.js';
 import { Liste, vergissListe } from './ui/Liste.js';
 import { Login } from './ui/Login.js';
 import { Mehr } from './ui/Mehr.js';
@@ -51,8 +52,8 @@ function App({ abmelden, imp }) {
     ${!DEMO && store.fehler && html`<p class="streifen">Keine Verbindung. Du siehst den zuletzt geladenen Stand.</p>`}
     ${neueVersion && !form && html`<button type="button" class="streifen" onClick=${() => aktiviere(neueVersion)}>Neue Version da. Tippen zum Aktualisieren.</button>`}
     <${Timer} />
-    ${form ? html`<${Formular} key=${id ?? 'neu'} id=${id} />` : seite === 'rezept' ? html`<${Rezept} key=${`${id}/${unter}`} id=${id} start=${portionen} />` : seite === 'woche' ? (istTag(id) ? html`<${Aussuchen} key=${id} tag=${id} />` : html`<${Woche} />`) : seite === 'einkauf' ? html`<${Einkauf} key=${id} auswahl=${id} ausWoche=${unter === 'woche'} />` : seite === 'karten' ? html`<${Import} imp=${imp} />` : seite === 'pruefen' ? html`<${Pruefen} />` : seite === 'mehr' ? html`<${Mehr} abmelden=${abmelden} />` : html`<${Liste} />`}
-    ${!form && html`<nav class="tabs" aria-label="Bereiche">${tab('#/', 'rezepte', 'Rezepte', !seite || ['rezept', 'pruefen'].includes(seite) || (seite === 'einkauf' && unter !== 'woche'))}${tab('#/woche', 'woche', 'Woche', seite === 'woche' || unter === 'woche')}${tab('#/neu', 'neu', 'Neu', seite === 'karten')}${tab('#/mehr', 'mehr', 'Mehr', seite === 'mehr')}</nav>`}
+    ${form ? html`<${Formular} key=${id ?? 'neu'} id=${id} />` : seite === 'rezept' ? html`<${Rezept} key=${`${id}/${unter}`} id=${id} start=${portionen} />` : seite === 'woche' ? (istTag(id) ? html`<${Aussuchen} key=${id} tag=${id} />` : html`<${Woche} />`) : seite === 'einkauf' ? html`<${Einkauf} key=${id} auswahl=${id} ausWoche=${unter === 'woche'} />` : seite === 'karten' ? html`<${Import} imp=${imp} />` : seite === 'link' ? html`<${Link} />` : seite === 'pruefen' ? html`<${Pruefen} />` : seite === 'mehr' ? html`<${Mehr} abmelden=${abmelden} />` : html`<${Liste} />`}
+    ${!form && html`<nav class="tabs" aria-label="Bereiche">${tab('#/', 'rezepte', 'Rezepte', !seite || ['rezept', 'pruefen'].includes(seite) || (seite === 'einkauf' && unter !== 'woche'))}${tab('#/woche', 'woche', 'Woche', seite === 'woche' || unter === 'woche')}${tab('#/neu', 'neu', 'Neu', seite === 'karten' || seite === 'link')}${tab('#/mehr', 'mehr', 'Mehr', seite === 'mehr')}</nav>`}
     <${Meldung} />`;
 }
 

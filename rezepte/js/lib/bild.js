@@ -43,5 +43,6 @@ export async function base64(blob) {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
+export const ausBase64 = (daten, typ) => new Blob([Uint8Array.from(atob(daten), (z) => z.charCodeAt(0))], { type: typ });
 /** Pfad der Kachel zum großen Bild. */
 export const kachel = (pfad) => pfad.replace(/\.jpg$/, '-k.jpg');

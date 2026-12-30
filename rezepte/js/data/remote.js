@@ -5,6 +5,8 @@ import { heute, plus } from '../lib/woche.js';
 
 const BILDER = 'rezepte-bilder'; // Cache im Gerät, damit Fotos auch ohne Netz da sind
 export class Konflikt extends Error {}
+/** Fehler mit einer Meldung, die so angezeigt werden kann. */
+export class Hinweis extends Error {}
 export class KarteUnlesbar extends Error {}
 export class NichtFreigeschaltet extends Error {}
 const ok = ({ data, error }) => { if (error) throw error; return data; };
@@ -47,6 +49,13 @@ export function remoteApi(sb, nutzerId) {
     async karteLesen(blobs) {
       const { data, error } = await sb.functions.invoke('karte-lesen', { body: { bilder: await Promise.all(blobs.map(base64)) } });
       if (error?.context?.status === 422) throw new KarteUnlesbar();
+      if (error) throw error;
+      return data;
+    },
+    /** quelle: { url } oder { text } → { felder, hinweise, bild: { typ, daten } | null } */
+    async linkLesen(quelle) {
+      const { data, error } = await sb.functions.invoke('link-lesen', { body: quelle });
+      if (error?.context?.status === 422) throw new Hinweis((await error.context.json().catch(() => null))?.fehler ?? 'Hier war kein Rezept zu finden.');
       if (error) throw error;
       return data;
     },

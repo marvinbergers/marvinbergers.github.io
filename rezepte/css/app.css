@@ -185,6 +185,12 @@ textarea { resize: vertical; line-height: 1.55; field-sizing: content; }
 .fehler { margin-top: 14px; padding: 12px 14px; border-left: 4px solid var(--tomate); background: var(--flaeche); }
 .hinweis { margin-top: 10px; color: var(--leise); }
 
+/* Aus dem Internet */
+.wege { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.link { padding-top: calc(20px + env(safe-area-inset-top)); }
+.link form + form { margin-top: 34px; }
+.link form .knopf { margin-top: 14px; }
+
 /* Karten einlesen und prüfen */
 .karten { max-width: 720px; }
 .karten > .still-text { margin-top: 8px; max-width: 52ch; }

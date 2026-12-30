@@ -1,8 +1,8 @@
 // Service Worker: hält die Rezepte-App offline verfügbar.
 importScripts('js/lib/sw-strategie.js');
 // Nach jeder Änderung an App-Dateien: node tools/sw-liste.mjs && node tools/sw-version.mjs
-const CACHE = 'rezepte-v10';
-const INHALT = 'fa2312e8a54722ab';
+const CACHE = 'rezepte-v11';
+const INHALT = '40336647b316b446';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/main.js', 'js/config.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'fonts/bricolage-grotesque-latin-opsz-normal.woff2',
@@ -11,6 +11,7 @@ const SHELL = [
   'js/ui/Import.js',
   'js/ui/Karte.js',
   'js/ui/Kochen.js',
+  'js/ui/Link.js',
   'js/ui/Liste.js',
   'js/ui/Login.js',
   'js/ui/Mehr.js',

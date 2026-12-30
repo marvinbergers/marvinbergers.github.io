@@ -29,7 +29,7 @@ export function Liste() {
 
   const gewaehlt = (wahl ?? []).flatMap((id) => { const rezept = alle.find((r) => r.id === id); return rezept ? [{ rezept, portionen: rezept.portionen }] : []; });
   const offen = store.zuPruefen().length;
-  const Offen = offen > 0 && html`<a class="offen" href="#/pruefen">${offen === 1 ? '1 Karte wartet' : `${offen} Karten warten`} aufs Prüfen</a>`;
+  const Offen = offen > 0 && html`<a class="offen" href="#/pruefen">${offen === 1 ? '1 Rezept wartet' : `${offen} Rezepte warten`} aufs Prüfen</a>`;
 
   if (!alle.length) return html`<main class="seite leer">
     <div class="foto tuch tuch-0 leer-tuch"></div>

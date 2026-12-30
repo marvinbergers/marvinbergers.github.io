@@ -44,6 +44,7 @@ export function neuerStore(api, ablage = globalThis.localStorage) {
     zuPruefen: () => daten.rezepte.filter((r) => !r.geloescht_am && r.status === 'pruefen').sort((a, b) => `${a.erstellt_am}`.localeCompare(`${b.erstellt_am}`)),
     karteLesen: (blobs) => api.karteLesen(blobs),
     bringFreigabe: (satz) => api.bringFreigabe(satz),
+    linkLesen: (quelle) => api.linkLesen(quelle),
     webFoto: (url, breite) => api.webFoto(url, breite),
     geloeschte: () => daten.rezepte.filter((r) => r.geloescht_am),
     async speichern(id, felder, stand, foto, karten) {

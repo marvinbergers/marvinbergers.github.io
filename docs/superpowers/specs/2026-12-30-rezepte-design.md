@@ -91,3 +91,9 @@ Viele Karten stehen auch auf hellofresh.de, oft in anderer Fassung (andere Zutat
 - Ein Gericht kann mehrmals in der Woche stehen, jeweils mit eigenen Portionen. „Einkaufen“ nimmt nur Tage ab heute.
 - Timer entstehen aus den Zeiten im Kochtext, bei „8–10 Min.“ zum früheren Zeitpunkt. Sie laufen beim Blättern weiter; der Ton braucht die offene App, denn eine Web-App darf im Hintergrund nicht klingeln.
 - Der Schritt steht in der Adresse, so geht beim Neuladen nichts verloren.
+
+## Nachtrag Stufe 5: Import per Link
+- Reihenfolge: HelloFresh-Daten (Mengen für 2, 3 und 4), dann schema.org-Daten der Seite, erst zuletzt liest Claude den Seitentext. Nur der letzte Weg kostet etwas.
+- Sperrt eine Seite den Abruf (Instagram, Bezahlschranken), wird der Rezepttext eingefügt; ihn liest immer Claude.
+- Ergebnis landet als „Zu prüfen“ im Formular, wie bei den Karten.
+- Der Abruf erlaubt nur öffentliche https-Adressen, prüft jede Weiterleitung und begrenzt Größe und Zeit.

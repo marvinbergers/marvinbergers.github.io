@@ -1,7 +1,7 @@
 // Vorschau (?demo): erfundene Rezepte, nur im Speicher des Browsers.
 import { ausText, schritteAusText } from '../lib/zutaten.js';
 import { heute, plus } from '../lib/woche.js';
-import { Konflikt } from './remote.js';
+import { Hinweis, Konflikt } from './remote.js';
 
 const r = (nr, titel, untertitel, dauer_min, schlagworte, zutaten, vorrat, schritte, quelle = 'eigen') => ({
   id: `demo-${nr}`, titel, untertitel, quelle, quell_link: null, portionen: 2, dauer_min, schwierigkeit: 1, schlagworte,
@@ -45,6 +45,12 @@ export function demoApi() {
         felder: { titel: 'Kürbispasta mit Haselnüssen', untertitel: 'mit knusprigem Salbei', portionen: 2, dauer_min: 30, schlagworte: ['Pasta', 'vegetarisch'],
           zutaten: [z('Penne', 'g', 270, 400, 500), z('Hokkaido-Kürbis', 'g', 400, 600, 800), z('Schalotte', '', 1, 1.5, 2), { name: 'Salz', einheit: '', vorrat: true, mengen: {} }],
           schritte: [{ text: 'Kürbis entkernen und in 1 cm große Würfel schneiden.' }, { text: 'Mit 200 ml [300 ml | 400 ml] Wasser ablöschen und 10 Min. köcheln lassen.' }] } };
+    },
+    async linkLesen({ url }) {
+      await new Promise((ok) => setTimeout(ok, 300));
+      if (url?.includes('gesperrt')) throw new Hinweis('Die Seite lässt sich nicht abrufen. Kopiere den Rezepttext und füge ihn unten ein.');
+      return { bild: null, hinweise: ['Die Portionszahl war nicht angegeben, bitte prüfen.'], felder: { titel: 'Zitronenrisotto', untertitel: '', portionen: 2, dauer_min: 35, schlagworte: ['Reis'],
+        zutaten: [...ausText('200 g Risottoreis\n1 Zitrone\n60 g Parmesan', 2, false), ...ausText('Salz', 2, true)], schritte: [{ text: 'Reis andünsten und nach und nach mit Brühe aufgießen.' }, { text: 'Zitrone und Parmesan unterrühren.' }] } };
     },
     async bringFreigabe() { return null; },
     async webFoto() { throw new Error('Vorschau'); },

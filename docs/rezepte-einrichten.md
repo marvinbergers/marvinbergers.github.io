@@ -40,5 +40,8 @@ Fotos und eine SQL-Datei. Erst die Fotos in den Bucket `rezepte` laden, dann die
 ## 7. Wochenplan
 SQL Editor: `supabase/migrations/0018_wochenplan.sql` ausführen (vor der neuen App-Version).
 
+## 8. Import per Link
+Edge Function `link-lesen` bereitstellen, als eine Datei gebaut wie `karte-lesen`, JWT-Prüfung aus (die Funktion prüft Anmeldung und Freischaltung selbst). Sie nutzt dasselbe Secret `ANTHROPIC_API_KEY` wie `karte-lesen`. Keine Migration nötig.
+
 ## Entwicklung
 Nach Änderungen an `rezepte/`: `node tools/sw-liste.mjs && node tools/sw-version.mjs`, sonst kommt das Update nicht auf die Handys.

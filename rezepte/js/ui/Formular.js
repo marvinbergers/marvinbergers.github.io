@@ -93,11 +93,12 @@ export function Formular({ id }) {
   return html`<main class="seite formular"><form onSubmit=${speichern} noValidate>
     <div class="form-kopf"><button type="button" class="text-knopf" onClick=${abbrechen}>${pruefen ? 'Zurück' : 'Abbrechen'}</button>
       <button type="submit" class="knopf" disabled=${laeuft}>${laeuft ? 'Speichert …' : pruefen ? 'Passt so' : 'Speichern'}</button></div>
-    <h1>${pruefen ? 'Karte prüfen' : id ? 'Rezept bearbeiten' : 'Neues Rezept'}</h1>
-    ${!id && html`<a class="karten-weg" href="#/karten">HelloFresh-Karten einlesen</a>`}
+    <h1>${pruefen ? (start.r.quelle === 'link' ? 'Rezept prüfen' : 'Karte prüfen') : id ? 'Rezept bearbeiten' : 'Neues Rezept'}</h1>
+    ${!id && html`<div class="wege"><a class="karten-weg" href="#/link">Von einer Webseite holen</a><a class="karten-weg" href="#/karten">HelloFresh-Karten einlesen</a></div>`}
     ${doppelt && html`<p class="fehler">„${doppelt.titel}“ gibt es schon. <a href=${`#/rezept/${doppelt.id}`}>Ansehen</a></p>`}
     ${pruefen && start.r.hinweise?.length > 0 && html`<div class="pruefhinweise"><h2>Bitte ansehen</h2><ul>${start.r.hinweise.map((h, i) => html`<li key=${i}>${h}</li>`)}</ul></div>`}
-    ${pruefen && html`<${Karte} rezept=${start.r} />`}
+    ${pruefen && (start.r.karte_vorn || start.r.karte_hinten) && html`<${Karte} rezept=${start.r} />`}
+    ${pruefen && start.r.quelle === 'link' && start.r.quell_link && html`<p class="hinweis"><a href=${start.r.quell_link} target="_blank" rel="noopener noreferrer">Original ansehen</a></p>`}
     ${hinweis && html`<p class="hinweis">Dein angefangener Text ist wieder da. <button type="button" class="text-knopf"
       onClick=${() => { verwirfEntwurf(id); setHinweis(false); setF(ausRezept(start.r)); }}>Verwerfen</button></p>`}
     ${fehler && html`<p class="fehler" role="alert" ref=${fehlerEl}>${fehler}</p>`}
