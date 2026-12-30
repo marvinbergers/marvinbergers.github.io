@@ -99,6 +99,27 @@ button:disabled { opacity: .45; cursor: default; }
   .foto.gross { height: 46vh; }
 }
 
+/* Einkaufen */
+.aktion { position: sticky; z-index: 3; bottom: calc(78px + env(safe-area-inset-bottom)); margin-top: 28px; }
+.aktion .knopf { width: 100%; min-height: 52px; box-shadow: 0 0 0 6px var(--grund); }
+.kopfzeile { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.kachel-haken { position: absolute; z-index: 1; top: 8px; left: 8px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--blau); color: var(--auf-blau); }
+.kacheln .gewaehlt .foto::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--blau); border-radius: inherit; }
+.einkauf { max-width: 640px; }
+.einkauf > h2 { margin-top: 28px; }
+.zurueck { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-left: -6px; font-weight: 600; text-decoration: none; }
+.einkauf-rezepte { margin-top: 14px; }
+.einkauf-rezepte li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 10px 0; }
+.einkauf-rezepte h2 { flex: 1 1 200px; min-width: 0; font-size: 1.08rem; overflow-wrap: anywhere; }
+.haken { margin-top: 10px; }
+.haken li { border-bottom: 1px solid var(--linie); }
+.haken li:last-child { border-bottom: 0; }
+.haken label { display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 8px 0; cursor: pointer; }
+.haken input { flex: none; width: 24px; height: 24px; min-height: 0; margin: 0; accent-color: var(--blau); }
+.haken span { min-width: 0; overflow-wrap: anywhere; }
+.haken small { display: block; margin: 0; }
+.haken input:not(:checked) + span { color: var(--leise); }
+
 /* Formular */
 .formular { max-width: 680px; padding-top: 0; }
 .form-kopf { position: sticky; z-index: 2; top: 0; display: flex; justify-content: space-between; align-items: center; margin-inline: calc(-1 * var(--rand)); padding: calc(10px + env(safe-area-inset-top)) var(--rand) 10px; background: var(--grund); }

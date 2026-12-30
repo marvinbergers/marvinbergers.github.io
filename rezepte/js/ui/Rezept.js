@@ -1,9 +1,10 @@
 import { html } from '../vendor/htm.js';
 import { useState } from '../vendor/preact.js';
 import { dauerText } from '../lib/suche.js';
+import { wahlAdresse } from '../lib/bring.js';
 import { schrittText, zeigeMenge } from '../lib/zutaten.js';
 import { Karte } from './Karte.js';
-import { Foto, Symbol, melde, useStore, versuche } from './basis.js';
+import { Foto, Regler, Symbol, melde, useStore, versuche } from './basis.js';
 
 const STUFEN = { 1: 'einfach', 2: 'mittel', 3: 'anspruchsvoll' };
 const tag = (t) => new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -57,11 +58,7 @@ export function Rezept({ id }) {
       <div class="spalten">
         <section class="zutaten-teil">
           <div class="zutaten-kopf"><h2>Zutaten</h2>
-            <div class="regler" role="group" aria-label="Portionen">
-              <button type="button" class="rund" aria-label="Weniger Portionen" disabled=${portionen <= 1} onClick=${() => setPortionen(portionen - 1)}><${Symbol} name="minus" /></button>
-              <span aria-live="polite"><b>${portionen}</b> ${portionen === 1 ? 'Portion' : 'Portionen'}</span>
-              <button type="button" class="rund" aria-label="Mehr Portionen" disabled=${portionen >= 20} onClick=${() => setPortionen(portionen + 1)}><${Symbol} name="neu" /></button>
-            </div></div>
+            <${Regler} portionen=${portionen} setze=${setPortionen} /></div>
           <${Zutaten} liste=${einkauf} portionen=${portionen} />
           ${vorrat.length > 0 && html`<h3>Aus dem Vorrat</h3><${Zutaten} liste=${vorrat} portionen=${portionen} />`}
           ${!r.zutaten.length && html`<p class="still-text">Noch keine Zutaten. <a href=${`#/rezept/${id}/bearbeiten`}>Zutaten ergänzen</a></p>`}
@@ -80,5 +77,6 @@ export function Rezept({ id }) {
       </section>
       ${(r.karte_vorn || r.karte_hinten) && html`<details class="original"><summary>Originalkarte ansehen</summary><${Karte} rezept=${r} zuerst="vorn" /></details>`}
       <${Notizen} rezept=${r} store=${store} />
+      ${r.zutaten.length > 0 && html`<div class="aktion"><a class="knopf" href=${wahlAdresse([{ rezept: r, portionen }])}>In Bring</a></div>`}
     </div></main>`;
 }

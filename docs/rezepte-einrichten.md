@@ -32,5 +32,10 @@ Die Code-Mail ist für beide Apps dieselbe. Steht darin „Bautagebuch“, den T
 Ohne die Function (z. B. einmaliger Import aus dem Chat): `tools/karten-vorbereiten.mjs` macht aus gelesenen Karten
 Fotos und eine SQL-Datei. Erst die Fotos in den Bucket `rezepte` laden, dann die SQL ausführen. Beides nie einchecken.
 
+## 6. Bring
+1. SQL Editor: `supabase/migrations/0017_bring.sql` ausführen (vor der neuen App-Version).
+2. Edge Function `bring-seite` aus `supabase/functions/bring-seite/` bereitstellen, „Verify JWT with legacy secret“ aus: Bring meldet sich nicht an.
+   Sie zeigt nur Titel und Zutaten eines Einkaufs, nur mit Zufallsschlüssel, 24 Stunden lang.
+
 ## Entwicklung
 Nach Änderungen an `rezepte/`: `node tools/sw-liste.mjs && node tools/sw-version.mjs`, sonst kommt das Update nicht auf die Handys.

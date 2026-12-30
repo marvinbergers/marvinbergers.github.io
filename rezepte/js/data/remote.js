@@ -1,4 +1,5 @@
 // Zugriff auf Supabase: Tabellen und der private Fotospeicher „rezepte“.
+import { SUPABASE_URL } from '../config.js';
 import { base64, kachel } from '../lib/bild.js';
 
 const BILDER = 'rezepte-bilder'; // Cache im Gerät, damit Fotos auch ohne Netz da sind
@@ -52,6 +53,12 @@ export function remoteApi(sb, nutzerId) {
       const r = await fetch(url.replace('w_1600', `w_${breite}`));
       if (!r.ok) throw new Error(`Foto ${r.status}`);
       return r.blob();
+    },
+    /** Zutaten 24 Stunden für Bring freigeben; liefert die Adresse. Jeder Stand bekommt einen neuen Schlüssel, falls Bring Seiten zwischenspeichert. */
+    async bringFreigabe(satz) {
+      const schluessel = crypto.randomUUID();
+      ok(await sb.from('bring_freigaben').insert({ ...satz, schluessel }));
+      return `${SUPABASE_URL}/functions/v1/bring-seite?s=${schluessel}`;
     },
     bildWeg: weg,
     async papierkorb(id, hinein) {

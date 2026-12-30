@@ -114,9 +114,29 @@ describe('Rezepte', () => {
     await browser.close();
   });
 
+  it('Einkaufen: Rezepte wählen, zusammenzählen, abwählen', async () => {
+    const { browser, page, fehler } = await demo();
+    await page.getByRole('button', { name: 'Einkaufen' }).click();
+    for (const n of ['Linsensuppe mit Zitrone', 'Kartoffelpuffer mit Apfelmus']) await page.getByRole('checkbox', { name: n }).click();
+    await foto(page, 'einkauf-wahl');
+    await page.getByRole('link', { name: '2 Rezepte einkaufen' }).click();
+    await page.getByLabel('2 Zwiebel').waitFor();
+    expect(await page.getByLabel('2 EL Olivenöl').isChecked()).toBe(false);
+    await page.getByLabel('Mehr Portionen').first().click();
+    await page.getByText('300 g rote Linsen').click();
+    await page.getByText('Bring geht in der Vorschau nicht').waitFor();
+    await foto(page, 'einkauf');
+    await page.goto(page.url().replace(/#.*/, '#/rezept/demo-3'));
+    await page.getByLabel('Mehr Portionen').click();
+    await page.getByRole('link', { name: 'In Bring' }).click();
+    await page.getByText('750 g Gnocchi').waitFor();
+    expect(fehler).toEqual([]);
+    await browser.close();
+  });
+
   it('320 px: nichts läuft über; Tablet und dunkel', async () => {
     const { browser, page } = await demo({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
-    for (const h of ['/', '/rezept/demo-4', '/rezept/demo-4/bearbeiten', '/neu', '/karten', '/pruefen', '/mehr']) {
+    for (const h of ['/', '/rezept/demo-4', '/rezept/demo-4/bearbeiten', '/neu', '/karten', '/pruefen', '/einkauf/demo-1:2,demo-5:4', '/mehr']) {
       await page.evaluate((x) => { location.hash = `#${x}`; }, h);
       await page.waitForTimeout(150);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), h).toBeLessThanOrEqual(320);

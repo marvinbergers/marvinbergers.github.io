@@ -6,6 +6,7 @@ import { neuerImport } from './lib/karten.js';
 import { abonniere, aktiviere, beobachteUpdates, meldeWartend, wartenderWorker } from './lib/update.js';
 import { verwirfAlleEntwuerfe } from './lib/entwurf.js';
 import { Meldung, StoreKontext, Symbol, useStore } from './ui/basis.js';
+import { Einkauf } from './ui/Einkauf.js';
 import { Formular } from './ui/Formular.js';
 import { Import, Pruefen } from './ui/Import.js';
 import { Liste, vergissListe } from './ui/Liste.js';
@@ -41,8 +42,8 @@ function App({ abmelden, imp }) {
     ${DEMO && html`<p class="streifen">Vorschau mit erfundenen Rezepten. Nichts wird gespeichert.</p>`}
     ${!DEMO && store.fehler && html`<p class="streifen">Keine Verbindung. Du siehst den zuletzt geladenen Stand.</p>`}
     ${neueVersion && !form && html`<button type="button" class="streifen" onClick=${() => aktiviere(neueVersion)}>Neue Version da. Tippen zum Aktualisieren.</button>`}
-    ${form ? html`<${Formular} key=${id ?? 'neu'} id=${id} />` : seite === 'rezept' ? html`<${Rezept} key=${id} id=${id} />` : seite === 'karten' ? html`<${Import} imp=${imp} />` : seite === 'pruefen' ? html`<${Pruefen} />` : seite === 'mehr' ? html`<${Mehr} abmelden=${abmelden} />` : html`<${Liste} />`}
-    ${!form && html`<nav class="tabs" aria-label="Bereiche">${tab('#/', 'rezepte', 'Rezepte', !seite || seite === 'rezept' || seite === 'pruefen')}${tab('#/neu', 'neu', 'Neu', seite === 'karten')}${tab('#/mehr', 'mehr', 'Mehr', seite === 'mehr')}</nav>`}
+    ${form ? html`<${Formular} key=${id ?? 'neu'} id=${id} />` : seite === 'rezept' ? html`<${Rezept} key=${id} id=${id} />` : seite === 'einkauf' ? html`<${Einkauf} key=${id} auswahl=${id} />` : seite === 'karten' ? html`<${Import} imp=${imp} />` : seite === 'pruefen' ? html`<${Pruefen} />` : seite === 'mehr' ? html`<${Mehr} abmelden=${abmelden} />` : html`<${Liste} />`}
+    ${!form && html`<nav class="tabs" aria-label="Bereiche">${tab('#/', 'rezepte', 'Rezepte', !seite || ['rezept', 'pruefen', 'einkauf'].includes(seite))}${tab('#/neu', 'neu', 'Neu', seite === 'karten')}${tab('#/mehr', 'mehr', 'Mehr', seite === 'mehr')}</nav>`}
     <${Meldung} />`;
 }
 

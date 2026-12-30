@@ -81,3 +81,8 @@ Viele Karten stehen auch auf hellofresh.de, oft in anderer Fassung (andere Zutat
 - **Foto von der Website nur, wenn es dasselbe Bild ist** wie auf der Karte (Bildvergleich im Gerät), sonst ein Ausschnitt der Karte. Gleiche Zutaten reichen nicht: Eine Seite mit passenden Mengen zeigte Brokkoli statt Spargel.
 - Gesucht wird über die öffentliche Sitemap. Ist die Website nicht erreichbar, läuft der Import ohne sie weiter.
 - Mengen für 2, 3 und 4 Personen stehen im Formular als `270 | 360 | 500 g`; im Kochtext wird aus `300 ml [450 ml | 600 ml]` der Wert der gewählten Portionen.
+
+## Nachtrag Stufe 3: Bring ohne Cloudflare Worker
+- Bring liest die schema.org-Daten auch aus einer Seite, die als `text/plain` ausgeliefert wird (geprüft am 30.12.2026). Die Seite kommt deshalb aus der Edge Function `bring-seite`, der Worker entfällt.
+- Schreibweise für Bring: „1,5“ statt „1½“ (wird sonst „11⁄2“) und „Tomaten (2 Dosen)“, weil viele Einheiten unbekannt sind.
+- Die Freigabe entsteht schon beim Öffnen der Einkaufsansicht, damit „In Bring“ ein echter Link ist.

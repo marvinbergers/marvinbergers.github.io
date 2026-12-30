@@ -79,6 +79,12 @@ export function zeigeMenge(zutat, portionen) {
   return `${zeigeZahl(von, e)}${bis != null ? `–${zeigeZahl(bis, e)}` : ''}${einheit ? ` ${einheit}` : ''}`;
 }
 
+/** Schreibweise, die Bring richtig liest: „1,5“ statt „1½“ und „Tomaten (2 Dosen)“, denn viele Einheiten kennt es nicht. */
+export function bringZeile(z, portionen) {
+  const m = zeigeMenge(z, portionen).replace(new RegExp(`(\\d+)(${B})`, 'g'), (_, g, b) => dezimal(Number(g) + BRUECHE[b], 2));
+  return m && MEHRZAHL[z.einheit] ? `${z.name} (${m})` : `${m} ${z.name}`.trim();
+}
+
 export const zeile = (z, portionen) => `${zeigeMenge(z, portionen)} ${z.name}`.trim();
 const hatDrei = (z) => [2, 3, 4].every((p) => typeof z.mengen?.[p] === 'number');
 /** Zeile fürs Formular; bei Karten mit den gedruckten Werten für 2, 3 und 4 Personen. */

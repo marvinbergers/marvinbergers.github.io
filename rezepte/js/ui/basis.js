@@ -13,10 +13,17 @@ const PFADE = {
   kamera: 'M4 8h4l1.500-2.500h5L16 8h4v11H4zM12 10a3.300 3.300 0 1 1 0 6.600 3.300 3.300 0 0 1 0-6.600z',
   zu: 'M6 6l12 12M18 6L6 18',
   minus: 'M6 12h12',
+  haken: 'M5 12.5l4.500 4.500L19 7.500',
   stern: 'M12 3.500l2.600 5.500 6 .8-4.400 4.100 1.100 6L12 17l-5.300 2.900 1.100-6L3.400 9.800l6-.8z',
 };
 export const Symbol = ({ name, voll }) => html`<svg class="symbol" viewBox="0 0 24 24" aria-hidden="true" fill=${voll ? 'currentColor' : 'none'}
   stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d=${PFADE[name]} /></svg>`;
+
+/** Portionen einstellen, 1 bis 20. */
+export const Regler = ({ portionen, setze }) => html`<div class="regler" role="group" aria-label="Portionen">
+  <button type="button" class="rund" aria-label="Weniger Portionen" disabled=${portionen <= 1} onClick=${() => setze(portionen - 1)}><${Symbol} name="minus" /></button>
+  <span aria-live="polite"><b>${portionen}</b> ${portionen === 1 ? 'Portion' : 'Portionen'}</span>
+  <button type="button" class="rund" aria-label="Mehr Portionen" disabled=${portionen >= 20} onClick=${() => setze(portionen + 1)}><${Symbol} name="neu" /></button></div>`;
 
 export const StoreKontext = createContext(null);
 /** Store; die Komponente zeichnet sich bei jeder Änderung neu. */

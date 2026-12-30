@@ -44,6 +44,7 @@ export function demoApi() {
           zutaten: [z('Penne', 'g', 270, 400, 500), z('Hokkaido-Kürbis', 'g', 400, 600, 800), z('Schalotte', '', 1, 1.5, 2), { name: 'Salz', einheit: '', vorrat: true, mengen: {} }],
           schritte: [{ text: 'Kürbis entkernen und in 1 cm große Würfel schneiden.' }, { text: 'Mit 200 ml [300 ml | 400 ml] Wasser ablöschen und 10 Min. köcheln lassen.' }] } };
     },
+    async bringFreigabe() { return null; },
     async webFoto() { throw new Error('Vorschau'); },
     async papierkorb(id, hinein) { return { ...Object.assign(finde(id), { geloescht_am: hinein ? zeit() : null, geaendert_am: zeit() }) }; },
     async bewerten(rezept_id, { favorit, sterne }) {
