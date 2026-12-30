@@ -30,7 +30,7 @@ function meint(z, t) {
 export function zutatenImSchritt(zutaten, text) {
   const im = worte(text).map(stamm);
   // „Hello Paprika“ ist keine Paprika, und „Tomatenpesto“ meint das Pesto, nicht die Kirschtomaten.
-  const genau = new Set(zutaten.flatMap((z) => worte(z.name).map(stamm)));
+  const genau = new Set(zutaten.flatMap((z) => worte(z.name.replace(EIGEN, ' ')).map(stamm)));
   const frei = worte(text.replace(EIGEN, ' ')).map(stamm);
   return zutaten.filter((z) => {
     if (z.vorrat && !Object.keys(z.mengen ?? {}).length) return false;

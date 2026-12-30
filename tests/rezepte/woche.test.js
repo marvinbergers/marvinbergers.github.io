@@ -46,6 +46,7 @@ describe('Kochmodus', () => {
     expect(f('Tomatenhälften, Sahne und Gemüsebrühpulver einrühren')).toEqual(['Kirschtomaten', 'Kochsahne', 'Gemüsebrühe']);
     expect(f('Gewürzmischung „Hello Smokey Paprika“ mit Karotten mischen')).toEqual(['Gewürzmischung „Hello Smoky Paprika“', 'Karotte']);
     expect(f('Tomatenpesto unter den Reis rühren, Champignons dazu')).toEqual(['Basmatireis', 'Tomatenpesto', 'Champignons']);
+    expect(f('Paprika anrösten')).toEqual(['rote Spitzpaprika']);
     expect(f('Das Gemüse kreisförmig anrichten')).toEqual([]);
   });
 });
