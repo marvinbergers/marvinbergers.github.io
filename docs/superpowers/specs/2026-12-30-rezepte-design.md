@@ -1,0 +1,69 @@
+# Rezepte-App – Design
+
+**Stand:** 30.12.2026, Entwurf, noch nicht freigegeben.
+
+## Absicht
+Zwei Personen führen eine gemeinsame Rezeptsammlung am Handy: schön, übersichtlich, mit den vorhandenen HelloFresh-Karten. Zutaten landen mit einem Tipp in der gemeinsamen Bring-Liste.
+
+## Ziele der ersten Version
+- Rezepte suchen, filtern, Portionen umrechnen; Favoriten, Bewertung, Notizen.
+- Rezepte anlegen: HelloFresh-Karte (Foto), Link von einer Webseite, von Hand.
+- Sammelimport für 30–150 Karten (Vorder- und Rückseite).
+- Zutaten nach Bring: einzelnes Rezept oder mehrere gesammelt.
+- Wochenplan und Kochmodus.
+
+## Nicht-Ziele
+- Keine eigene Einkaufsliste (das macht Bring), keine Nährwert-Auswertung, kein öffentliches Teilen.
+- Kartenfotos und Rezepttexte kommen nie ins Repository, denn es ist öffentlich.
+
+## Aufbau
+| Teil | Lösung |
+|---|---|
+| App | `rezepte/`, PWA mit Preact/htm ohne Build-Schritt, wie `bautagebuch/` |
+| Datenbank, Anmeldung | bestehendes Supabase-Projekt, Anmeldung per E-Mail-Code |
+| Fotos | eigener, privater R2-Bucket `rezepte` mit eigener Signier-Funktion |
+| Karten und Links lesen | Edge Functions mit Claude, nach dem Muster von `beleg-lesen` |
+| Seite für Bring | kleiner Cloudflare Worker (Konto besteht durch R2) |
+
+**Zugriff:** eigene Freigabeliste `rezepte_nutzer` und Prüffunktion `darf_rezepte()`. `ist_familie()` reicht nicht, weil das Bautagebuch mehr Nutzer hat. Alle Tabellen mit RLS, `anon` ohne Rechte.
+
+**Warum ein Worker:** Bring ruft die Rezeptseite von seinen Servern ab, sie muss also ohne Anmeldung erreichbar sein. Supabase-Funktionen liefern HTML bei GET nur als `text/plain` aus. GitHub Pages ist statisch und öffentlich, dort müssten die Rezepte ins Repository.
+
+## Daten
+- `rezepte`: Titel, Untertitel, Quelle (`hellofresh`, `link`, `eigen`), Quell-Link, Basisportionen, Dauer, Schwierigkeit, Schlagworte, Bild, Kartenfotos vorn/hinten, Status (`pruefen`, `fertig`).
+- `rezept_zutaten`: Reihenfolge, Name, Menge, Einheit, Portionszahl, `vorrat` (z. B. Salz, Öl). HelloFresh druckt Mengen je Portionszahl; gedruckte Werte haben Vorrang, nur dazwischen wird gerechnet.
+- `rezept_schritte`: Reihenfolge, Text, optionale Timer-Minuten.
+- `rezept_bewertungen`: je Person Favorit und Sterne. Notizen: gemeinsam, mit Verfasser.
+- `wochenplan`: Datum, Rezept, Portionen.
+- `bring_freigaben`: zufälliger Schlüssel (128 Bit), Titel, Portionen, Zutaten, Ablauf nach 24 Stunden.
+
+## Bring
+1. Rezept öffnen, Portionen wählen, „In Bring“ tippen. Vorräte sind abgewählt, einzelne Zutaten lassen sich abwählen.
+2. Die App legt eine Freigabe an und öffnet den Bring-Import mit der Worker-Adresse.
+3. Der Worker liefert nur Titel, Portionen und Zutaten als schema.org-`Recipe`; `noindex`, abgelaufene Schlüssel ergeben 404.
+4. In Bring die Auswahl bestätigen.
+
+**Gesammelt:** Rezepte in der Sammlung oder im Wochenplan markieren. Gleiche Zutaten mit gleicher Einheit werden addiert (g/kg und ml/l umgerechnet), alles andere bleibt getrennt stehen. Bring bekommt daraus eine Freigabe „Einkauf KW …“.
+
+**Risiko:** Die Entwickleranleitung von Bring war beim Entwurf nicht abrufbar. Link-Format und Übernahme der Mengen sind unbestätigt. Deshalb Stufe 0. Der inoffizielle Weg über die Bring-Zugangsdaten ist nur Rückfall und braucht eine neue Entscheidung.
+
+## Import
+**Karten:** Viele Fotos auf einmal wählen. Die App verkleinert sie, die Erkennung ordnet Vorder- und Rückseite über Titel und Reihenfolge zu. Pro Karte ein Aufruf, damit ein Abbruch nur eine Karte betrifft und der Import fortgesetzt werden kann. Ergebnis landet unter „Zu prüfen“: Foto neben den erkannten Feldern, unsichere oder fehlende Angaben markiert. Gleiche Titel werden als mögliche Dublette gemeldet. Nichts wird ungeprüft fertig.
+
+**Link:** Die Funktion liest zuerst die schema.org-Daten der Seite, sonst wertet Claude den Text aus. Nur `https`, keine internen Adressen, Größen- und Zeitgrenze.
+
+**Fehler:** Kartenfoto bleibt immer erhalten, das Rezept lässt sich dann von Hand ausfüllen.
+
+## Oberfläche
+Vier Bereiche: **Rezepte** (Bildkacheln, Suche, Filter nach Dauer, Schlagwort, Favorit), **Woche**, **Neu**, **Mehr**. Rezeptseite: großes Bild, Portionsregler, Zutaten, Schritte, feste Knöpfe „In Bring“ und „Kochen“. Kochmodus: ein Schritt je Seite in großer Schrift, Bildschirm bleibt an, Timer, passende Zutaten eingeblendet. Eigene Gestaltung mit Food-Fotos im Mittelpunkt, hell und dunkel. Gespeicherte Rezepte sind offline lesbar; Bearbeiten, Import und Bring brauchen Netz.
+
+## Stufen
+0. **Bring-Probe:** erfundenes Testrezept, Import auf einem echten Handy prüfen (Zutaten, Mengen, Portionen).
+1. Sammlung, Rezeptseite, eigene Rezepte, Favoriten und Notizen, Anmeldung.
+2. Karten-Erkennung und Sammelimport, zuerst mit fünf Karten.
+3. Bring einzeln und gesammelt.
+4. Wochenplan und Kochmodus.
+5. Import per Link.
+
+## Prüfung
+Unit-Tests für Portionsrechnung, Zusammenzählen und Antwortprüfung; Datenbank-Tests für RLS (Nutzer nur des Bautagebuchs sieht nichts); Worker-Test für Ablauf und fehlende Schlüssel; E2E für Anlegen, Suchen, Freigabe.
