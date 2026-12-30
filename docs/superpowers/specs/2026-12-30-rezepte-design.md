@@ -1,6 +1,6 @@
 # Rezepte-App – Design
 
-**Stand:** 30.12.2026, Entwurf, noch nicht freigegeben.
+**Stand:** 30.12.2026, vom Nutzer freigegeben („Ja, passt so“).
 
 ## Absicht
 Zwei Personen führen eine gemeinsame Rezeptsammlung am Handy: schön, übersichtlich, mit den vorhandenen HelloFresh-Karten. Zutaten landen mit einem Tipp in der gemeinsamen Bring-Liste.
