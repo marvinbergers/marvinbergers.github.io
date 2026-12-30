@@ -1,6 +1,7 @@
 // Zugriff auf Supabase: Tabellen und der private Fotospeicher „rezepte“.
 import { SUPABASE_URL } from '../config.js';
 import { base64, kachel } from '../lib/bild.js';
+import { heute, plus } from '../lib/woche.js';
 
 const BILDER = 'rezepte-bilder'; // Cache im Gerät, damit Fotos auch ohne Netz da sind
 export class Konflikt extends Error {}
@@ -13,11 +14,12 @@ export function remoteApi(sb, nutzerId) {
   const weg = (pfad) => fotos().remove([pfad, kachel(pfad)]).catch(() => {}); // Reste stören nicht
   return {
     async laden() {
-      const [darf, nutzer, rezepte, bewertungen, notizen] = await Promise.all([
+      const [darf, nutzer, rezepte, bewertungen, notizen, plan] = await Promise.all([
         sb.rpc('darf_rezepte'), sb.from('rezepte_nutzer').select('*'), sb.from('rezepte').select('*'),
-        sb.from('rezept_bewertungen').select('*'), sb.from('rezept_notizen').select('*').order('erstellt_am')]);
+        sb.from('rezept_bewertungen').select('*'), sb.from('rezept_notizen').select('*').order('erstellt_am'),
+        sb.from('wochenplan').select('*').gte('datum', plus(heute(), -60))]);
       if (ok(darf) !== true) throw new NichtFreigeschaltet();
-      return { ich: nutzerId, nutzer: ok(nutzer).map((n) => n.name), rezepte: ok(rezepte), bewertungen: ok(bewertungen), notizen: ok(notizen) };
+      return { ich: nutzerId, nutzer: ok(nutzer).map((n) => n.name), rezepte: ok(rezepte), bewertungen: ok(bewertungen), notizen: ok(notizen), plan: ok(plan) };
     },
     /**
      * felder: nur Inhalte. stand: geaendert_am beim Öffnen; hat inzwischen jemand gespeichert, gibt es einen Konflikt.
@@ -69,6 +71,9 @@ export function remoteApi(sb, nutzerId) {
     },
     async notiz(rezept_id, text) { return ok(await sb.from('rezept_notizen').insert({ rezept_id, text }).select().single()); },
     async notizWeg(id) { ok(await sb.from('rezept_notizen').delete().eq('id', id)); },
+    async einplanen(datum, rezept_id, portionen) { return ok(await sb.from('wochenplan').insert({ datum, rezept_id, portionen }).select().single()); },
+    async planPortionen(id, portionen) { ok(await sb.from('wochenplan').update({ portionen }).eq('id', id)); },
+    async planWeg(id) { ok(await sb.from('wochenplan').delete().eq('id', id)); },
     async bild(pfad) {
       const c = await globalThis.caches?.open(BILDER).catch(() => null);
       const url = `/rezepte/bild/${pfad}`;

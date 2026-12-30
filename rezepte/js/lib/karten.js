@@ -2,6 +2,7 @@
 import { KarteUnlesbar } from '../data/remote.js';
 import { GLEICH, KARTE, WEB, uebereinstimmung } from './bildvergleich.js';
 import * as bilder from './bild.js';
+import { haltWach } from './wach.js';
 
 /** Vergleichsform für Namen; Umlaute können in Dateinamen zerlegt oder durch „_“ ersetzt sein. */
 export const namensform = (t) => `${t ?? ''}`.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
@@ -92,10 +93,10 @@ export function neuerImport(store, teile = bilder) {
   async function starte() {
     if (laeuft) return;
     laeuft = true; melde();
-    wach = await globalThis.navigator?.wakeLock?.request('screen').catch(() => null);
+    wach = haltWach();
     const arbeite = async () => { for (let k; (k = karten.find((x) => x.stand === 'bereit'));) await lies(k); };
     await Promise.all(Array.from({ length: GLEICHZEITIG }, arbeite));
-    laeuft = false; wach?.release().catch(() => {}); melde();
+    laeuft = false; wach(); melde();
   }
   return {
     get karten() { return karten; }, get laeuft() { return laeuft; },

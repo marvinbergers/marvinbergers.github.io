@@ -37,5 +37,8 @@ Fotos und eine SQL-Datei. Erst die Fotos in den Bucket `rezepte` laden, dann die
 2. Edge Function `bring-seite` aus `supabase/functions/bring-seite/` bereitstellen, „Verify JWT with legacy secret“ aus: Bring meldet sich nicht an.
    Sie zeigt nur Titel und Zutaten eines Einkaufs, nur mit Zufallsschlüssel, 24 Stunden lang.
 
+## 7. Wochenplan
+SQL Editor: `supabase/migrations/0018_wochenplan.sql` ausführen (vor der neuen App-Version).
+
 ## Entwicklung
 Nach Änderungen an `rezepte/`: `node tools/sw-liste.mjs && node tools/sw-version.mjs`, sonst kommt das Update nicht auf die Handys.

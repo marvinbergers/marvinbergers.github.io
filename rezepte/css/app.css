@@ -101,7 +101,9 @@ button:disabled { opacity: .45; cursor: default; }
 
 /* Einkaufen */
 .aktion { position: sticky; z-index: 3; bottom: calc(78px + env(safe-area-inset-bottom)); margin-top: 28px; }
-.aktion .knopf { width: 100%; min-height: 52px; box-shadow: 0 0 0 6px var(--grund); }
+.aktion { display: flex; gap: 10px; background: var(--grund); box-shadow: 0 0 0 6px var(--grund), 0 10px 0 6px var(--grund); border-radius: 10px; }
+.aktion .knopf { flex: 1; min-height: 52px; }
+.knopf.hell { background: var(--flaeche); color: var(--blau); }
 .kopfzeile { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .kachel-haken { position: absolute; z-index: 1; top: 8px; left: 8px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--blau); color: var(--auf-blau); }
 .kacheln .gewaehlt .foto::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px var(--blau); border-radius: inherit; }
@@ -119,6 +121,49 @@ button:disabled { opacity: .45; cursor: default; }
 .haken span { min-width: 0; overflow-wrap: anywhere; }
 .haken small { display: block; margin: 0; }
 .haken input:not(:checked) + span { color: var(--leise); }
+
+/* Woche */
+.woche { max-width: 680px; }
+.reihe.eng { flex-wrap: nowrap; }
+.tag { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linie); }
+.tag h2 { font-size: 1.1rem; }
+.tag h2 small { margin-left: 4px; color: var(--leise); font-size: .92rem; font-weight: 400; }
+.tag.heute h2 { color: var(--blau); }
+.tag.vorbei .gericht { opacity: .6; }
+.gericht { display: grid; grid-template-columns: 76px minmax(0, 1fr) 44px; gap: 12px; align-items: start; padding: 8px 0; }
+.gericht .foto { width: 76px; height: 84px; border-radius: 6px; }
+.gericht-name { display: block; margin-bottom: 4px; color: inherit; font-weight: 650; line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; }
+.gericht .regler { gap: 4px; }
+.gericht .regler span { min-width: 5.6em; }
+.gericht > .rund { background: none; color: var(--leise); }
+.aussuchen { max-width: 680px; }
+.pruef-liste button { padding: 0; border: 0; background: none; text-align: left; }
+.einplanen { margin-top: 6px; }
+.einplanen .filterzeile { margin-top: 0; }
+.einplanen .filter small { display: block; margin: 0; color: var(--leise); font-weight: 400; }
+
+/* Kochmodus */
+.kochen { display: flex; flex-direction: column; max-width: 820px; min-height: 100vh; min-height: 100dvh; margin-inline: auto; padding: calc(12px + env(safe-area-inset-top)) var(--rand) 0; }
+.kochen header { display: flex; align-items: center; gap: 14px; }
+.kochen header div { min-width: 0; }
+.kochen h1 { font-size: 1.08rem; letter-spacing: 0; line-height: 1.25; }
+.fortschritt { display: flex; gap: 5px; margin-top: 14px; }
+.fortschritt span { flex: 1; height: 5px; border-radius: 3px; background: var(--linie); }
+.fortschritt .an { background: var(--blau); }
+.koch-schritt { flex: 1; padding: 26px 0 30px; }
+.koch-schritt > p { font-size: clamp(1.4rem, 5.6vw, 1.9rem); font-weight: 500; line-height: 1.38; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.koch-schritt .knopf { gap: 9px; }
+.koch-schritt .zutaten { margin-top: 24px; padding: 4px 16px; border-radius: 10px; background: var(--flaeche); }
+.kochen footer { position: sticky; bottom: 0; padding: 10px 0 calc(14px + env(safe-area-inset-bottom)); background: var(--grund); }
+.koch-knoepfe { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
+.koch-knoepfe .knopf { min-height: 58px; }
+.timer { display: grid; gap: 6px; margin-bottom: 10px; }
+.timer.oben { position: sticky; z-index: 4; top: 0; margin: 0; padding: calc(6px + env(safe-area-inset-top)) var(--rand) 6px; background: var(--grund); }
+.timer li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 6px 4px 16px; border-radius: 10px; background: var(--flaeche); }
+.timer li > :first-child { flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+.timer b { margin-right: 12px; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.timer .um { background: var(--butter); color: #17264a; }
+.timer .rund { background: none; color: inherit; }
 
 /* Formular */
 .formular { max-width: 680px; padding-top: 0; }
@@ -151,12 +196,12 @@ textarea { resize: vertical; line-height: 1.55; field-sizing: content; }
 .zeilen small { display: block; color: var(--leise); }
 .zeilen small.rot { color: var(--tomate); }
 .karten-liste { margin-top: 18px; }
-.karten-liste li > div:first-child, .pruef-liste a > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+.karten-liste li > div:first-child, .pruef-liste a > div:last-child, .pruef-liste button > div:last-child { min-width: 0; overflow-wrap: anywhere; }
 .paar { display: flex; gap: 6px; margin-bottom: 6px; }
 .paar img { width: 96px; height: 72px; object-fit: cover; border-radius: 4px; background: var(--flaeche); }
 .unten { margin-top: 24px; }
 .pruef-liste { margin-top: 18px; }
-.pruef-liste a { display: flex; align-items: center; gap: 14px; width: 100%; color: inherit; font-weight: 650; text-decoration: none; }
+.pruef-liste a, .pruef-liste button { display: flex; align-items: center; gap: 14px; width: 100%; color: inherit; font-weight: 650; text-decoration: none; }
 .pruef-liste small { font-weight: 400; }
 .pruef-liste .foto { flex: none; width: 76px; height: 76px; border-radius: 6px; }
 .offen { display: block; margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: var(--butter); color: #17264a; font-weight: 650; text-decoration: none; }
@@ -188,6 +233,8 @@ textarea { resize: vertical; line-height: 1.55; field-sizing: content; }
 .tabs a { flex: 1; max-width: 170px; display: grid; justify-items: center; gap: 1px; padding: 6px 0 4px; border-radius: 10px; color: var(--leise); font-size: .84rem; font-weight: 600; text-decoration: none; }
 .tabs a[aria-current] { color: var(--blau); }
 .meldung-platz { position: fixed; z-index: 6; inset: auto 12px calc(84px + env(safe-area-inset-bottom)); display: grid; justify-items: center; pointer-events: none; }
+/* Nicht über dem festen Knopf */
+#app:has(.aktion) .meldung-platz { bottom: calc(146px + env(safe-area-inset-bottom)); }
 .meldung { display: flex; align-items: center; gap: 18px; max-width: 480px; padding: 10px 18px; border-radius: 10px; background: var(--tinte); color: var(--grund); pointer-events: auto; }
 .meldung button { min-height: 44px; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -49,7 +49,7 @@ describe('Store', () => {
 });
 
 describe('Supabase-Zugriff', () => {
-  const kette = (data) => { const k = { data, error: null }; for (const m of ['select', 'update', 'insert', 'eq', 'order', 'single', 'upsert']) k[m] = vi.fn(() => k); return k; };
+  const kette = (data) => { const k = { data, error: null }; for (const m of ['select', 'update', 'insert', 'eq', 'gte', 'order', 'single', 'upsert']) k[m] = vi.fn(() => k); return k; };
   it('nicht freigeschaltet', async () => {
     const sb = { rpc: async () => ({ data: false }), from: () => kette([]) };
     await expect(remoteApi(sb, 'u').laden()).rejects.toThrow(NichtFreigeschaltet);

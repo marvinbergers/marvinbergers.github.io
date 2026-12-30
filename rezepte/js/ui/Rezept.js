@@ -4,6 +4,7 @@ import { dauerText } from '../lib/suche.js';
 import { wahlAdresse } from '../lib/bring.js';
 import { schrittText, zeigeMenge } from '../lib/zutaten.js';
 import { Karte } from './Karte.js';
+import { Einplanen } from './Woche.js';
 import { Foto, Regler, Symbol, melde, useStore, versuche } from './basis.js';
 
 const STUFEN = { 1: 'einfach', 2: 'mittel', 3: 'anspruchsvoll' };
@@ -33,10 +34,10 @@ function Notizen({ rezept, store }) {
       <button type="submit" class="knopf still" disabled=${laeuft || !text.trim()}>Notieren</button></form></section>`;
 }
 
-export function Rezept({ id }) {
+export function Rezept({ id, start }) {
   const store = useStore();
   const r = store.rezept(id);
-  const [gewaehlt, setPortionen] = useState(null);
+  const [gewaehlt, setPortionen] = useState(start);
   if (!r) return html`<main class="seite nichts"><p>Dieses Rezept gibt es nicht mehr.</p><a class="knopf still" href="#/">Zu den Rezepten</a></main>`;
   const portionen = gewaehlt ?? r.portionen;
   const meine = store.meine(id);
@@ -54,7 +55,8 @@ export function Rezept({ id }) {
       <a class="rund" href=${`#/rezept/${id}/bearbeiten`} aria-label="Bearbeiten"><${Symbol} name="stift" /></a></nav>
     <div class="blatt">
       <header><h1>${r.titel}</h1>${r.untertitel && html`<p class="untertitel">${r.untertitel}</p>`}
-        ${fakten.length > 0 && html`<ul class="fakten">${fakten.map((f) => html`<li key=${f}>${f}</li>`)}</ul>`}</header>
+        ${fakten.length > 0 && html`<ul class="fakten">${fakten.map((f) => html`<li key=${f}>${f}</li>`)}</ul>`}
+        <${Einplanen} rezept=${r} portionen=${portionen} /></header>
       <div class="spalten">
         <section class="zutaten-teil">
           <div class="zutaten-kopf"><h2>Zutaten</h2>
@@ -77,6 +79,8 @@ export function Rezept({ id }) {
       </section>
       ${(r.karte_vorn || r.karte_hinten) && html`<details class="original"><summary>Originalkarte ansehen</summary><${Karte} rezept=${r} zuerst="vorn" /></details>`}
       <${Notizen} rezept=${r} store=${store} />
-      ${r.zutaten.length > 0 && html`<div class="aktion"><a class="knopf" href=${wahlAdresse([{ rezept: r, portionen }])}>In Bring</a></div>`}
+      ${(r.zutaten.length > 0 || r.schritte.length > 0) && html`<div class="aktion">
+        ${r.zutaten.length > 0 && html`<a class="knopf hell" href=${wahlAdresse([{ rezept: r, portionen }])}>In Bring</a>`}
+        ${r.schritte.length > 0 && html`<a class="knopf" href=${`#/kochen/${id}:${portionen}/1`}>Kochen</a>`}</div>`}
     </div></main>`;
 }

@@ -4,13 +4,13 @@ import { bringLink, einkauf, einkaufPortionen, einkaufTitel, leseWahl } from '..
 import { Regler, Symbol, useStore } from './basis.js';
 
 /** Zutaten ansehen, abwählen und an Bring geben. */
-export function Einkauf({ auswahl }) {
+export function Einkauf({ auswahl, ausWoche }) {
   const store = useStore();
   const [wahl, setWahl] = useState(() => leseWahl(auswahl));
   const [anders, setAnders] = useState({}); // vom Üblichen abweichende Häkchen
   const [stand, setStand] = useState({});
   const [versuch, setVersuch] = useState(0);
-  const liste = wahl.flatMap(({ id, portionen }) => { const rezept = store.rezept(id); return rezept ? [{ rezept, portionen }] : []; });
+  const liste = wahl.flatMap(({ id, portionen }, nr) => { const rezept = store.rezept(id); return rezept ? [{ rezept, portionen, nr }] : []; }); // im Wochenplan kann ein Gericht zweimal stehen
   const posten = einkauf(liste);
   const an = (p) => anders[p.id] ?? !p.vorrat;
   const texte = posten.filter(an).map((p) => p.bring);
@@ -32,10 +32,10 @@ export function Einkauf({ auswahl }) {
     <span>${p.text}${liste.length > 1 && html`<small>${p.aus.join(', ')}</small>`}</span></label></li>`;
   const vorrat = posten.filter((p) => p.vorrat);
   return html`<main class="seite einkauf">
-    <a class="zurueck" href=${liste.length === 1 ? `#/rezept/${liste[0].rezept.id}` : '#/'}><${Symbol} name="zurueck" />Zurück</a>
+    <a class="zurueck" href=${ausWoche ? '#/woche' : liste.length === 1 ? `#/rezept/${liste[0].rezept.id}` : '#/'}><${Symbol} name="zurueck" />Zurück</a>
     <h1>Einkaufen</h1>
-    <ul class="einkauf-rezepte">${liste.map(({ rezept, portionen }) => html`<li key=${rezept.id}><h2>${rezept.titel}</h2>
-      <${Regler} portionen=${portionen} setze=${(n) => setWahl(wahl.map((w) => (w.id === rezept.id ? { ...w, portionen: n } : w)))} /></li>`)}</ul>
+    <ul class="einkauf-rezepte">${liste.map(({ rezept, portionen, nr }) => html`<li key=${nr}><h2>${rezept.titel}</h2>
+      <${Regler} portionen=${portionen} setze=${(n) => setWahl(wahl.map((w, i) => (i === nr ? { ...w, portionen: n } : w)))} /></li>`)}</ul>
     <ul class="haken">${posten.filter((p) => !p.vorrat).map((p) => html`<${Posten} key=${p.id} p=${p} />`)}</ul>
     ${vorrat.length > 0 && html`<h2>Aus dem Vorrat</h2><p class="still-text">Hake an, was fehlt.</p><ul class="haken">${vorrat.map((p) => html`<${Posten} key=${p.id} p=${p} />`)}</ul>`}
     <div class="aktion">${!texte.length ? html`<span class="knopf still">Nichts ausgewählt</span>`

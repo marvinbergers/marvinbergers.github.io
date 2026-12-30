@@ -9,6 +9,7 @@ const foto = async (page, name) => { if (BILDER) { await page.waitForTimeout(250
 async function demo(opts = HANDY) {
   const x = await openPage(opts);
   x.fehler = [];
+  x.page.setDefaultTimeout(6000);
   x.page.on('pageerror', (e) => x.fehler.push(e.message));
   await x.page.goto(`${APP}?demo`);
   await x.page.locator('.kacheln li').first().waitFor();
@@ -134,9 +135,67 @@ describe('Rezepte', () => {
     await browser.close();
   });
 
+  it('Woche: einplanen, Portionen, einkaufen', async () => {
+    const { browser, page, fehler } = await demo();
+    await page.getByText('Ofenlachs auf Fenchel').click();
+    await page.getByText('In den Wochenplan').click();
+    await page.getByRole('button', { name: /^Heute/ }).click();
+    await page.getByText('Eingeplant: Heute').waitFor();
+    await page.getByRole('link', { name: 'Woche', exact: true }).click();
+    const heute = page.locator('.tag.heute');
+    expect(await heute.locator('.gericht-name').allTextContents()).toEqual(['Linsensuppe mit Zitrone', 'Ofenlachs auf Fenchel']);
+    await heute.getByLabel('Mehr Portionen').last().click();
+    await heute.getByLabel(/^Gericht für Heute/).click();
+    await page.getByPlaceholder('Gericht oder Zutat').fill('lachs');
+    await foto(page, 'aussuchen');
+    await page.getByRole('button', { name: /Ofenlachs/ }).click();
+    await page.getByRole('heading', { name: 'Diese Woche' }).waitFor();
+    expect(await heute.locator('.gericht-name').count()).toBe(3);
+    await foto(page, 'woche');
+    await page.getByLabel('Linsensuppe mit Zitrone entfernen').click();
+    await page.getByText('Linsensuppe mit Zitrone entfernt').waitFor();
+    expect(await heute.locator('.gericht-name').count()).toBe(2);
+    await page.getByRole('link', { name: /einkaufen$/ }).click();
+    await page.getByText('5 Lachsfilets').waitFor();
+    await page.getByLabel('Mehr Portionen').first().click();
+    await page.getByText('6 Lachsfilets').waitFor();
+    await page.getByText('Zurück').click();
+    await page.getByLabel('Woche danach').click();
+    await page.getByRole('heading', { name: 'Nächste Woche' }).waitFor();
+    expect(fehler).toEqual([]);
+    await browser.close();
+  });
+
+  it('Kochen: Schritte, Zutaten, Timer', async () => {
+    const { browser, page, fehler } = await demo();
+    await page.clock.install();
+    await page.getByText('Hähnchencurry mit Kokosmilch').click();
+    await page.getByLabel('Mehr Portionen').click();
+    await page.getByRole('link', { name: 'Kochen' }).click();
+    await page.getByText('Schritt 1 von 3, 3 Portionen').waitFor();
+    await page.getByText('Weiter').click();
+    await page.getByText('Weiter').click();
+    await page.getByText('Schritt 3 von 3').waitFor();
+    expect(await page.locator('.zutaten li').allInnerTexts()).toEqual(['1½ Dosen\nKokosmilch', '1½\nLimette']);
+    await page.getByLabel('Timer 8 Min. starten').click();
+    await page.getByText('8:00').waitFor();
+    await foto(page, 'kochen');
+    await page.reload();
+    await page.getByText('Schritt 3 von 3').waitFor();
+    await page.getByText('Fertig gekocht').click();
+    await page.getByText('225 g').first().waitFor();
+    await foto(page, 'timer-oben');
+    await page.clock.fastForward('08:05');
+    await page.getByText('Fertig!').waitFor();
+    await page.getByLabel(/^Timer .* beenden$/).click();
+    expect(await page.locator('.timer').count()).toBe(0);
+    expect(fehler).toEqual([]);
+    await browser.close();
+  });
+
   it('320 px: nichts läuft über; Tablet und dunkel', async () => {
     const { browser, page } = await demo({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
-    for (const h of ['/', '/rezept/demo-4', '/rezept/demo-4/bearbeiten', '/neu', '/karten', '/pruefen', '/einkauf/demo-1:2,demo-5:4', '/mehr']) {
+    for (const h of ['/', '/rezept/demo-4', '/rezept/demo-4/bearbeiten', '/neu', '/karten', '/pruefen', '/einkauf/demo-1:2,demo-5:4', '/woche', '/woche/2026-12-31', '/kochen/demo-4:2/3', '/mehr']) {
       await page.evaluate((x) => { location.hash = `#${x}`; }, h);
       await page.waitForTimeout(150);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), h).toBeLessThanOrEqual(320);

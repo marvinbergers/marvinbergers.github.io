@@ -1,8 +1,8 @@
 // Service Worker: hält die Rezepte-App offline verfügbar.
 importScripts('js/lib/sw-strategie.js');
 // Nach jeder Änderung an App-Dateien: node tools/sw-liste.mjs && node tools/sw-version.mjs
-const CACHE = 'rezepte-v5';
-const INHALT = 'ab0401b98370dc53';
+const CACHE = 'rezepte-v9';
+const INHALT = 'e115540800a14108';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/main.js', 'js/config.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'fonts/bricolage-grotesque-latin-opsz-normal.woff2',
@@ -10,10 +10,13 @@ const SHELL = [
   'js/ui/Formular.js',
   'js/ui/Import.js',
   'js/ui/Karte.js',
+  'js/ui/Kochen.js',
   'js/ui/Liste.js',
   'js/ui/Login.js',
   'js/ui/Mehr.js',
   'js/ui/Rezept.js',
+  'js/ui/Timer.js',
+  'js/ui/Woche.js',
   'js/ui/basis.js',
   'js/data/demo.js',
   'js/data/remote.js',
@@ -24,9 +27,13 @@ const SHELL = [
   'js/lib/bring.js',
   'js/lib/entwurf.js',
   'js/lib/karten.js',
+  'js/lib/kochen.js',
   'js/lib/suche.js',
   'js/lib/sw-strategie.js',
+  'js/lib/timer.js',
   'js/lib/update.js',
+  'js/lib/wach.js',
+  'js/lib/woche.js',
   'js/lib/zutaten.js',
   'js/vendor/htm.js',
   'js/vendor/preact.js',

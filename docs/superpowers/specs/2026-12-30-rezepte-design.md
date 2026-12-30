@@ -86,3 +86,8 @@ Viele Karten stehen auch auf hellofresh.de, oft in anderer Fassung (andere Zutat
 - Bring liest die schema.org-Daten auch aus einer Seite, die als `text/plain` ausgeliefert wird (geprüft am 30.12.2026). Die Seite kommt deshalb aus der Edge Function `bring-seite`, der Worker entfällt.
 - Schreibweise für Bring: „1,5“ statt „1½“ (wird sonst „11⁄2“) und „Tomaten (2 Dosen)“, weil viele Einheiten unbekannt sind.
 - Die Freigabe entsteht schon beim Öffnen der Einkaufsansicht, damit „In Bring“ ein echter Link ist.
+
+## Nachtrag Stufe 4: Wochenplan und Kochmodus
+- Ein Gericht kann mehrmals in der Woche stehen, jeweils mit eigenen Portionen. „Einkaufen“ nimmt nur Tage ab heute.
+- Timer entstehen aus den Zeiten im Kochtext, bei „8–10 Min.“ zum früheren Zeitpunkt. Sie laufen beim Blättern weiter; der Ton braucht die offene App, denn eine Web-App darf im Hintergrund nicht klingeln.
+- Der Schritt steht in der Adresse, so geht beim Neuladen nichts verloren.

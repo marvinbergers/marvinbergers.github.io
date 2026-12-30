@@ -1,6 +1,6 @@
 // Zustand der App: zuerst der im Gerät gespeicherte Stand, dann der frische vom Server.
 const SCHLUESSEL = 'rezepte-daten';
-const LEER = { ich: null, nutzer: [], rezepte: [], bewertungen: [], notizen: [] };
+const LEER = { ich: null, nutzer: [], rezepte: [], bewertungen: [], notizen: [], plan: [] };
 
 export function neuerStore(api, ablage = globalThis.localStorage) {
   let daten = LEER;
@@ -15,6 +15,7 @@ export function neuerStore(api, ablage = globalThis.localStorage) {
   const ersetze = (r) => setze({ rezepte: [...daten.rezepte.filter((x) => x.id !== r.id), r] });
   const meine = (id) => daten.bewertungen.find((b) => b.rezept_id === id && b.nutzer_id === daten.ich);
   const bilder = new Map();
+  let kette = Promise.resolve(); // Portionen nacheinander speichern, der letzte Tipp gewinnt
 
   return {
     get daten() { return daten; }, get geladen() { return geladen; }, get fehler() { return fehler; },
@@ -63,6 +64,19 @@ export function neuerStore(api, ablage = globalThis.localStorage) {
     },
     async notiz(id, text) { const n = await api.notiz(id, text); setze({ notizen: [...daten.notizen, n] }); },
     async notizWeg(id) { await api.notizWeg(id); setze({ notizen: daten.notizen.filter((n) => n.id !== id) }); },
+    /** Gerichte eines Tages, ohne gelöschte Rezepte. */
+    plan: (tag) => daten.plan.filter((p) => p.datum === tag).sort((a, b) => `${a.erstellt_am}`.localeCompare(`${b.erstellt_am}`))
+      .flatMap((p) => { const rezept = daten.rezepte.find((r) => r.id === p.rezept_id && !r.geloescht_am); return rezept ? [{ ...p, rezept }] : []; }),
+    async einplanen(datum, rezept_id, portionen) { const p = await api.einplanen(datum, rezept_id, portionen); setze({ plan: [...daten.plan, p] }); return p; },
+    planPortionen(id, portionen) {
+      const mit = (n) => setze({ plan: daten.plan.map((p) => (p.id === id ? { ...p, portionen: n } : p)) });
+      const alt = daten.plan.find((p) => p.id === id)?.portionen;
+      mit(portionen);
+      const p = kette.then(() => api.planPortionen(id, portionen)).catch((e) => { mit(alt); throw e; });
+      kette = p.catch(() => {});
+      return p;
+    },
+    async planWeg(id) { await api.planWeg(id); setze({ plan: daten.plan.filter((p) => p.id !== id) }); },
     bild(pfad) {
       if (!bilder.has(pfad)) {
         const p = api.bild(pfad).then((b) => URL.createObjectURL(b));

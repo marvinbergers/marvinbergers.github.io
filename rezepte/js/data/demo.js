@@ -1,5 +1,6 @@
 // Vorschau (?demo): erfundene Rezepte, nur im Speicher des Browsers.
 import { ausText, schritteAusText } from '../lib/zutaten.js';
+import { heute, plus } from '../lib/woche.js';
 import { Konflikt } from './remote.js';
 
 const r = (nr, titel, untertitel, dauer_min, schlagworte, zutaten, vorrat, schritte, quelle = 'eigen') => ({
@@ -20,11 +21,12 @@ export function demoApi() {
   const bewertungen = [{ rezept_id: 'demo-3', nutzer_id: ich, name: 'Alex', favorit: true, sterne: 5 }, { rezept_id: 'demo-3', nutzer_id: 'demo-du', name: 'Kim', favorit: false, sterne: 4 },
     { rezept_id: 'demo-1', nutzer_id: ich, name: 'Alex', favorit: true, sterne: null }];
   const notizen = [{ id: 'n1', rezept_id: 'demo-3', name: 'Kim', text: 'Beim nächsten Mal doppelt so viel Salbei.', erstellt_am: '2026-12-20T18:00:00Z' }];
+  const plan = [[0, 'demo-1', 4], [1, 'demo-3', 2]].map(([n, rezept_id, portionen]) => ({ id: `p${n}`, datum: plus(heute(), n), rezept_id, portionen, erstellt_am: '2026-12-20T18:00:00Z' }));
   const fotos = new Map();
   const zeit = () => new Date().toISOString();
   const finde = (id) => rezepte.find((x) => x.id === id);
   return {
-    laden: async () => structuredClone({ ich, nutzer: ['Alex', 'Kim'], rezepte, bewertungen, notizen }),
+    laden: async () => structuredClone({ ich, nutzer: ['Alex', 'Kim'], rezepte, bewertungen, notizen, plan }),
     async speichern(id, felder, stand, foto, karten = {}) {
       if (id && finde(id).geaendert_am !== stand) throw new Konflikt();
       const satz = id ? finde(id) : { id: crypto.randomUUID(), bild: null, geloescht_am: null, erstellt_am: zeit() };
@@ -55,6 +57,9 @@ export function demoApi() {
     },
     async notiz(rezept_id, text) { const n = { id: crypto.randomUUID(), rezept_id, name: 'Alex', text, erstellt_am: zeit() }; notizen.push(n); return { ...n }; },
     async notizWeg(id) { notizen.splice(notizen.findIndex((n) => n.id === id), 1); },
+    async einplanen(datum, rezept_id, portionen) { const p = { id: crypto.randomUUID(), datum, rezept_id, portionen, erstellt_am: zeit() }; plan.push(p); return { ...p }; },
+    async planPortionen(id, portionen) { plan.find((p) => p.id === id).portionen = portionen; },
+    async planWeg(id) { plan.splice(plan.findIndex((p) => p.id === id), 1); },
     async bild(pfad) { return fotos.get(pfad); },
   };
 }

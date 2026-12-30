@@ -4,15 +4,21 @@ import { neuerStore } from './data/store.js';
 import { NichtFreigeschaltet } from './data/remote.js';
 import { neuerImport } from './lib/karten.js';
 import { abonniere, aktiviere, beobachteUpdates, meldeWartend, wartenderWorker } from './lib/update.js';
+import { leseWahl } from './lib/bring.js';
+import { timer } from './lib/timer.js';
+import { istTag } from './lib/woche.js';
 import { verwirfAlleEntwuerfe } from './lib/entwurf.js';
 import { Meldung, StoreKontext, Symbol, useStore } from './ui/basis.js';
 import { Einkauf } from './ui/Einkauf.js';
 import { Formular } from './ui/Formular.js';
 import { Import, Pruefen } from './ui/Import.js';
+import { Kochen } from './ui/Kochen.js';
 import { Liste, vergissListe } from './ui/Liste.js';
 import { Login } from './ui/Login.js';
 import { Mehr } from './ui/Mehr.js';
 import { Rezept } from './ui/Rezept.js';
+import { Timer } from './ui/Timer.js';
+import { Aussuchen, Woche, vergissWoche } from './ui/Woche.js';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const lies = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
@@ -37,13 +43,16 @@ function App({ abmelden, imp }) {
 
   const [seite, id, unter] = weg;
   const form = seite === 'neu' || unter === 'bearbeiten';
+  const zahl = Number(unter); const portionen = Number.isInteger(zahl) && zahl >= 1 && zahl <= 20 ? zahl : null;
+  if (seite === 'kochen') { const [w] = leseWahl(id); return html`<${Kochen} key=${w?.id} id=${w?.id} portionen=${w?.portionen} schritt=${unter} /><${Meldung} />`; }
   const tab = (ziel, name, text, an) => html`<a href=${ziel} aria-current=${an ? 'page' : undefined}><${Symbol} name=${name} /><span>${text}</span></a>`;
   return html`
     ${DEMO && html`<p class="streifen">Vorschau mit erfundenen Rezepten. Nichts wird gespeichert.</p>`}
     ${!DEMO && store.fehler && html`<p class="streifen">Keine Verbindung. Du siehst den zuletzt geladenen Stand.</p>`}
     ${neueVersion && !form && html`<button type="button" class="streifen" onClick=${() => aktiviere(neueVersion)}>Neue Version da. Tippen zum Aktualisieren.</button>`}
-    ${form ? html`<${Formular} key=${id ?? 'neu'} id=${id} />` : seite === 'rezept' ? html`<${Rezept} key=${id} id=${id} />` : seite === 'einkauf' ? html`<${Einkauf} key=${id} auswahl=${id} />` : seite === 'karten' ? html`<${Import} imp=${imp} />` : seite === 'pruefen' ? html`<${Pruefen} />` : seite === 'mehr' ? html`<${Mehr} abmelden=${abmelden} />` : html`<${Liste} />`}
-    ${!form && html`<nav class="tabs" aria-label="Bereiche">${tab('#/', 'rezepte', 'Rezepte', !seite || ['rezept', 'pruefen', 'einkauf'].includes(seite))}${tab('#/neu', 'neu', 'Neu', seite === 'karten')}${tab('#/mehr', 'mehr', 'Mehr', seite === 'mehr')}</nav>`}
+    <${Timer} />
+    ${form ? html`<${Formular} key=${id ?? 'neu'} id=${id} />` : seite === 'rezept' ? html`<${Rezept} key=${`${id}/${unter}`} id=${id} start=${portionen} />` : seite === 'woche' ? (istTag(id) ? html`<${Aussuchen} key=${id} tag=${id} />` : html`<${Woche} />`) : seite === 'einkauf' ? html`<${Einkauf} key=${id} auswahl=${id} ausWoche=${unter === 'woche'} />` : seite === 'karten' ? html`<${Import} imp=${imp} />` : seite === 'pruefen' ? html`<${Pruefen} />` : seite === 'mehr' ? html`<${Mehr} abmelden=${abmelden} />` : html`<${Liste} />`}
+    ${!form && html`<nav class="tabs" aria-label="Bereiche">${tab('#/', 'rezepte', 'Rezepte', !seite || ['rezept', 'pruefen'].includes(seite) || (seite === 'einkauf' && unter !== 'woche'))}${tab('#/woche', 'woche', 'Woche', seite === 'woche' || unter === 'woche')}${tab('#/neu', 'neu', 'Neu', seite === 'karten')}${tab('#/mehr', 'mehr', 'Mehr', seite === 'mehr')}</nav>`}
     <${Meldung} />`;
 }
 
@@ -67,7 +76,7 @@ async function start() {
   sbm.onAuthChange(sb, async (ereignis, session) => {
     if (ereignis === 'SIGNED_IN') { drin(session); return; }
     // Abgemeldet: nichts bleibt auf dem Gerät zurück.
-    if (store) { await store.vergessen().catch(() => {}); verwirfAlleEntwuerfe(); vergissListe(); }
+    if (store) { await store.vergessen().catch(() => {}); verwirfAlleEntwuerfe(); vergissListe(); vergissWoche(); timer.vergiss(); }
     store = null; wer = null;
     render(null, wurzel);
     render(html`<${Login} auth=${{ requestCode: (e) => sbm.requestCode(sb, e), verifyCode: (e, c) => sbm.verifyCode(sb, e, c) }} />`, wurzel);
