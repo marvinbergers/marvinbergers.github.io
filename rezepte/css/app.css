@@ -1,0 +1,137 @@
+@font-face { font-family: "Bricolage"; src: url("../fonts/bricolage-grotesque-latin-opsz-normal.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+/* Leitmotiv: das karierte Geschirrtuch. Farbe tragen nur Tuch und Fotos, der Rest bleibt weiß und tintenblau. */
+:root {
+  color-scheme: light dark;
+  --grund: #fff; --flaeche: #eef2f9; --tinte: #17264a; --leise: #56627e; --linie: #d6ddea; --blau: #2849a8; --auf-blau: #fff; --tomate: #c9302c; --butter: #e0a100;
+  --rand: max(18px, env(safe-area-inset-left));
+  font: 400 17px/1.5 Bricolage, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root { --grund: #101a33; --flaeche: #1c2948; --tinte: #edf1fa; --leise: #a5b1cd; --linie: #33426a; --blau: #9db5ff; --auf-blau: #101a33; --tomate: #ff8d84; --butter: #f5c542; } }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--grund); color: var(--tinte); -webkit-tap-highlight-color: transparent; overflow-x: clip; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1 { font-size: 2.1rem; font-weight: 750; line-height: 1.05; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere; }
+h2 { font-size: 1.3rem; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+h3 { font-size: 1rem; font-weight: 650; }
+a { color: var(--blau); }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
+.symbol { width: 24px; height: 24px; flex: none; display: block; }
+.still-text { color: var(--leise); }
+
+.knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 20px; border: 0; border-radius: 10px; background: var(--blau); color: var(--auf-blau); font-weight: 650; text-decoration: none; }
+.knopf.still { background: var(--flaeche); color: var(--tinte); }
+.text-knopf { min-height: 44px; padding: 8px 0; border: 0; background: none; color: var(--blau); font-weight: 600; }
+.text-knopf.rot { color: var(--tomate); }
+.rund { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--flaeche); color: var(--tinte); }
+
+/* Tuch: zwei halbdurchsichtige Streifenlagen, wo sie sich kreuzen, wird es dunkler – wie gewebt. */
+.tuch { --f: 40 73 168; background-color: #fff;
+  background-image: repeating-linear-gradient(0deg, rgb(var(--f) / .62) 0 18px, transparent 18px 36px), repeating-linear-gradient(90deg, rgb(var(--f) / .62) 0 18px, transparent 18px 36px); }
+.tuch-1 { --f: 201 48 44; } .tuch-2 { --f: 46 125 82; } .tuch-3 { --f: 224 161 0; }
+.foto { position: relative; overflow: hidden; background-color: var(--flaeche); }
+.foto.tuch { background-color: #fff; }
+.foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.seite { max-width: 1120px; margin-inline: auto; padding: calc(20px + env(safe-area-inset-top)) var(--rand) calc(110px + env(safe-area-inset-bottom)); }
+.streifen { display: block; width: 100%; margin: 0; padding: calc(8px + env(safe-area-inset-top)) var(--rand) 8px; border: 0; background: var(--tinte); color: var(--grund); font-size: .88rem; text-align: center; }
+
+/* Sammlung */
+.suche { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding-inline: 14px; border-radius: 12px; background: var(--flaeche); color: var(--leise); }
+.suche:focus-within { outline: 3px solid var(--blau); }
+.suche input { flex: 1; min-width: 0; min-height: 50px; border: 0; outline: 0; background: none; color: var(--tinte); }
+.filterzeile { display: flex; gap: 8px; margin: 12px calc(-1 * var(--rand)) 0; padding: 3px var(--rand); overflow-x: auto; scrollbar-width: none; }
+.filterzeile::-webkit-scrollbar { display: none; }
+.filter { flex: none; min-height: 44px; padding: 6px 15px; border: 1.5px solid var(--linie); border-radius: 10px; background: none; font-weight: 550; }
+.filter[aria-pressed="true"] { border-color: var(--blau); background: var(--blau); color: var(--auf-blau); }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 154px), 1fr)); gap: 26px 14px; margin-top: 20px; }
+.kacheln a { position: relative; display: block; color: inherit; text-decoration: none; }
+.kacheln .foto { aspect-ratio: 4 / 5; border-radius: 6px; transition: transform .15s; }
+.kacheln a:active .foto { transform: scale(.98); }
+.kacheln h2 { margin-top: 10px; font-size: 1.08rem; font-weight: 650; hyphens: auto; overflow-wrap: anywhere; }
+.kacheln p { margin-top: 2px; color: var(--leise); font-size: .92rem; }
+.kachel-herz { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #c9302c; }
+.kachel-herz .symbol { width: 20px; height: 20px; }
+@media (min-width: 700px) { .kacheln { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 32px 20px; } }
+.nichts { padding-top: 64px; text-align: center; display: grid; justify-items: center; gap: 16px; }
+.leer { display: grid; justify-items: start; gap: 14px; max-width: 520px; }
+.leer-tuch { width: 100%; aspect-ratio: 3 / 2; border-radius: 6px; margin-bottom: 10px; }
+
+/* Rezept */
+.rezept { position: relative; padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+.foto.gross { height: min(56vh, 100vw); }
+.foto.gross.tuch { height: 190px; }
+.ueber-foto { position: absolute; z-index: 1; inset: calc(12px + env(safe-area-inset-top)) var(--rand) auto; display: flex; gap: 10px; }
+.ueber-foto span { flex: 1; }
+.ueber-foto .rund { background: var(--grund); }
+.ueber-foto .an { color: var(--tomate); }
+.blatt { position: relative; max-width: 1040px; margin: -22px auto 0; padding: 26px var(--rand) 0; border-radius: 22px 22px 0 0; background: var(--grund); }
+.untertitel { margin-top: 8px; color: var(--leise); font-size: 1.1rem; line-height: 1.35; }
+.fakten { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.fakten li { padding: 3px 11px; border-radius: 7px; background: var(--flaeche); font-size: .92rem; font-weight: 550; }
+.spalten { display: grid; gap: 38px; margin-top: 30px; }
+.zutaten-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
+.regler { display: flex; align-items: center; gap: 8px; }
+.regler span { min-width: 6.2em; text-align: center; font-variant-numeric: tabular-nums; }
+.zutaten li { display: grid; grid-template-columns: 5.6em 1fr; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--linie); }
+.zutaten li:last-child { border-bottom: 0; }
+.menge { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.zutaten-teil h3 { margin-top: 20px; color: var(--leise); }
+.schritte { counter-reset: s; margin-top: 14px; }
+.schritte li { position: relative; padding: 0 0 22px 46px; max-width: 66ch; counter-increment: s; overflow-wrap: anywhere; }
+.schritte li::before { content: counter(s); position: absolute; left: 0; top: -5px; width: 30px; font-size: 1.7rem; font-weight: 750; line-height: 1.2; color: var(--blau); }
+.bewertung, .notizen { margin-top: 34px; }
+.sterne { display: flex; margin: 6px 0 4px -9px; }
+.sterne button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: var(--leise); }
+.sterne .an { color: var(--butter); }
+.sterne .symbol { width: 30px; height: 30px; }
+.notiz { position: relative; margin-top: 12px; padding: 12px 54px 12px 16px; border-radius: 10px; background: var(--flaeche); overflow-wrap: anywhere; }
+.notiz small { color: var(--leise); }
+.notiz .rund { position: absolute; top: 6px; right: 6px; }
+.notizen form { display: flex; gap: 10px; margin-top: 14px; }
+.notizen input { flex: 1; min-width: 0; }
+@media (min-width: 800px) {
+  .spalten { grid-template-columns: minmax(300px, 2fr) 3fr; gap: 56px; }
+  .foto.gross { height: 46vh; }
+}
+
+/* Formular */
+.formular { max-width: 680px; padding-top: 0; }
+.form-kopf { position: sticky; z-index: 2; top: 0; display: flex; justify-content: space-between; align-items: center; margin-inline: calc(-1 * var(--rand)); padding: calc(10px + env(safe-area-inset-top)) var(--rand) 10px; background: var(--grund); }
+form > label, .drei label, .etikett > label { display: block; margin-top: 18px; font-weight: 650; }
+label small { margin-left: 6px; color: var(--leise); font-size: .88rem; font-weight: 400; }
+label > input, label > textarea, label > select, .notizen input { display: block; width: 100%; min-height: 50px; margin-top: 6px; padding: 11px 14px; border: 1.5px solid var(--linie); border-radius: 10px; background: var(--grund); font-weight: 400; }
+.suche > input, .notizen input { margin-top: 0; }
+.suche > input { padding: 0; border: 0; border-radius: 0; background: none; }
+textarea { resize: vertical; line-height: 1.55; field-sizing: content; }
+.drei { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 12px; }
+.foto-wahl { position: relative; cursor: pointer; }
+.foto-wahl .foto { aspect-ratio: 3 / 2; border-radius: 10px; }
+.foto-wahl span { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 96px; border: 2px dashed var(--linie); border-radius: 10px; color: var(--blau); }
+.foto-wahl.mit span { position: absolute; right: 12px; bottom: 12px; min-height: 44px; padding-inline: 14px; border: 0; background: var(--grund); }
+.foto-wahl input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.foto-wahl:focus-within { outline: 3px solid var(--blau); outline-offset: 2px; border-radius: 10px; }
+.formular .rot { margin-top: 28px; }
+.fehler { margin-top: 14px; padding: 12px 14px; border-left: 4px solid var(--tomate); background: var(--flaeche); }
+.hinweis { margin-top: 10px; color: var(--leise); }
+
+.mehr section { margin-top: 30px; max-width: 60ch; }
+.mehr section > p, .zeilen { margin-top: 6px; }
+.mehr > .knopf { margin-top: 34px; }
+.zeilen li { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--linie); }
+
+.anmeldung { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
+.etikett { width: min(380px, 100%); padding: 30px 26px; border-radius: 6px; background: var(--grund); }
+.etikett .knopf { width: 100%; margin: 16px 0 12px; }
+
+.tabs { position: fixed; z-index: 5; inset: auto 0 0; display: flex; justify-content: center; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linie); background: var(--grund); }
+.tabs a { flex: 1; max-width: 170px; display: grid; justify-items: center; gap: 1px; padding: 6px 0 4px; border-radius: 10px; color: var(--leise); font-size: .84rem; font-weight: 600; text-decoration: none; }
+.tabs a[aria-current] { color: var(--blau); }
+.meldung-platz { position: fixed; z-index: 6; inset: auto 12px calc(84px + env(safe-area-inset-bottom)); display: grid; justify-items: center; pointer-events: none; }
+.meldung { display: flex; align-items: center; gap: 18px; max-width: 480px; padding: 10px 18px; border-radius: 10px; background: var(--tinte); color: var(--grund); pointer-events: auto; }
+.meldung button { min-height: 44px; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

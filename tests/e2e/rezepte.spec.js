@@ -1,0 +1,112 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { startServer, stopServer, openPage } from './server.js';
+
+const APP = 'http://127.0.0.1:8099/rezepte/';
+const HANDY = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const BILDER = process.env.BILDER; // Ordner für Bildschirmfotos zum Ansehen
+const foto = async (page, name) => { if (BILDER) { await page.waitForTimeout(250); await page.screenshot({ path: `${BILDER}/${name}.png` }); } };
+
+async function demo(opts = HANDY) {
+  const x = await openPage(opts);
+  x.fehler = [];
+  x.page.on('pageerror', (e) => x.fehler.push(e.message));
+  await x.page.goto(`${APP}?demo`);
+  await x.page.locator('.kacheln li').first().waitFor();
+  return x;
+}
+
+describe('Rezepte', () => {
+  beforeAll(startServer);
+  afterAll(stopServer);
+
+  it('suchen, öffnen, Portionen, bewerten, notieren', async () => {
+    const { browser, page, fehler } = await demo();
+    await foto(page, 'liste');
+    await page.getByPlaceholder('Gericht oder Zutat').fill('salbei');
+    expect(await page.locator('.kacheln li').count()).toBe(1);
+    await page.getByText('Gnocchi mit Salbeibutter').click();
+    await page.getByText('500 g').waitFor();
+    await foto(page, 'rezept');
+    await page.getByLabel('Mehr Portionen').click();
+    await page.getByText('750 g').waitFor();
+    await page.getByLabel('4 Sterne', { exact: true }).click();
+    expect(await page.getByLabel('4 Sterne', { exact: true }).getAttribute('aria-pressed')).toBe('true');
+    await page.getByLabel('Neue Notiz').fill('Mehr Rucola');
+    await page.getByText('Notieren').click();
+    await page.getByText('Mehr Rucola').waitFor();
+    await foto(page, 'rezept-unten');
+    await page.getByLabel('Zurück zu den Rezepten').click();
+    expect(await page.getByPlaceholder('Gericht oder Zutat').inputValue()).toBe('salbei');
+    expect(fehler).toEqual([]);
+    await browser.close();
+  });
+
+  it('anlegen mit Foto, Entwurf überlebt, bearbeiten, löschen, zurückholen', async () => {
+    const { browser, page, fehler } = await demo();
+    await page.getByRole('link', { name: 'Neu', exact: true }).click();
+    await page.getByText('Speichern').click();
+    await page.getByText('braucht einen Namen').waitFor();
+    await page.getByLabel('Name').fill('Tomatensalat');
+    await page.getByLabel('Zutaten').fill('500 g Tomaten\n1 rote Zwiebel');
+    await page.reload();
+    await page.getByText('Dein angefangener Text ist wieder da').waitFor();
+    expect(await page.getByLabel('Name').inputValue()).toBe('Tomatensalat');
+    await page.getByLabel('Zubereitung').fill('1. Schneiden\n2. Mischen');
+    const jpg = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 600; const g = c.getContext('2d');
+      g.fillStyle = '#e8ded0'; g.fillRect(0, 0, 900, 600); g.fillStyle = '#fff'; g.beginPath(); g.arc(450, 300, 260, 0, 7); g.fill();
+      for (let i = 0; i < 40; i++) { g.fillStyle = ['#c9302c', '#e0523a', '#4b8b3b'][i % 3]; g.beginPath(); g.arc(450 + Math.cos(i * 2.4) * i * 4.6, 300 + Math.sin(i * 2.4) * i * 4.6, 34, 0, 7); g.fill(); }
+      return c.toDataURL('image/jpeg').split(',')[1]; });
+    await page.locator('input[type=file]').setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpg, 'base64') });
+    await page.locator('.foto-wahl img').waitFor();
+    await foto(page, 'formular');
+    await page.getByText('Speichern').click();
+    await page.locator('.foto.gross img').waitFor();
+    expect(await page.locator('.schritte li').allTextContents()).toEqual(['Schneiden', 'Mischen']);
+    await foto(page, 'rezept-foto');
+    await page.getByLabel('Bearbeiten').click();
+    await page.getByLabel('Name').fill('Sommersalat');
+    await page.getByText('Speichern').click();
+    await page.getByRole('heading', { name: 'Sommersalat' }).waitFor();
+    await page.getByLabel('Zurück zu den Rezepten').click();
+    await page.locator('.kacheln img').waitFor();
+    await foto(page, 'liste-foto');
+    await page.getByText('Sommersalat').click();
+    await page.getByLabel('Bearbeiten').click();
+    await page.getByText('Rezept löschen').click();
+    await page.getByText('Rückgängig').click();
+    await page.getByText('Sommersalat').waitFor();
+    await page.getByText('Mehr', { exact: true }).click();
+    await foto(page, 'mehr');
+    expect(fehler).toEqual([]);
+    await browser.close();
+  });
+
+  it('320 px: nichts läuft über; Tablet und dunkel', async () => {
+    const { browser, page } = await demo({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+    for (const h of ['/', '/rezept/demo-4', '/rezept/demo-4/bearbeiten', '/neu', '/mehr']) {
+      await page.evaluate((x) => { location.hash = `#${x}`; }, h);
+      await page.waitForTimeout(150);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), h).toBeLessThanOrEqual(320);
+    }
+    await browser.close();
+    const t = await demo({ viewport: { width: 1024, height: 768 }, colorScheme: 'dark' });
+    await foto(t.page, 'tablet-liste');
+    await t.page.getByText('Hähnchencurry').click();
+    await t.page.getByText('Currypaste').first().waitFor();
+    await foto(t.page, 'tablet-rezept');
+    await t.browser.close();
+  });
+
+  it('ohne Anmeldung: nur der Login; Hülle startet offline', async () => {
+    const { browser, ctx, page } = await openPage(HANDY);
+    await page.goto(APP);
+    await page.getByText('Code anfordern').waitFor();
+    await foto(page, 'login');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await ctx.setOffline(true);
+    await page.reload();
+    await page.getByText('Code anfordern').waitFor();
+    await browser.close();
+  });
+});

@@ -1,7 +1,7 @@
 // Baut die Fremdbibliotheken einmalig als eigenständige ES-Module nach bautagebuch/js/vendor/.
 // Kein Build-Schritt für die App selbst: Ergebnis wird eingecheckt.
 import { build } from 'esbuild';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 
 const out = 'bautagebuch/js/vendor';
 const entries = {
@@ -26,4 +26,5 @@ for (const [file, contents] of Object.entries(entries)) {
 }
 const pkg = (n) => JSON.parse(readFileSync(`node_modules/${n}/package.json`, 'utf8')).version;
 writeFileSync(`${out}/VERSIONS.txt`, ['preact', 'htm', '@supabase/supabase-js', 'exifr', 'fflate'].map((n) => `${n} ${pkg(n)}`).join('\n') + '\n');
+for (const f of ['preact.js', 'htm.js', 'supabase.js']) copyFileSync(`${out}/${f}`, `rezepte/js/vendor/${f}`);
 console.log('vendor ok');
