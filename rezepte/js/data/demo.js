@@ -26,7 +26,7 @@ export function demoApi() {
   const zeit = () => new Date().toISOString();
   const finde = (id) => rezepte.find((x) => x.id === id);
   return {
-    laden: async () => structuredClone({ ich, nutzer: ['Alex', 'Kim'], rezepte, bewertungen, notizen, plan }),
+    laden: async () => structuredClone({ ich, name: 'Alex', nutzer: ['Alex', 'Kim'], rezepte, bewertungen, notizen, plan }),
     async speichern(id, felder, stand, foto, karten = {}) {
       if (id && finde(id).geaendert_am !== stand) throw new Konflikt();
       const satz = id ? finde(id) : { id: crypto.randomUUID(), bild: null, geloescht_am: null, erstellt_am: zeit() };
@@ -55,17 +55,17 @@ export function demoApi() {
     async bringFreigabe() { return null; },
     async webFoto() { throw new Error('Vorschau'); },
     async papierkorb(id, hinein) { return { ...Object.assign(finde(id), { geloescht_am: hinein ? zeit() : null, geaendert_am: zeit() }) }; },
-    async bewerten(rezept_id, { favorit, sterne }) {
-      const i = bewertungen.findIndex((b) => b.rezept_id === rezept_id && b.nutzer_id === ich);
-      const b = { rezept_id, nutzer_id: ich, name: 'Alex', favorit, sterne };
-      if (i >= 0) bewertungen[i] = b; else bewertungen.push(b);
-      return { ...b };
+    async aendere(op) {
+      const s = op.satz && { ...op.satz, ...(op.art === 'bewerten' || op.art === 'notiz' ? { name: 'Alex' } : {}) };
+      const raus = (liste, id) => { const i = liste.findIndex((x) => x.id === id); if (i >= 0) liste.splice(i, 1); };
+      if (op.art === 'bewerten') { const i = bewertungen.findIndex((b) => b.rezept_id === s.rezept_id && b.nutzer_id === ich); if (i >= 0) bewertungen[i] = s; else bewertungen.push(s); }
+      if (op.art === 'notiz') notizen.push(s);
+      if (op.art === 'notizWeg') raus(notizen, op.id);
+      if (op.art === 'planen') plan.push(s);
+      if (op.art === 'portionen') plan.find((p) => p.id === op.id).portionen = op.portionen;
+      if (op.art === 'planWeg') raus(plan, op.id);
+      return s ? { ...s } : null;
     },
-    async notiz(rezept_id, text) { const n = { id: crypto.randomUUID(), rezept_id, name: 'Alex', text, erstellt_am: zeit() }; notizen.push(n); return { ...n }; },
-    async notizWeg(id) { notizen.splice(notizen.findIndex((n) => n.id === id), 1); },
-    async einplanen(datum, rezept_id, portionen) { const p = { id: crypto.randomUUID(), datum, rezept_id, portionen, erstellt_am: zeit() }; plan.push(p); return { ...p }; },
-    async planPortionen(id, portionen) { plan.find((p) => p.id === id).portionen = portionen; },
-    async planWeg(id) { plan.splice(plan.findIndex((p) => p.id === id), 1); },
     async bild(pfad) { return fotos.get(pfad); },
   };
 }

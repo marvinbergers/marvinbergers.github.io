@@ -23,8 +23,9 @@ describe('Woche', () => {
     const p = await s.einplanen('2027-02-01', 'demo-2', 2);
     s.planPortionen(p.id, 3); await s.planPortionen(p.id, 4);
     expect(s.plan('2027-02-01')).toMatchObject([{ portionen: 4, rezept: { id: 'demo-2' } }]);
-    api.planPortionen = async () => { throw new Error('offline'); };
-    await expect(s.planPortionen(p.id, 5)).rejects.toThrow();
+    api.aendere = async () => { throw Object.assign(new Error('abgelehnt'), { code: '23514' }); };
+    s.planPortionen(p.id, 5); expect(s.plan('2027-02-01')[0].portionen).toBe(5);
+    await new Promise((r) => setTimeout(r, 5));
     expect(s.plan('2027-02-01')[0].portionen).toBe(4);
     await s.papierkorb('demo-2', true);
     expect(s.plan('2027-02-01')).toEqual([]);

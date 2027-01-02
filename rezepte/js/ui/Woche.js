@@ -1,11 +1,11 @@
 import { html } from '../vendor/htm.js';
-import { useState } from '../vendor/preact.js';
+import { useRef, useState } from '../vendor/preact.js';
 import { kachel } from '../lib/bild.js';
 import { wahlAdresse } from '../lib/bring.js';
 import { dauerText, filtere } from '../lib/suche.js';
 import { datumKurz, heute, montag, plus, tagName, woche, wochenName } from '../lib/woche.js';
 import { zurueckNach } from '../lib/weg.js';
-import { Foto, Regler, Symbol, melde, useStore, versuche } from './basis.js';
+import { Foto, Regler, Symbol, melde, useStore } from './basis.js';
 import { Blatt, Kopf } from './Rahmen.js';
 
 let gemerkt = null; // angesehene Woche; null: die laufende
@@ -19,8 +19,8 @@ export function Woche() {
   const tage = woche(mo).map((tag) => ({ tag, gerichte: store.plan(tag) }));
   // Vergangenes ist gegessen und muss nicht mehr eingekauft werden.
   const einkauf = tage.filter((t) => t.tag >= jetzt).flatMap((t) => t.gerichte);
-  const weg = (g) => versuche(store.planWeg(g.id).then(() => melde(`${g.rezept.titel} entfernt`,
-    { text: 'Rückgängig', tun: () => versuche(store.einplanen(g.datum, g.rezept.id, g.portionen), 'Wiederherstellen') })), 'Entfernen');
+  const weg = (g) => { store.planWeg(g.id); melde(`${g.rezept.titel} entfernt`,
+    { text: 'Rückgängig', tun: () => store.einplanen(g.datum, g.rezept.id, g.portionen) }); };
   return html`<main class="seite woche">
     <${Kopf} titel=${wochenName(mo)}>
       <button type="button" class="rund glas" aria-label="Woche davor" onClick=${() => setMo(plus(mo, -7))}><${Symbol} name="zurueck" /></button>
@@ -32,7 +32,7 @@ export function Woche() {
       ${gerichte.map((g) => html`<div class="gericht" key=${g.id}>
         <a href=${`#/rezept/${g.rezept.id}/${g.portionen}`} tabindex="-1" aria-hidden="true"><${Foto} rezept=${g.rezept} pfad=${g.rezept.bild && kachel(g.rezept.bild)} /></a>
         <div><a class="gericht-name" href=${`#/rezept/${g.rezept.id}/${g.portionen}`}>${g.rezept.titel}</a>
-          <${Regler} portionen=${g.portionen} setze=${(n) => versuche(store.planPortionen(g.id, n), 'Speichern')} /></div>
+          <${Regler} portionen=${g.portionen} setze=${(n) => store.planPortionen(g.id, n)} /></div>
         <button type="button" class="rund" aria-label=${`${g.rezept.titel} entfernen`} onClick=${() => weg(g)}><${Symbol} name="zu" /></button></div>`)}
     </section>`)}
     ${einkauf.length > 0 && html`<div class="aktion"><a class="knopf" href=${`${wahlAdresse(einkauf)}/woche`}>${einkauf.length === 1 ? '1 Gericht' : `${einkauf.length} Gerichte`} einkaufen</a></div>`}
@@ -43,14 +43,13 @@ export function Woche() {
 export function Aussuchen({ tag }) {
   const store = useStore();
   const [text, setText] = useState('');
-  const [laeuft, setLaeuft] = useState(false);
+  const fertig = useRef(false);
   const favoriten = new Set(store.aktive().filter((r) => store.meine(r.id)?.favorit).map((r) => r.id));
   const treffer = filtere(store.aktive(), { text }).sort((a, b) => favoriten.has(b.id) - favoriten.has(a.id));
-  const nimm = async (r) => {
-    if (laeuft) return;
-    setLaeuft(true);
-    await versuche(store.einplanen(tag, r.id, r.portionen).then(() => { zurueckNach('#/woche'); }), 'Einplanen');
-    setLaeuft(false);
+  const nimm = (r) => {
+    if (fertig.current) return; // zweiter Tipp, während die Seite schon wechselt
+    fertig.current = true;
+    store.einplanen(tag, r.id, r.portionen); zurueckNach('#/woche');
   };
   return html`<main class="seite tief aussuchen">
     <${Kopf} titel=${`${tagName(tag)}, ${datumKurz(tag)}`} zurueck="#/woche" />
@@ -68,8 +67,8 @@ export function Einplanen({ rezept, portionen }) {
   const [offen, setOffen] = useState(false);
   const jetzt = heute();
   const nimm = (tag) => {
-    versuche(store.einplanen(tag, rezept.id, portionen).then((p) => melde(`Eingeplant: ${tagName(tag)}, ${datumKurz(tag)}`,
-      { text: 'Rückgängig', tun: () => versuche(store.planWeg(p.id), 'Entfernen') })), 'Einplanen'); };
+    const p = store.einplanen(tag, rezept.id, portionen); melde(`Eingeplant: ${tagName(tag)}, ${datumKurz(tag)}`,
+      { text: 'Rückgängig', tun: () => store.planWeg(p.id) }); };
   const Tag = ({ tag, zu }) => { const da = store.plan(tag).map((g) => g.rezept.titel).join(', ');
     return html`<li><button type="button" onClick=${() => { zu(); nimm(tag); }}><span class="zeilen-text">${tagName(tag)}, ${datumKurz(tag)}${da && html`<small>${da}</small>`}</span><${Symbol} name="neu" /></button></li>`; };
   return html`<button type="button" class="knopf still einplanen" aria-haspopup="dialog" onClick=${() => setOffen(true)}><${Symbol} name="woche" />In den Wochenplan</button>

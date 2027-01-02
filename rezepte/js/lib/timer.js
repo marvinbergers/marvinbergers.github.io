@@ -30,9 +30,9 @@ export const timer = {
   get liste() { return liste; },
   abonniere(f) { hoerer.add(f); return () => hoerer.delete(f); },
   /** Muss aus einem Tippen heraus kommen, sonst bleibt der Ton auf dem iPhone stumm. */
-  starte(name, minuten, weg) {
+  starte(name, minuten, weg, titel) {
     try { const Ton = globalThis.AudioContext ?? globalThis.webkitAudioContext; ton ??= Ton ? new Ton() : null; ton?.resume?.(); } catch { ton = null; }
-    liste = [...liste, { id: `${Date.now()}-${Math.random()}`, name, ende: Date.now() + minuten * 60_000, weg }].sort((a, b) => a.ende - b.ende);
+    liste = [...liste, { id: crypto.randomUUID(), name, titel, ende: Date.now() + minuten * 60_000, weg }].sort((a, b) => a.ende - b.ende);
     merke(); laufe(); melde();
   },
   weg(id) { liste = liste.filter((t) => t.id !== id); merke(); laufe(); melde(); },

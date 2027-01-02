@@ -1,8 +1,8 @@
 // Service Worker: hält die Rezepte-App offline verfügbar.
 importScripts('js/lib/sw-strategie.js');
 // Nach jeder Änderung an App-Dateien: node tools/sw-liste.mjs && node tools/sw-version.mjs
-const CACHE = 'rezepte-v16';
-const INHALT = '30b4377b3326ca0d';
+const CACHE = 'rezepte-v18';
+const INHALT = '7ef4849b5517dc9b';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/main.js', 'js/config.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'fonts/bricolage-grotesque-latin-opsz-normal.woff2',
@@ -20,10 +20,13 @@ const SHELL = [
   'js/ui/Timer.js',
   'js/ui/Woche.js',
   'js/ui/basis.js',
+  'js/data/aenderung.js',
   'js/data/demo.js',
+  'js/data/klingel.js',
   'js/data/remote.js',
   'js/data/store.js',
   'js/data/supabase.js',
+  'js/data/vorrat.js',
   'js/lib/bild.js',
   'js/lib/bildvergleich.js',
   'js/lib/bring.js',
@@ -53,6 +56,22 @@ self.addEventListener('message', (e) => { if (e.data?.typ === 'aktivieren') self
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('rezepte-v') && k !== CACHE).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
+});
+// Timer-Nachricht (supabase/functions/timer-push). Jede Nachricht muss sichtbar sein, sonst entzieht das iPhone die Erlaubnis.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data.json(); } catch { /* dann ohne Einzelheiten */ }
+  e.waitUntil(self.registration.showNotification('Timer fertig', { body: d.text ?? '', tag: d.id, icon: 'icons/icon-192.png', data: { weg: d.weg } }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const weg = /^#\//.test(e.notification.data?.weg ?? '') ? e.notification.data.weg : '#/';
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (alle) => {
+    const da = alle.find((c) => c.url.startsWith(self.registration.scope));
+    if (!da) return clients.openWindow(`./${weg}`);
+    await da.focus().catch(() => {});
+    return da.postMessage({ typ: 'gehe', weg });
+  }));
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);

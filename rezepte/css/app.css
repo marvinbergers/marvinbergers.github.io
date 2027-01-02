@@ -178,6 +178,7 @@ button:disabled { opacity: .45; cursor: default; }
 .eigener-timer { display: flex; align-items: center; gap: 10px; }
 .eigener-timer span { min-width: 4.6em; text-align: center; }
 .timer { display: grid; gap: 6px; margin-bottom: 10px; }
+.kochen .klingel { margin: 0 0 10px; }
 .timer.oben { position: fixed; z-index: 6; top: calc(env(safe-area-inset-top, 0px) + 6px); left: calc(var(--leiste, 0px) + var(--rand)); right: var(--rand); display: flex; margin: -8px -14px -20px; padding: 8px 14px 20px; overflow-x: auto; scrollbar-width: none; pointer-events: none; }
 .timer.oben li { pointer-events: auto; }
 .timer.oben li { flex: 1 0 min(100%, 270px); height: 54px; white-space: nowrap; overflow: hidden; }

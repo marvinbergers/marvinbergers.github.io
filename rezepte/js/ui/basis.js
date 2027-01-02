@@ -18,6 +18,8 @@ const PFADE = {
   link: 'M10 14a4 4 0 0 0 6 .4l3-3a4.100 4.100 0 0 0-5.800-5.800l-1.500 1.500M14 10a4 4 0 0 0-6-.4l-3 3a4.100 4.100 0 0 0 5.800 5.800l1.500-1.500',
   korb: 'M4 9h16l-1.500 10h-13zM8.500 9L12 4l3.500 5M9.500 12.500v3M14.500 12.500v3',
   tonne: 'M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13',
+  laden: 'M12 4v11M7.500 11L12 15.500 16.500 11M5 19.500h14',
+  glocke: 'M6.500 16.500V11a5.500 5.500 0 0 1 11 0v5.500l1.500 1H5zM10 20.500h4',
   uhr: 'M12 4.500a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 8.500v4.500l3 2',
   haken: 'M5 12.5l4.500 4.500L19 7.500',
   stern: 'M12 3.500l2.600 5.500 6 .8-4.400 4.100 1.100 6L12 17l-5.300 2.900 1.100-6L3.400 9.800l6-.8z',
@@ -38,6 +40,13 @@ export function useStore() {
   const [, neu] = useState(0);
   useEffect(() => store.abonniere(() => neu((n) => n + 1)), [store]);
   return store;
+}
+
+/** Zeichnet neu, wenn sich etwas mit abonniere() ändert; x darf fehlen. */
+export function useHoerer(x) {
+  const [, neu] = useState(0);
+  useEffect(() => x?.abonniere(() => neu((n) => n + 1)), [x]);
+  return x;
 }
 
 const farbe = (id) => [...`${id}`].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7) % 4;

@@ -106,3 +106,9 @@ Bauweise wie Notenarchiv und Vereinsverwaltung, Farben, Schrift und Geschirrtuch
 - Auswahl in Fenstern von unten (`Blatt`). Gleiche Art Liste überall (`.gruppe`, `Zeile`).
 - Zurück geht im Verlauf zurück (`lib/weg.js`), deshalb nie `location.replace` direkt verwenden.
 - Bewegung nur als Antwort auf ein Tippen, aus bei „Bewegung reduzieren“; deckende Flächen bei „Transparenz reduzieren“.
+
+## Nachtrag: PWA (Januar 2027)
+- **Fotos offline:** `data/vorrat.js` lädt Foto und Kachel jedes Rezepts, beim ersten Mal per Knopf unter „Mehr“, danach neue von selbst. Nicht mehr gebrauchte fliegen raus. Kartenfotos nur nach Ansehen.
+- **Ändern ohne Netz:** Favorit, Sterne, Notizen und Wochenplan gelten sofort und liegen in `rezepte-offen`, bis der Server sie hat (`data/aenderung.js`, `store.js`). Der Anzeigestand ist immer Serverstand plus offene Änderungen. Nur ein Fehler mit Code nimmt eine Änderung zurück. Ganze Rezepte nur mit Netz.
+- **Live:** Supabase Realtime für vier Tabellen, Rezepte werden nach einer Meldung frisch geholt (große Felder fehlen dort manchmal). Nach jedem Verbinden einmal alles laden.
+- **Timer-Nachricht:** `data/klingel.js` meldet laufende Timer mit Restzeit an (`rezept_timer_stellen`). Der Zeitplan `rezept-timer` prüft alle 10 Sekunden und ruft nur bei fälligen Timern die Funktion `timer-push`. Sie holt jeden Timer genau einmal ab und sendet verschlüsselt (RFC 8291). Das Schlüsselpaar erzeugt sie selbst und legt es in `rezept_push_zugang` ab, in der App nicht lesbar. Nur das Gerät, das den Timer gestellt hat, meldet sich.

@@ -6,7 +6,7 @@ import { schrittText, zeigeMenge } from '../lib/zutaten.js';
 import { Karte } from './Karte.js';
 import { Kopf } from './Rahmen.js';
 import { Einplanen } from './Woche.js';
-import { Foto, Regler, Symbol, melde, useStore, versuche } from './basis.js';
+import { Foto, Regler, Symbol, melde, useStore } from './basis.js';
 
 const STUFEN = { 1: 'einfach', 2: 'mittel', 3: 'anspruchsvoll' };
 const tag = (t) => new Date(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -18,21 +18,18 @@ function Zutaten({ liste, portionen }) {
 
 function Notizen({ rezept, store }) {
   const [text, setText] = useState('');
-  const [laeuft, setLaeuft] = useState(false);
   const liste = store.daten.notizen.filter((n) => n.rezept_id === rezept.id);
-  const senden = async (e) => {
+  const senden = (e) => {
     e.preventDefault();
-    if (!text.trim() || laeuft) return;
-    setLaeuft(true);
-    await versuche(store.notiz(rezept.id, text.trim()).then(() => setText('')), 'Speichern');
-    setLaeuft(false);
+    if (!text.trim()) return;
+    store.notiz(rezept.id, text.trim()); setText('');
   };
-  const weg = (n) => versuche(store.notizWeg(n.id).then(() => melde('Notiz gelöscht', { text: 'Rückgängig', tun: () => versuche(store.notiz(rezept.id, n.text), 'Wiederherstellen') })), 'Löschen');
+  const weg = (n) => { store.notizWeg(n.id); melde('Notiz gelöscht', { text: 'Rückgängig', tun: () => store.notiz(rezept.id, n.text) }); };
   return html`<section class="notizen"><h2>Notizen</h2>
     ${liste.map((n) => html`<div class="notiz" key=${n.id}><p>${n.text}</p><small>${n.name ? `${n.name}, ` : ''}${tag(n.erstellt_am)}</small>
       <button type="button" class="rund" aria-label="Notiz löschen" onClick=${() => weg(n)}><${Symbol} name="zu" /></button></div>`)}
     <form onSubmit=${senden}><input value=${text} maxlength="2000" aria-label="Neue Notiz" placeholder="Beim nächsten Mal …" onInput=${(e) => setText(e.target.value)} />
-      <button type="submit" class="knopf still" disabled=${laeuft || !text.trim()}>Notieren</button></form></section>`;
+      <button type="submit" class="knopf still" disabled=${!text.trim()}>Notieren</button></form></section>`;
 }
 
 export function Rezept({ id, start }) {
@@ -45,7 +42,7 @@ export function Rezept({ id, start }) {
   const portionen = gewaehlt ?? r.portionen;
   const meine = store.meine(id);
   const andere = store.daten.bewertungen.filter((b) => b.rezept_id === id && b.nutzer_id !== store.daten.ich && b.sterne);
-  const bewerte = (teil) => versuche(store.bewerten(id, teil), 'Speichern');
+  const bewerte = (teil) => store.bewerten(id, teil);
   const vorrat = r.zutaten.filter((z) => z.vorrat);
   const einkauf = r.zutaten.filter((z) => !z.vorrat);
   const fakten = [dauerText(r.dauer_min), STUFEN[r.schwierigkeit], ...r.schlagworte].filter(Boolean);

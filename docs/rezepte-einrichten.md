@@ -45,3 +45,8 @@ Edge Function `link-lesen` bereitstellen, als eine Datei gebaut wie `karte-lesen
 
 ## Entwicklung
 Nach Änderungen an `rezepte/`: `node tools/sw-liste.mjs && node tools/sw-version.mjs`, sonst kommt das Update nicht auf die Handys.
+
+## PWA: live, offline ändern, Timer-Nachricht
+
+1. SQL Editor: `supabase/migrations/0019_rezepte_app.sql` ausführen (vor der neuen App-Version).
+2. Edge Function `timer-push` aus `supabase/functions/timer-push/` bereitstellen, „Verify JWT with legacy secret“ aus. Eigene Secrets braucht sie nicht.

@@ -4,6 +4,7 @@ import { base64, kachel } from '../lib/bild.js';
 import { heute, plus } from '../lib/woche.js';
 
 const BILDER = 'rezepte-bilder'; // Cache im Gerät, damit Fotos auch ohne Netz da sind
+const ORT = '/rezepte/bild/';
 export class Konflikt extends Error {}
 /** Fehler mit einer Meldung, die so angezeigt werden kann. */
 export class Hinweis extends Error {}
@@ -11,7 +12,8 @@ export class KarteUnlesbar extends Error {}
 export class NichtFreigeschaltet extends Error {}
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 
-export function remoteApi(sb, nutzerId) {
+export function remoteApi(sb, nutzerId, email) {
+  let vergessen = false;
   const fotos = () => sb.storage.from('rezepte');
   const weg = (pfad) => fotos().remove([pfad, kachel(pfad)]).catch(() => {}); // Reste stören nicht
   return {
@@ -21,7 +23,8 @@ export function remoteApi(sb, nutzerId) {
         sb.from('rezept_bewertungen').select('*'), sb.from('rezept_notizen').select('*').order('erstellt_am'),
         sb.from('wochenplan').select('*').gte('datum', plus(heute(), -60))]);
       if (ok(darf) !== true) throw new NichtFreigeschaltet();
-      return { ich: nutzerId, nutzer: ok(nutzer).map((n) => n.name), rezepte: ok(rezepte), bewertungen: ok(bewertungen), notizen: ok(notizen), plan: ok(plan) };
+      const name = ok(nutzer).find((n) => n.email?.toLowerCase() === email?.toLowerCase())?.name ?? null;
+      return { ich: nutzerId, name, nutzer: ok(nutzer).map((n) => n.name), rezepte: ok(rezepte), bewertungen: ok(bewertungen), notizen: ok(notizen), plan: ok(plan) };
     },
     /**
      * felder: nur Inhalte. stand: geaendert_am beim Öffnen; hat inzwischen jemand gespeichert, gibt es einen Konflikt.
@@ -75,23 +78,44 @@ export function remoteApi(sb, nutzerId) {
     async papierkorb(id, hinein) {
       return ok(await sb.from('rezepte').update({ geloescht_am: hinein ? new Date().toISOString() : null }).eq('id', id).select().single());
     },
-    async bewerten(rezept_id, { favorit, sterne }) {
-      return ok(await sb.from('rezept_bewertungen').upsert({ rezept_id, nutzer_id: nutzerId, favorit, sterne }).select().single());
+    /** Eine kleine Änderung übertragen (aenderung.js). Mehrmals senden schadet nicht. */
+    async aendere(op) {
+      // Ohne gültige Anmeldung würde der Server ablehnen und die Änderung wäre verloren; lieber später noch einmal.
+      if (!(await sb.auth.getSession()).data?.session) throw new Error('Anmeldung wird noch erneuert');
+      const s = op.satz;
+      switch (op.art) {
+        case 'bewerten': return ok(await sb.from('rezept_bewertungen').upsert(s).select().single());
+        case 'notiz': ok(await sb.from('rezept_notizen').upsert({ id: s.id, rezept_id: s.rezept_id, text: s.text, erstellt_am: s.erstellt_am }, { ignoreDuplicates: true })); return null;
+        case 'notizWeg': ok(await sb.from('rezept_notizen').delete().eq('id', op.id)); return null;
+        case 'planen': ok(await sb.from('wochenplan').upsert({ id: s.id, datum: s.datum, rezept_id: s.rezept_id, portionen: s.portionen }, { ignoreDuplicates: true })); return null;
+        case 'portionen': ok(await sb.from('wochenplan').update({ portionen: op.portionen }).eq('id', op.id)); return null;
+        case 'planWeg': ok(await sb.from('wochenplan').delete().eq('id', op.id)); return null;
+        default: return null;
+      }
     },
-    async notiz(rezept_id, text) { return ok(await sb.from('rezept_notizen').insert({ rezept_id, text }).select().single()); },
-    async notizWeg(id) { ok(await sb.from('rezept_notizen').delete().eq('id', id)); },
-    async einplanen(datum, rezept_id, portionen) { return ok(await sb.from('wochenplan').insert({ datum, rezept_id, portionen }).select().single()); },
-    async planPortionen(id, portionen) { ok(await sb.from('wochenplan').update({ portionen }).eq('id', id)); },
-    async planWeg(id) { ok(await sb.from('wochenplan').delete().eq('id', id)); },
+    /** Live-Meldungen: f({ tabelle, art, neu, alt }); verbunden() nach jedem (Wieder-)Verbinden. */
+    lausche(f, verbunden) {
+      const k = sb.channel('rezepte');
+      for (const tabelle of ['rezepte', 'rezept_bewertungen', 'rezept_notizen', 'wochenplan'])
+        k.on('postgres_changes', { event: '*', schema: 'public', table: tabelle }, (p) => f({ tabelle, art: p.eventType, neu: p.new, alt: p.old }));
+      k.subscribe((stand) => { if (stand === 'SUBSCRIBED') verbunden(); });
+      return () => { sb.removeChannel(k); };
+    },
+    async pushSchluessel() { const { data, error } = await sb.functions.invoke('timer-push', { body: {} }); if (error) throw error; return data.schluessel; },
+    async timerStellen(t) { ok(await sb.rpc('rezept_timer_stellen', { p_id: t.id, p_sekunden: t.sekunden, p_text: t.text, p_weg: t.weg, p_endpoint: t.endpoint, p_p256dh: t.p256dh, p_auth: t.auth })); },
+    async timerWeg(ids) { ok(await sb.rpc('rezept_timer_weg', { p_ids: ids })); },
     async bild(pfad) {
       const c = await globalThis.caches?.open(BILDER).catch(() => null);
-      const url = `/rezepte/bild/${pfad}`;
+      const url = ORT + pfad;
       const da = await c?.match(url);
       if (da) return da.blob();
       const blob = ok(await fotos().download(pfad));
-      await c?.put(url, new Response(blob)).catch(() => {});
+      if (!vergessen) await c?.put(url, new Response(blob)).catch(() => {});
       return blob;
     },
-    async vergessen() { await globalThis.caches?.delete(BILDER); },
+    /** Pfade der Fotos, die schon auf dem Gerät sind. */
+    async bilderDa() { const c = await caches.open(BILDER); return new Set((await c.keys()).map((r) => new URL(r.url).pathname.slice(ORT.length))); },
+    async bilderWeg(pfade) { const c = await caches.open(BILDER); await Promise.all(pfade.map((p) => c.delete(ORT + p))); },
+    async vergessen() { vergessen = true; await globalThis.caches?.delete(BILDER); },
   };
 }

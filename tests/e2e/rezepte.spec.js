@@ -307,4 +307,77 @@ describe('Rezepte', () => {
     await page.getByText('Code anfordern').waitFor();
     await browser.close();
   });
+
+  it('angemeldet: Fotos laden, ohne Netz ändern und neu starten, später übertragen, Timer-Nachricht', async () => {
+    const x = await openPage({ ...HANDY, serviceWorkers: 'allow' });
+    const { browser, ctx, page } = x;
+    await page.addInitScript(() => Object.defineProperty(Notification, 'permission', { get: () => 'default' })); page.setDefaultTimeout(6000);
+    const fehler = []; page.on('pageerror', (e) => fehler.push(e.message));
+    const zeit = '2026-12-01T10:00:00+00:00'; const ICH = '33333333-3333-4333-8333-333333333333';
+    const r = (n) => ({ id: `00000000-0000-4000-8000-00000000000${n}`, titel: ['', 'Linsensuppe', 'Ofengemüse'][n], untertitel: '', quelle: 'eigen', quell_link: null, portionen: 2, dauer_min: 20, schwierigkeit: null, schlagworte: [], zutaten: [], schritte: [{ text: '8 Minuten kochen.' }],
+      bild: `foto${n}.jpg`, karte_vorn: null, karte_hinten: null, status: 'fertig', hinweise: [], erstellt_am: zeit, geaendert_am: zeit, geloescht_am: null });
+    const db = { rezepte_nutzer: [{ email: 'koch@example.org', name: 'Alex' }], rezepte: [r(1), r(2)], rezept_bewertungen: [], rezept_notizen: [], wochenplan: [] };
+    const geschrieben = [];
+    await ctx.route(/supabase\.co\//, async (route) => {
+      const q = route.request(); const pfad = new URL(q.url()).pathname; const kopf = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+      if (q.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: kopf });
+      if (pfad.includes('/storage/')) return route.fulfill({ path: 'rezepte/icons/icon-512.png', contentType: 'image/jpeg', headers: kopf });
+      if (pfad.endsWith('/rpc/darf_rezepte')) return route.fulfill({ json: true, headers: kopf });
+      const tabelle = pfad.split('/').pop();
+      if (q.method() === 'GET') return route.fulfill({ json: db[tabelle] ?? [], headers: kopf });
+      const satz = q.postDataJSON(); geschrieben.push([q.method(), tabelle]); db[tabelle]?.push(satz);
+      return route.fulfill({ status: 201, json: satz, headers: kopf });
+    });
+    await page.goto(APP);
+    await page.evaluate(async (id) => {
+      const teil = (o) => btoa(JSON.stringify(o)).replace(/=+$/, ''); const exp = Math.floor(Date.now() / 1000) + 36000;
+      localStorage.setItem('rezepte-auth', JSON.stringify({ access_token: `${teil({ alg: 'HS256' })}.${teil({ sub: id, exp })}.eA`, refresh_token: 'y', token_type: 'bearer', expires_in: 36000, expires_at: exp, user: { id, email: 'koch@example.org' } }));
+      await navigator.serviceWorker.ready;
+    }, ICH);
+    await page.reload();
+    await page.getByText('Linsensuppe').first().waitFor();
+    await page.goto(`${APP}#/mehr`);
+    await page.getByRole('button', { name: 'Fotos laden' }).click();
+    await page.getByText('Alle Rezepte mit Fotos sind auf diesem Gerät.').waitFor();
+    await foto(page, 'mehr-geraet');
+
+    await ctx.setOffline(true);
+    await page.getByText('Keine Verbindung.').waitFor({ timeout: 1500 });
+    await page.goto(`${APP}#/rezept/${r(2).id}`);
+    await page.locator('.foto.gross img').waitFor(); // nie angesehen, trotzdem da
+    await page.getByLabel('Favorit').click();
+    await page.getByLabel('Neue Notiz').fill('Mit Feta');
+    await page.getByText('Notieren').click();
+    await page.getByText('In den Wochenplan').click();
+    await page.locator('.fenster li button').first().click();
+    await page.getByText('Deine Änderungen sind gemerkt').waitFor();
+    await foto(page, 'ohne-netz');
+    await page.reload(); // Neustart ohne Netz
+    await page.getByText('Mit Feta').waitFor();
+    expect(await page.getByLabel('Favorit').getAttribute('aria-pressed')).toBe('true');
+    expect(geschrieben).toEqual([]);
+
+    await ctx.setOffline(false);
+    await page.getByText('Keine Verbindung.').waitFor({ state: 'detached' });
+    await expect.poll(() => geschrieben.map((g) => g[1])).toEqual(['rezept_bewertungen', 'rezept_notizen', 'wochenplan']);
+    expect(await page.evaluate(() => localStorage.getItem('rezepte-offen'))).toBe(null);
+
+    // Timer-Nachricht: zustellen, anzeigen, Tippen führt zum Schritt
+    const cdp = await ctx.newCDPSession(page); let reg;
+    cdp.on('ServiceWorker.workerRegistrationUpdated', (e) => { reg = e.registrations.find((y) => y.scopeURL === APP)?.registrationId ?? reg; });
+    await cdp.send('ServiceWorker.enable'); await expect.poll(() => reg).toBeTruthy();
+    const weg = `#/kochen/${r(2).id}:2/1`;
+    // Der Testbrowser zeigt keine Mitteilungen an, deshalb wird die Übergabe mitgeschrieben.
+    const [sw] = ctx.serviceWorkers(); await sw.evaluate(() => { self.gezeigt = []; self.registration.showNotification = async (...a) => { self.gezeigt.push(a); }; });
+    await cdp.send('ServiceWorker.deliverPushMessage', { origin: new URL(APP).origin, registrationId: reg, data: JSON.stringify({ id: 't1', text: 'Ofengemüse: Schritt 1, 8 Min.', weg }) });
+    await expect.poll(() => sw.evaluate(() => self.gezeigt)).toEqual([['Timer fertig', { body: 'Ofengemüse: Schritt 1, 8 Min.', tag: 't1', icon: 'icons/icon-192.png', data: { weg } }]]);
+    await sw.evaluate((w) => { self.dispatchEvent(Object.assign(new Event('notificationclick'), { notification: { close() {}, data: { weg: w } }, waitUntil() {} })); }, weg);
+    await page.getByText('8 Minuten kochen.').waitFor();
+    expect(page.url()).toContain(weg);
+    await page.getByLabel('Timer 8 Min. starten').click();
+    await page.getByText('Bei gesperrtem Handy melden').waitFor();
+    await foto(page, 'kochen-klingel');
+    expect(fehler).toEqual([]);
+    await browser.close();
+  });
 });
